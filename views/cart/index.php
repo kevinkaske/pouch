@@ -52,6 +52,21 @@
 		</div>
 		<aside class="summary" aria-label="Order summary">
 			<?php includePartial('cart/_summary'); ?>
+			<?php if(!empty($view_data['discount'])){ ?>
+				<form class="discount-form" method="post" action="<?php echo appUrl('/cart/discount/remove'); ?>">
+					<?php echo csrfField(); ?>
+					<p><?php echo h($view_data['discount']['code']); ?>: <?php echo h(PouchDiscounts::describe($view_data['discount'], $application_data['settings']['currency'])); ?>. <button class="button-link" type="submit">Remove<span class="visually-hidden"> discount code</span></button></p>
+				</form>
+			<?php }elseif($view_data['has_discounts']){ ?>
+				<form class="discount-form" method="post" action="<?php echo appUrl('/cart/discount'); ?>">
+					<?php echo csrfField(); ?>
+					<label for="discount-code">Discount code</label>
+					<div class="discount-row">
+						<input id="discount-code" type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false">
+						<button class="button button-secondary" type="submit">Apply</button>
+					</div>
+				</form>
+			<?php } ?>
 			<a class="button" href="<?php echo appUrl('/checkout'); ?>">Check out</a>
 		</aside>
 	</div>

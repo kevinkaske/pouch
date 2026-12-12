@@ -8,7 +8,7 @@ final class TotalsTest extends TestCase{
 
 	public function testAddsFlatShippingAndTax(): void{
 		$t = PouchTotals::calculate(10000, $this->settings(array('shipping_flat_cents' => '500', 'tax_rate_bps' => '825')));
-		$this->assertSame(array('subtotal_cents' => 10000, 'shipping_cents' => 500, 'tax_cents' => 825, 'total_cents' => 11325), $t);
+		$this->assertSame(array('subtotal_cents' => 10000, 'discount_cents' => 0, 'shipping_cents' => 500, 'tax_cents' => 825, 'total_cents' => 11325), $t);
 	}
 
 	public function testRoundsTaxHalfUp(): void{

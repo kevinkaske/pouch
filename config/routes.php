@@ -8,6 +8,8 @@ $config['routes'] = array(
 	//Storefront
 	array('/products/:id', 'products', 'show'),
 	array('/category/:id', 'products', 'category'),
+	array('/cart/discount', 'cart', 'apply_discount'),
+	array('/cart/discount/remove', 'cart', 'remove_discount'),
 	array('/orders/pay/:id', 'orders', 'pay'),
 	array('/orders/:id', 'orders', 'show'),
 	array('/payments/webhook/:id', 'payments', 'webhook'),
@@ -33,6 +35,12 @@ $config['routes'] = array(
 	array('/admin/products/remove-image/:id', 'admin_products', 'remove_image'),
 	array('/admin/products/move-image/:id', 'admin_products', 'move_image'),
 
+	array('/admin/discounts', 'admin_discounts', 'index'),
+	array('/admin/discounts/new', 'admin_discounts', 'new'),
+	array('/admin/discounts/create', 'admin_discounts', 'create'),
+	array('/admin/discounts/edit/:id', 'admin_discounts', 'edit'),
+	array('/admin/discounts/update/:id', 'admin_discounts', 'update'),
+	array('/admin/discounts/delete/:id', 'admin_discounts', 'delete'),
 	array('/admin/categories', 'admin_categories', 'index'),
 	array('/admin/categories/new', 'admin_categories', 'new'),
 	array('/admin/categories/create', 'admin_categories', 'create'),

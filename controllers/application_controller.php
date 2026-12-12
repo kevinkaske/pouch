@@ -30,6 +30,21 @@ class ApplicationController extends Controller{
 		return $admin;
 	}
 
+	//The discount code in the shopper's session, checked against this subtotal.
+	//Returns array($discount or null, $reason it was dropped or null). A code
+	//that no longer applies is taken out of the session.
+	protected function cartDiscount($subtotal_cents){
+		$code = $_SESSION[PouchDiscounts::SESSION_KEY] ?? null;
+		if(!is_string($code) || $code === ''){
+			return array(null, null);
+		}
+		list($discount, $reason) = PouchDiscounts::check($this->db, $code, $subtotal_cents, $this->settings['currency']);
+		if($discount === null){
+			unset($_SESSION[PouchDiscounts::SESSION_KEY]);
+		}
+		return array($discount, $reason);
+	}
+
 	//Sends an email notification without ever breaking the request: problems are
 	//logged, and unsent messages are retried by the send_email job
 	protected function notify($method, ...$args){

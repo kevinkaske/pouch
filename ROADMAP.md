@@ -13,10 +13,10 @@ These shape the architecture and should be settled before the related work start
 | 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
 | 2 | **Payment provider(s)** and how payment fits checkout | **Decided and done:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
 | 3 | **Email delivery:** SMTP, an API provider, or pluggable | **Decided and done:** SMTP via Symfony Mailer, with retries by a Pooch job | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
-| 4 | **Customer accounts** or guest checkout only | Guest checkout; a private link per order | Accounts add sign-up, password reset, order history and privacy obligations. |
+| 4 | **Customer accounts** or guest checkout only | **Decided:** optional accounts with one-time email sign-in links; guest checkout stays. In progress. | Accounts add sign-up, password reset, order history and privacy obligations. |
 | 5 | **Variants** (size, color) | **Decided and done:** up to 3 options per product; each combination is a variant with its own price, compare-at price, SKU, stock and image. Products without options are unchanged. | |
-| 6 | **Taxes** | One flat rate on the subtotal | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
-| 7 | **Shipping** | One flat rate, optional free-shipping threshold | Zones, weight-based rates, or carrier rates. |
+| 6 | **Taxes** | **Decided:** merchant-entered rates per country and state or province, whether shipping is taxed, and whether prices include tax. In progress. | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
+| 7 | **Shipping** | **Decided:** zones of countries (or US states), each with named rates and an optional free-over amount, chosen at checkout. In progress. | Zones, weight-based rates, or carrier rates. |
 | 8 | **Currencies** | One currency per store; 2-decimal currencies only | Zero-decimal currencies (JPY) and multi-currency need formatting and storage changes. |
 | 9 | **Storefront theming** | Accent color setting; storefront CSS uses separate `--store-*` tokens | Options range from more settings to overridable view templates per store. |
 | 10 | **Headless/API** | HTML only | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
@@ -35,7 +35,7 @@ These shape the architecture and should be settled before the related work start
 - ~~Basic SEO: meta descriptions, Open Graph tags, sitemap.~~ Done, plus product structured data and robots.txt.
 
 ### Phase 2 — Running a store day to day
-- Discount codes.
+- ~~Discount codes.~~ Done: percentage, amount or free shipping, with optional minimum, dates, usage limit and once per customer.
 - Shipping zones and rates; regional tax rates (decisions 6 and 7).
 - Inventory history (why stock changed) and low-stock email alerts.
 - CSV import and export for products and orders.

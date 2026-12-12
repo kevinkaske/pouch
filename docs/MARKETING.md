@@ -23,6 +23,8 @@ site doesn't promise more than that.
 - Product options and variants: up to 3 options (such as Size and Color) per product, and each combination has its
   own price, sale price, SKU, stock and image. Shoppers pick their options on the product page, and stock is
   tracked per variant.
+- Discount codes: a percentage or amount off, or free shipping, with optional minimum spend, start and end dates,
+  usage limits, and once-per-customer codes.
 - Inventory tracking. The storefront never sells more than you have in stock, even when two shoppers check out at
   the same moment.
 - Categories to organize the storefront.
@@ -62,7 +64,7 @@ site doesn't promise more than that.
 
 - Payment providers other than Stripe (PayPal and others). Refunds from inside Pouch (they're made in Stripe).
 - Image resizing.
-- Customer accounts, discount codes, shipping zones, regional or automatic tax.
+- Customer accounts, shipping zones, regional or automatic tax.
 - Staff roles with limited permissions.
 - Themes, reports, an API, a hosted version, apps or integrations.
 

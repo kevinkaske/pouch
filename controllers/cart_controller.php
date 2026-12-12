@@ -1,14 +1,22 @@
 <?php
 class CartController extends ApplicationController{
-	public $post_only_actions = array('add', 'update', 'remove');
+	public $post_only_actions = array('add', 'update', 'remove', 'apply_discount', 'remove_discount');
 
 	//GET /cart
 	function index(){
 		$cart = PouchCart::fromSession();
 		list($lines, $subtotal, $notices) = $cart->lines($this->db);
+		list($discount, $reason) = count($lines) > 0 ? $this->cartDiscount($subtotal) : array(null, null);
+		if($reason !== null){
+			$notices[] = $reason.' It was removed from your cart.';
+		}
 		$this->values['lines'] = $lines;
 		$this->values['notices'] = $notices;
-		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings);
+		$this->values['discount'] = $discount;
+		//Only offer the code box when the store has codes
+		$this->db->where('active', 1);
+		$this->values['has_discounts'] = $this->db->has('discounts');
+		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount);
 		$this->addToApplicationData('cart_count', $cart->count());
 		$this->title('Your cart');
 		$this->seo(array('noindex' => true));
@@ -63,6 +71,26 @@ class CartController extends ApplicationController{
 			$cart->set($key, is_string($quantity) && ctype_digit($quantity) ? (int)$quantity : 0);
 		}
 		flash('notice', 'Your cart was updated.');
+		$this->redirect('/cart');
+	}
+
+	//POST /cart/discount with code
+	function apply_discount(){
+		list(, $subtotal) = PouchCart::fromSession()->lines($this->db);
+		list($discount, $reason) = PouchDiscounts::check($this->db, $_POST['code'] ?? '', $subtotal, $this->settings['currency']);
+		if($discount === null){
+			flash('error', PouchDiscounts::normalize($_POST['code'] ?? '') === '' ? 'Enter a discount code.' : $reason);
+		}else{
+			$_SESSION[PouchDiscounts::SESSION_KEY] = $discount['code'];
+			flash('notice', 'Discount code '.$discount['code'].' was applied: '.PouchDiscounts::describe($discount, $this->settings['currency']).'.');
+		}
+		$this->redirect('/cart');
+	}
+
+	//POST /cart/discount/remove
+	function remove_discount(){
+		unset($_SESSION[PouchDiscounts::SESSION_KEY]);
+		flash('notice', 'The discount code was removed.');
 		$this->redirect('/cart');
 	}
 

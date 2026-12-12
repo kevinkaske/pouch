@@ -54,13 +54,17 @@ management — together in one small, approachable application you host yourself
 - Order confirmations to shoppers, new-order alerts to the store, shipping emails with tracking, and admin password
   resets. Sent over SMTP with any email service.
 
+**Discounts**
+- Discount codes for a percentage or amount off, or free shipping. Optional minimum subtotal, start and end dates,
+  total usage limit, and once per customer. Shoppers enter codes in their cart.
+
 **Payments**
 - Online payments with [Stripe Checkout](https://stripe.com/payments/checkout): shoppers pay on Stripe's hosted page,
   so card details never reach your server, and orders are marked paid automatically from Stripe's signed webhooks.
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): customer accounts, discounts, shipping and
+**Not yet** — on the [roadmap](ROADMAP.md): customer accounts, shipping and
 tax rules beyond a flat rate, and storefront themes.
 
 ## Requirements

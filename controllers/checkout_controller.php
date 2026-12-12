@@ -16,7 +16,8 @@ class CheckoutController extends ApplicationController{
 		if(count($errors) === 0){
 			try{
 				$provider = PouchPayments::active($this->settings, $this->config);
-				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual');
+				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null);
+				unset($_SESSION[PouchDiscounts::SESSION_KEY]);
 				//This browser may see the order page without the link from the email
 				$_SESSION['pouch_last_order'] = $order['access_token'];
 				$this->db->where('id', $order['id']);
@@ -55,8 +56,14 @@ class CheckoutController extends ApplicationController{
 			}
 			$this->redirect('/cart');
 		}
+		list($discount, $reason) = $this->cartDiscount($subtotal);
+		if($reason !== null){
+			flash('error', $reason.' It was removed from your cart.');
+			$this->redirect('/cart');
+		}
 		$this->values['lines'] = $lines;
-		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings);
+		$this->values['discount'] = $discount;
+		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount);
 		$this->values['customer'] = $customer;
 		$this->values['errors'] = $errors;
 		$provider = PouchPayments::active($this->settings, $this->config);

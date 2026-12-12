@@ -70,6 +70,7 @@ $settings = $application_data['settings'];
 	<aside class="summary" aria-label="Order total">
 		<table>
 			<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
+			<?php if((int)$o['discount_cents'] > 0){ ?><tr><td>Discount <span class="tag"><?php echo h($o['discount_code']); ?></span></td><td>−<?php echo h(money($o['discount_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<tr><td>Shipping</td><td><?php echo (int)$o['shipping_cents'] === 0 ? 'Free' : h(money($o['shipping_cents'], $o['currency'])); ?></td></tr>
 			<?php if((int)$o['tax_cents'] > 0){ ?><tr><td>Tax</td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>

@@ -30,6 +30,10 @@ each release says how to upgrade.
   option that updates the price, stock and image, and works without JavaScript too. The cart, checkout, orders,
   emails and low-stock list show the variant, stock is taken from and returned to the variant, and listings show
   "From" the lowest price. Sample data includes a product with options. Products without options are unchanged.
+- Discount codes (Admin → Discounts): a percentage or amount off the subtotal, or free shipping, with an optional
+  minimum subtotal, start and end dates, total usage limit, and once per customer (by email). Shoppers apply a
+  code in their cart; it's checked again when the order is placed, and tax is charged on the discounted subtotal.
+  Orders, emails and the admin show the code and amount, and cancelling an order gives its use back.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

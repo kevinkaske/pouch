@@ -65,7 +65,9 @@ final class PouchOrders{
 	//Creates the order from the cart in one transaction. Stock is taken with a
 	//conditional update, so two shoppers can never buy the last item twice.
 	//Throws PouchCheckoutException with a message for the shopper when it can't.
-	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual'){
+	//$discount_code is the code the shopper entered, if any. It's checked again
+	//here, so a code that stopped applying stops the order with the reason.
+	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null){
 		list($lines, $subtotal, $notices) = $cart->lines($db);
 		if(count($notices) > 0){
 			throw new PouchCheckoutException(implode(' ', $notices).' Please review your cart.');
@@ -74,7 +76,14 @@ final class PouchOrders{
 			throw new PouchCheckoutException('Your cart is empty.');
 		}
 
-		$totals = PouchTotals::calculate($subtotal, $settings);
+		$discount = null;
+		if($discount_code !== null && $discount_code !== ''){
+			list($discount, $reason) = PouchDiscounts::check($db, $discount_code, $subtotal, $settings['currency'], $customer['email']);
+			if($discount === null){
+				throw new PouchCheckoutException($reason);
+			}
+		}
+		$totals = PouchTotals::calculate($subtotal, $settings, $discount);
 		//Nothing to pay online for a free order
 		if($totals['total_cents'] === 0){
 			$payment_method = 'manual';
@@ -90,6 +99,7 @@ final class PouchOrders{
 				'status' => 'pending',
 				'currency' => $settings['currency'],
 				'payment_method' => $payment_method,
+				'discount_code' => $discount ? $discount['code'] : null,
 				'phone' => $customer['phone'] !== '' ? $customer['phone'] : null,
 				'address_line2' => $customer['address_line2'] !== '' ? $customer['address_line2'] : null,
 				'region' => $customer['region'] !== '' ? $customer['region'] : null,
@@ -104,6 +114,9 @@ final class PouchOrders{
 			$db->where('id', $order_id);
 			$db->update('orders', array('number' => $number));
 
+			if($discount && !PouchDiscounts::redeem($db, $discount)){
+				throw new PouchCheckoutException('The discount code '.$discount['code'].' was just used up. Remove it from your cart to continue.');
+			}
 			$variant_products = array();
 			foreach($lines as $line){
 				$product = $line['product'];
@@ -170,6 +183,9 @@ final class PouchOrders{
 				return false;
 			}
 			if($status === 'cancelled'){
+				if(!empty($order['discount_code'])){
+					PouchDiscounts::release($db, $order['discount_code']);
+				}
 				$db->where('order_id', $order['id']);
 				foreach($db->get('order_items') as $item){
 					if($item['product_id'] === null){

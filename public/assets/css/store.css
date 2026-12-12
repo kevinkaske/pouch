@@ -92,3 +92,9 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .cart-item .variant-name { margin-top: 2px; }
 .product-options { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); max-width: 320px; }
 .product-options .field { margin: 0; }
+
+/* Discount codes */
+.discount-form { margin: var(--space-4) 0; }
+.discount-form label { display: block; font-weight: 600; margin-bottom: var(--space-2); }
+.discount-row { display: flex; gap: var(--space-2); }
+.discount-row input { flex: 1; min-width: 0; text-transform: uppercase; }

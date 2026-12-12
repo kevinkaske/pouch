@@ -190,8 +190,22 @@ final class PouchStripePayments implements PouchPaymentProvider{
 			}
 			$currency = strtolower($order['currency']);
 			$line_items = array();
-			foreach($items as $item){
-				$line_items[] = $this->line($currency, $item['name'], (int)$item['unit_price_cents'], (int)$item['quantity']);
+			if((int)$order['discount_cents'] > 0){
+				//Checkout lines can't be negative, so a discounted order is one line
+				//for the goods, with the items listed in its description
+				$line_items[] = array(
+					'price_data' => array('currency' => $currency, 'unit_amount' => (int)$order['subtotal_cents'] - (int)$order['discount_cents'], 'product_data' => array(
+						'name' => $settings['store_name'].' order '.$order['number'],
+						'description' => mb_substr(implode(', ', array_map(function($item){
+							return $item['quantity'].' × '.$item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : '');
+						}, $items)).'. Includes discount '.$order['discount_code'].'.', 0, 500),
+					)),
+					'quantity' => 1,
+				);
+			}else{
+				foreach($items as $item){
+					$line_items[] = $this->line($currency, $item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : ''), (int)$item['unit_price_cents'], (int)$item['quantity']);
+				}
 			}
 			if((int)$order['shipping_cents'] > 0){
 				$line_items[] = $this->line($currency, 'Shipping', (int)$order['shipping_cents'], 1);

@@ -86,9 +86,9 @@ function paragraphs($text){
 	return $html;
 }
 
-function formatDate($datetime){
+function formatDate($datetime, $with_time = true){
 	$time = strtotime((string)$datetime);
-	return $time ? date('M j, Y g:i a', $time) : '';
+	return $time ? date($with_time ? 'M j, Y g:i a' : 'M j, Y', $time) : '';
 }
 ?>
 <?php
