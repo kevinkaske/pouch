@@ -9,9 +9,9 @@ final class OrdersTest extends DatabaseTestCase{
 		$cart = new PouchCart($items);
 		$cart->add($a, 2);
 		$cart->add($b, 1);
-		$settings = array_merge(PouchSettings::DEFAULTS, array('shipping_flat_cents' => '500', 'tax_rate_bps' => '1000'));
+		$this->taxRate('*', null, 'Tax', 1000);
 
-		$placed = PouchOrders::place($this->db, $cart, $this->customer(), $settings);
+		$placed = PouchOrders::place($this->db, $cart, $this->customer(), PouchSettings::DEFAULTS);
 
 		$this->db->where('id', $placed['id']);
 		$order = $this->db->getOne('orders');

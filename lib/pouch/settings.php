@@ -8,9 +8,8 @@ final class PouchSettings{
 		'store_description' => '',
 		'contact_email' => '',
 		'currency' => 'USD',
-		'shipping_flat_cents' => '500',
-		'free_shipping_over_cents' => '',
-		'tax_rate_bps' => '0',
+		'tax_shipping' => '0',
+		'prices_include_tax' => '0',
 		'payment_provider' => 'manual',
 		'payment_instructions' => 'Thanks for your order! We will contact you by email with payment details before we ship.',
 		'low_stock_threshold' => '3',
@@ -81,31 +80,6 @@ final class PouchSettings{
 		$clean['currency'] = PouchText::input($input['currency'] ?? '');
 		if(!PouchMoney::isSupportedCurrency($clean['currency'])){
 			$errors['currency'] = 'Choose a supported currency.';
-		}
-
-		$shipping = PouchMoney::parse($input['shipping_flat'] ?? '');
-		if($shipping === null){
-			$errors['shipping_flat'] = 'Enter a flat shipping rate, such as 5.00 (or 0 for free shipping).';
-		}
-		$clean['shipping_flat_cents'] = (string)(int)$shipping;
-
-		$free_over = PouchText::input($input['free_shipping_over'] ?? '');
-		if($free_over === ''){
-			$clean['free_shipping_over_cents'] = '';
-		}else{
-			$free_cents = PouchMoney::parse($free_over);
-			if($free_cents === null){
-				$errors['free_shipping_over'] = 'Enter an amount, such as 75.00, or leave it blank.';
-			}
-			$clean['free_shipping_over_cents'] = (string)(int)$free_cents;
-		}
-
-		$tax = PouchText::input($input['tax_rate'] ?? '');
-		if(preg_match('/^(\d{1,2})(?:\.(\d{1,2}))?$/', $tax, $m) !== 1){
-			$errors['tax_rate'] = 'Enter a tax rate between 0 and 99.99, such as 8.25.';
-			$clean['tax_rate_bps'] = '0';
-		}else{
-			$clean['tax_rate_bps'] = (string)((int)$m[1] * 100 + (int)str_pad($m[2] ?? '0', 2, '0'));
 		}
 
 		$clean['payment_provider'] = PouchText::input($input['payment_provider'] ?? 'manual');

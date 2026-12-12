@@ -83,8 +83,8 @@ final class PouchCsv{
 //Orders as CSV: one row per order
 final class PouchOrderCsv{
 	const HEADER = array('Order', 'Date', 'Status', 'Paid', 'Fulfilled', 'Email', 'Customer', 'Phone', 'Address line 1', 'Address line 2',
-		'City', 'State or region', 'Postal code', 'Country', 'Items', 'Item count', 'Subtotal', 'Discount code', 'Discount', 'Shipping',
-		'Tax', 'Total', 'Currency', 'Payment', 'Payment reference', 'Tracking carrier', 'Tracking number', 'Customer notes');
+		'City', 'State or region', 'Postal code', 'Country', 'Items', 'Item count', 'Subtotal', 'Discount code', 'Discount', 'Shipping method', 'Shipping',
+		'Tax', 'Tax rate', 'Tax included', 'Total', 'Currency', 'Payment', 'Payment reference', 'Tracking carrier', 'Tracking number', 'Customer notes');
 
 	public static function rows($db, $status = ''){
 		if(isset(PouchOrders::STATUSES[$status])){
@@ -112,8 +112,8 @@ final class PouchOrderCsv{
 					return $i['quantity'].' × '.$i['name'].($i['variant_name'] ? ' ('.$i['variant_name'].')' : '').($i['sku'] ? ' ['.$i['sku'].']' : '');
 				}, $lines)),
 				array_sum(array_map('intval', array_column($lines, 'quantity'))),
-				$money($o['subtotal_cents']), (string)$o['discount_code'], $money($o['discount_cents']), $money($o['shipping_cents']),
-				$money($o['tax_cents']), $money($o['total_cents']), $o['currency'], $o['payment_method'], (string)$o['payment_reference'],
+				$money($o['subtotal_cents']), (string)$o['discount_code'], $money($o['discount_cents']), (string)$o['shipping_rate_name'], $money($o['shipping_cents']),
+				$money($o['tax_cents']), (int)$o['tax_rate_bps'] > 0 ? PouchTaxes::percent($o['tax_rate_bps']) : '', $o['tax_included'] ? 'yes' : 'no', $money($o['total_cents']), $o['currency'], $o['payment_method'], (string)$o['payment_reference'],
 				(string)$o['tracking_carrier'], (string)$o['tracking_number'], (string)$o['notes'],
 			);
 		}

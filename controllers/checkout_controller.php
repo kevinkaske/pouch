@@ -7,16 +7,49 @@ class CheckoutController extends ApplicationController{
 		$this->prepare(array(
 			'email' => '', 'customer_name' => '', 'phone' => '', 'address_line1' => '', 'address_line2' => '',
 			'city' => '', 'region' => '', 'postal_code' => '', 'country' => 'US', 'notes' => '',
-		), array());
+		), array(), null);
+	}
+
+	//GET /checkout/quote?country=&region=&shipping_rate=: the shipping choices
+	//and order summary for an address, as HTML for the checkout page's script
+	function quote(){
+		$customer = array(
+			'country' => strtoupper(PouchText::input($this->query_string['country'] ?? '')),
+			'region' => PouchText::input($this->query_string['region'] ?? ''),
+		);
+		header('Content-Type: application/json; charset=utf-8');
+		header('Cache-Control: no-store');
+		if(!isset(PouchCountries::LIST[$customer['country']])){
+			$this->halt(400, json_encode(array('error' => 'Unknown country')));
+		}
+		$customer['region'] = PouchRegions::find($customer['country'], $customer['region']) ?? (PouchRegions::has($customer['country']) ? '' : $customer['region']);
+		if(!$this->quoteFor($customer, PouchText::input($this->query_string['shipping_rate'] ?? ''))){
+			$this->halt(409, json_encode(array('error' => 'The cart changed', 'reload' => true)));
+		}
+		global $view_data;
+		$view_data = $this->values;
+		$html = function($partial){
+			ob_start();
+			includePartial($partial);
+			return ob_get_clean();
+		};
+		$this->halt(200, json_encode(array('shipping' => $html('checkout/_shipping'), 'summary' => $html('cart/_summary'))));
 	}
 
 	//POST /checkout/place
 	function place(){
 		list($customer, $errors) = PouchOrders::validateCustomer($_POST);
+		$rate_id = PouchText::input($_POST['shipping_rate'] ?? '');
+		if(count($errors) === 0){
+			list($rate, $problem) = PouchOrders::shippingFor($this->db, $customer, $rate_id !== '' ? $rate_id : null);
+			if($rate === null){
+				$errors[PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']) === null ? 'country' : 'shipping_rate'] = $problem;
+			}
+		}
 		if(count($errors) === 0){
 			try{
 				$provider = PouchPayments::active($this->settings, $this->config);
-				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null);
+				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null, $rate['id']);
 				unset($_SESSION[PouchDiscounts::SESSION_KEY]);
 				//This browser may see the order page without the link from the email
 				$_SESSION['pouch_last_order'] = $order['access_token'];
@@ -35,7 +68,7 @@ class CheckoutController extends ApplicationController{
 			}
 		}
 		//Show the form again with the shopper's answers (views/checkout/place.php)
-		$this->prepare($customer, $errors);
+		$this->prepare($customer, $errors, $rate_id);
 	}
 
 	private function sendToPayment(PouchPaymentProvider $provider, array $order){
@@ -48,29 +81,47 @@ class CheckoutController extends ApplicationController{
 		}
 	}
 
-	private function prepare(array $customer, array $errors){
-		$cart = PouchCart::fromSession();
-		list($lines, $subtotal, $notices) = $cart->lines($this->db);
-		if(count($lines) === 0 || count($notices) > 0){
-			if(count($notices) > 0){
-				flash('error', implode(' ', $notices));
-			}
+	private function prepare(array $customer, array $errors, $rate_id){
+		if(!$this->quoteFor($customer, $rate_id)){
 			$this->redirect('/cart');
 		}
-		list($discount, $reason) = $this->cartDiscount($subtotal);
-		if($reason !== null){
-			flash('error', $reason.' It was removed from your cart.');
-			$this->redirect('/cart');
-		}
-		$this->values['lines'] = $lines;
-		$this->values['discount'] = $discount;
-		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount);
 		$this->values['customer'] = $customer;
 		$this->values['errors'] = $errors;
 		$provider = PouchPayments::active($this->settings, $this->config);
 		$this->values['pay_online'] = $provider !== null && $this->values['totals']['total_cents'] > 0 ? $provider->name() : null;
 		$this->title('Checkout');
 		$this->seo(array('noindex' => true));
+	}
+
+	//Sets lines, discount, shipping rates, the chosen rate and totals for an
+	//address. False (with a flash message) when the cart can't be checked out.
+	private function quoteFor(array $customer, $rate_id){
+		$cart = PouchCart::fromSession();
+		list($lines, $subtotal, $notices) = $cart->lines($this->db);
+		if(count($lines) === 0 || count($notices) > 0){
+			if(count($notices) > 0){
+				flash('error', implode(' ', $notices));
+			}
+			return false;
+		}
+		list($discount, $reason) = $this->cartDiscount($subtotal);
+		if($reason !== null){
+			flash('error', $reason.' It was removed from your cart.');
+			return false;
+		}
+		$zone = PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']);
+		$rates = $zone ? $zone['rates'] : array();
+		$rate = PouchShipping::choose($rates, $rate_id !== null && $rate_id !== '' ? $rate_id : null) ?? ($rates[0] ?? null);
+		$tax_rate = PouchTaxes::rateFor($this->db, $customer['country'], $customer['region']);
+		$this->values['lines'] = $lines;
+		$this->values['discount'] = $discount;
+		$this->values['rates'] = $rates;
+		$this->values['rate'] = $rate;
+		$this->values['ships_to'] = $zone !== null;
+		$this->values['country_name'] = PouchCountries::LIST[$customer['country']] ?? $customer['country'];
+		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount, $rate, $tax_rate);
+		$this->values['goods_cents'] = $subtotal - $this->values['totals']['discount_cents'];
+		return true;
 	}
 }
 ?>

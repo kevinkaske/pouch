@@ -25,11 +25,29 @@ abstract class DatabaseTestCase extends TestCase{
 		mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 		$this->db = new MysqliDb(getenv('DB_HOST') ?: 'localhost', getenv('DB_USERNAME') ?: 'root', getenv('DB_PASSWORD') ?: '', $name);
 		$this->db->rawQuery('SET FOREIGN_KEY_CHECKS = 0');
-		foreach(array('inventory_movements', 'discounts', 'email_messages', 'password_resets', 'order_events', 'product_variants', 'order_items', 'orders', 'product_images', 'products', 'categories', 'settings', 'admin_users', 'login_attempts') as $table){
+		foreach(array('shipping_rates', 'shipping_zones', 'tax_rates', 'inventory_movements', 'discounts', 'email_messages', 'password_resets', 'order_events', 'product_variants', 'order_items', 'orders', 'product_images', 'products', 'categories', 'settings', 'admin_users', 'login_attempts') as $table){
 			$this->db->rawQuery('TRUNCATE TABLE '.$table);
 		}
 		$this->db->rawQuery('SET FOREIGN_KEY_CHECKS = 1');
 		PouchSettings::forget();
+		//Like a new store: ship everywhere at 5.00
+		$this->zone('Everywhere', '*', array(array('Standard', 500, null)));
+	}
+
+	protected function taxRate(string $country, ?string $region, string $name, int $bps): void{
+		$now = date('Y-m-d H:i:s');
+		$this->db->insert('tax_rates', array('country' => $country, 'region' => $region, 'name' => $name, 'rate_bps' => $bps, 'created_at' => $now, 'updated_at' => $now));
+	}
+
+	//A shipping zone with rates given as array(name, price_cents, free_over_cents). Returns rate ids.
+	protected function zone(string $name, string $places, array $rates): array{
+		$now = date('Y-m-d H:i:s');
+		$zone_id = $this->db->insert('shipping_zones', array('name' => $name, 'places' => $places, 'position' => 0, 'created_at' => $now, 'updated_at' => $now));
+		$ids = array();
+		foreach($rates as $n => list($rate_name, $price, $free_over)){
+			$ids[] = (int)$this->db->insert('shipping_rates', array('zone_id' => $zone_id, 'name' => $rate_name, 'price_cents' => $price, 'free_over_cents' => $free_over, 'position' => $n, 'created_at' => $now, 'updated_at' => $now));
+		}
+		return $ids;
 	}
 
 	protected function product(array $overrides = array()): int{
@@ -49,7 +67,7 @@ abstract class DatabaseTestCase extends TestCase{
 	protected function customer(): array{
 		list($clean) = PouchOrders::validateCustomer(array(
 			'email' => 'shopper@example.com', 'customer_name' => 'Sam Shopper', 'address_line1' => '1 Main St',
-			'city' => 'Springfield', 'postal_code' => '12345', 'country' => 'US',
+			'city' => 'Springfield', 'region' => 'IL', 'postal_code' => '12345', 'country' => 'US',
 		));
 		return $clean;
 	}

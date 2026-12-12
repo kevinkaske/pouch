@@ -1,6 +1,6 @@
 <?php
-//Countries offered at checkout. Shipping and tax are flat for now, so this is
-//only an address field; trim it to the places you ship to.
+//Countries offered at checkout. Shoppers can only check out to a country (or
+//state) in a shipping zone; see PouchShipping.
 final class PouchCountries{
 	const LIST = array(
 		'US' => 'United States', 'CA' => 'Canada', 'MX' => 'Mexico', 'GB' => 'United Kingdom', 'IE' => 'Ireland',

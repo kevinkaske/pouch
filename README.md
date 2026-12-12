@@ -40,8 +40,7 @@ management — together in one small, approachable application you host yourself
 - Orders, with a simple workflow: *awaiting payment → paid → fulfilled*, or *cancelled* (which returns tracked stock).
   Add tracking details when you fulfill, and keep internal notes on each order's timeline.
 - Dashboard with orders to act on, recent sales, and low-stock products.
-- Settings for store name, currency, flat-rate shipping (with an optional free-shipping threshold), a single tax rate,
-  payment instructions and the storefront's accent color.
+- Settings for store name, currency, payment instructions and the storefront's accent color.
 - Multiple admins: add and remove admins, and change your own details and password. Sign-in has a limit on failed attempts.
 
 **For shoppers (the storefront)**
@@ -53,6 +52,14 @@ management — together in one small, approachable application you host yourself
 **Email**
 - Order confirmations to shoppers, new-order alerts to the store, shipping emails with tracking, and admin password
   resets. Sent over SMTP with any email service.
+
+**Shipping and tax**
+- Shipping zones: group countries, US states, Canadian provinces or Australian states, and give each zone named rates
+  (such as Standard and Express), each with an optional free-shipping amount. Shoppers choose a rate at checkout, and
+  can't check out to places outside every zone.
+- Tax rates by country and by state or province, with the most specific one applying. Choose whether shipping is
+  taxed and whether your prices already include tax (as with VAT and GST).
+- Checkout updates the shipping choices and totals as the shopper fills in their address.
 
 **Inventory**
 - Stock history on each product: every order, cancellation and edit, with who made it and the stock afterwards.
@@ -74,8 +81,7 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): customer accounts, shipping and
-tax rules beyond a flat rate, and storefront themes.
+**Not yet** — on the [roadmap](ROADMAP.md): customer accounts and storefront themes.
 
 ## Requirements
 - PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions

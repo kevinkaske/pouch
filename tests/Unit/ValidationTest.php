@@ -20,7 +20,6 @@ final class ValidationTest extends TestCase{
 	private function validSettings(): array{
 		return array(
 			'store_name' => 'Shop', 'store_tagline' => '', 'contact_email' => '', 'currency' => 'USD',
-			'shipping_flat' => '5.00', 'free_shipping_over' => '', 'tax_rate' => '8.25',
 			'payment_instructions' => 'Pay later', 'store_accent' => '#3e607b', 'show_powered_by' => '1',
 		);
 	}
@@ -28,18 +27,15 @@ final class ValidationTest extends TestCase{
 	public function testValidSettingsAreNormalized(): void{
 		list($clean, $errors) = PouchSettings::validate($this->validSettings());
 		$this->assertSame(array(), $errors);
-		$this->assertSame('500', $clean['shipping_flat_cents']);
-		$this->assertSame('825', $clean['tax_rate_bps']);
-		$this->assertSame('', $clean['free_shipping_over_cents']);
 		$this->assertSame('#3E607B', $clean['store_accent']);
 	}
 
 	public function testSettingsErrors(): void{
 		$input = array_merge($this->validSettings(), array(
-			'store_name' => '', 'currency' => 'BTC', 'tax_rate' => '100', 'store_accent' => '#FFFF00', 'contact_email' => 'nope',
+			'store_name' => '', 'currency' => 'BTC', 'store_accent' => '#FFFF00', 'contact_email' => 'nope',
 		));
 		list(, $errors) = PouchSettings::validate($input);
-		foreach(array('store_name', 'currency', 'tax_rate', 'store_accent', 'contact_email') as $field){
+		foreach(array('store_name', 'currency', 'store_accent', 'contact_email') as $field){
 			$this->assertArrayHasKey($field, $errors);
 		}
 	}
@@ -63,7 +59,7 @@ final class ValidationTest extends TestCase{
 
 	public function testCustomerValidationAcceptsCompleteAddress(): void{
 		list($clean, $errors) = PouchOrders::validateCustomer(array(
-			'email' => 'a@example.com', 'customer_name' => 'A', 'address_line1' => '1 Main', 'city' => 'X', 'postal_code' => '1', 'country' => 'us',
+			'email' => 'a@example.com', 'customer_name' => 'A', 'address_line1' => '1 Main', 'city' => 'X', 'postal_code' => '1', 'country' => 'us', 'region' => 'il',
 		));
 		$this->assertSame(array(), $errors);
 		$this->assertSame('US', $clean['country']);

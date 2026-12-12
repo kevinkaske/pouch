@@ -42,6 +42,15 @@ each release says how to upgrade.
 - CSV import for products: matched by handle, adds and updates products, variants and categories, and records
   stock changes in the history. Rows are all checked first and nothing is saved if any has a problem. Reads
   Excel's semicolon and Windows-1252 files.
+- Shipping zones replace the flat shipping rate: zones of countries, US states, Canadian provinces or Australian
+  states, each with named rates and an optional free-shipping amount. Shoppers choose a rate at checkout, and places
+  outside every zone can't check out. The free-shipping amount now counts the order after discounts.
+- Tax rates by country and by state or province replace the single tax rate, with settings for taxing shipping and for
+  prices that include tax. Orders record the shipping method, tax name, rate and whether tax was included.
+- Checkout asks for the country first, uses a list of states or provinces for the US, Canada and Australia, and updates
+  shipping choices and totals as the address changes. The cart shows totals before shipping and tax.
+- Upgrading moves your flat shipping rate into an "Everywhere" zone and your tax rate into an "Everywhere else" rate,
+  so totals don't change until you edit them.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

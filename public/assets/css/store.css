@@ -98,3 +98,14 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .discount-form label { display: block; font-weight: 600; margin-bottom: var(--space-2); }
 .discount-row { display: flex; gap: var(--space-2); }
 .discount-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+
+/* Checkout shipping choices */
+.shipping-options .rate-option { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--store-border); border-radius: var(--store-radius); cursor: pointer; }
+.shipping-options .rate-option + .rate-option { margin-top: var(--space-2); }
+.shipping-options .rate-option:has(input:checked) { border-color: var(--store-accent); box-shadow: 0 0 0 1px var(--store-accent); }
+.shipping-options .rate-name { flex: 1; display: flex; flex-direction: column; }
+.shipping-options .rate-name .hint { font-size: 14px; color: var(--store-muted); }
+.shipping-options .rate-price { font-variant-numeric: tabular-nums; font-weight: 600; }
+.notice-inline { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--store-radius); background: var(--store-surface); }
+.summary tr.included td { font-size: 14px; color: var(--store-muted); padding-top: 0; }
+.shipping-options input[type=radio] { accent-color: var(--store-accent); }

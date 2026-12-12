@@ -78,6 +78,87 @@ document.addEventListener('DOMContentLoaded', function () {
     selects.forEach(function (select) { select.addEventListener('change', update); });
   });
 
+  // Checkout: the state or province field follows the country, and shipping
+  // choices and totals follow the address. Without this script the server
+  // does the same when the form is submitted.
+  var checkout = document.getElementById('checkout-form');
+  var regionData = document.getElementById('checkout-regions');
+  if (checkout && regionData) {
+    var regions = JSON.parse(regionData.textContent);
+    var country = document.getElementById('field-country');
+    var regionLabel = document.getElementById('region-label');
+    var requestNumber = 0;
+
+    var regionInput = function () { return document.getElementById('field-region'); };
+
+    var swapRegionField = function () {
+      var old = regionInput();
+      var list = regions.lists[country.value];
+      var field;
+      if (list) {
+        field = document.createElement('select');
+        field.required = true;
+        var blank = document.createElement('option');
+        blank.value = '';
+        blank.textContent = 'Choose…';
+        field.appendChild(blank);
+        Object.keys(list).forEach(function (code) {
+          var option = document.createElement('option');
+          option.value = code;
+          option.textContent = list[code];
+          field.appendChild(option);
+        });
+      } else {
+        field = document.createElement('input');
+        field.type = 'text';
+      }
+      field.id = 'field-region';
+      field.name = 'region';
+      field.setAttribute('autocomplete', 'address-level1');
+      old.parentNode.replaceChild(field, old);
+      regionLabel.textContent = regions.labels[country.value] || 'State / province / region';
+      var optional = document.getElementById('region-optional');
+      if (list && optional) { optional.remove(); }
+      if (!list && !optional) {
+        optional = document.createElement('span');
+        optional.className = 'muted';
+        optional.id = 'region-optional';
+        optional.textContent = ' (optional)';
+        regionLabel.parentNode.appendChild(optional);
+      }
+      var error = document.getElementById('region-error');
+      if (error) { error.remove(); }
+      field.addEventListener('change', refresh);
+    };
+
+    var refresh = function () {
+      var chosen = checkout.querySelector('input[name="shipping_rate"]:checked');
+      var params = new URLSearchParams({
+        country: country.value,
+        region: regionInput().value,
+        shipping_rate: chosen ? chosen.value : ''
+      });
+      var number = ++requestNumber;
+      fetch(checkout.getAttribute('data-quote-url') + '?' + params.toString(), {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      }).then(function (response) {
+        if (response.status === 409) { window.location.reload(); return null; }
+        return response.ok ? response.json() : null;
+      }).then(function (data) {
+        if (!data || number !== requestNumber) { return; }
+        document.getElementById('shipping-options').outerHTML = data.shipping;
+        document.getElementById('order-summary').outerHTML = data.summary;
+      }).catch(function () {});
+    };
+
+    country.addEventListener('change', function () { swapRegionField(); refresh(); });
+    regionInput().addEventListener('change', refresh);
+    checkout.addEventListener('change', function (event) {
+      if (event.target.name === 'shipping_rate') { refresh(); }
+    });
+  }
+
   // Submit status filters as soon as one is chosen
   document.querySelectorAll('select[data-autosubmit]').forEach(function (select) {
     select.addEventListener('change', function () {

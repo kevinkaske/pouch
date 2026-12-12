@@ -25,7 +25,7 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 		<?php echo $text('contact_email', 'Contact email', 'Shown in your store\'s footer. Optional.', 'email'); ?>
 	</section>
 	<section class="card" aria-labelledby="money-heading">
-		<h2 id="money-heading">Currency, shipping and tax</h2>
+		<h2 id="money-heading">Currency</h2>
 		<div class="field">
 			<label for="field-currency">Currency</label>
 			<span class="hint">Changing it doesn't convert existing prices or orders.</span>
@@ -36,11 +36,7 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			</select>
 			<?php echo fieldError($e, 'currency'); ?>
 		</div>
-		<div class="field-row">
-			<?php echo $text('shipping_flat', 'Flat shipping rate', 'Per order. 0 for free shipping.', 'text', ' inputmode="decimal"'); ?>
-			<?php echo $text('free_shipping_over', 'Free shipping over', 'Optional order subtotal.', 'text', ' inputmode="decimal"'); ?>
-			<?php echo $text('tax_rate', 'Tax rate (%)', 'Applied to the subtotal.', 'text', ' inputmode="decimal"'); ?>
-		</div>
+		<p class="muted">Shipping rates are set in <a href="<?php echo appUrl('/admin/shipping'); ?>">Shipping</a>, and tax rates in <a href="<?php echo appUrl('/admin/taxes'); ?>">Taxes</a>.</p>
 	</section>
 	<section class="card" aria-labelledby="payment-heading">
 		<h2 id="payment-heading">Payment</h2>

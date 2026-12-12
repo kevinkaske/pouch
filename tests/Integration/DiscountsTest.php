@@ -19,17 +19,19 @@ final class DiscountsTest extends DatabaseTestCase{
 	}
 
 	public function testTotalsApplyEachKind(): void{
-		$settings = array_merge(PouchSettings::DEFAULTS, array('shipping_flat_cents' => '500', 'tax_rate_bps' => '1000'));
-		$t = PouchTotals::calculate(3333, $settings, array('kind' => 'percent', 'value' => 1500));
+		$settings = PouchSettings::DEFAULTS;
+		$rate = array('name' => 'Standard', 'price_cents' => 500, 'free_over_cents' => null);
+		$tax = array('name' => 'Tax', 'rate_bps' => 1000);
+		$t = PouchTotals::calculate(3333, $settings, array('kind' => 'percent', 'value' => 1500), $rate, $tax);
 		$this->assertSame(500, $t['discount_cents'], '15% of 33.33, rounded');
 		$this->assertSame(283, $t['tax_cents'], 'tax on the discounted subtotal');
 		$this->assertSame(3333 - 500 + 500 + 283, $t['total_cents']);
 
-		$t = PouchTotals::calculate(1000, $settings, array('kind' => 'fixed', 'value' => 2500));
+		$t = PouchTotals::calculate(1000, $settings, array('kind' => 'fixed', 'value' => 2500), $rate, $tax);
 		$this->assertSame(1000, $t['discount_cents'], 'never more than the subtotal');
 		$this->assertSame(500, $t['total_cents']);
 
-		$t = PouchTotals::calculate(1000, $settings, array('kind' => 'free_shipping', 'value' => 0));
+		$t = PouchTotals::calculate(1000, $settings, array('kind' => 'free_shipping', 'value' => 0), $rate, $tax);
 		$this->assertSame(0, $t['shipping_cents']);
 		$this->assertSame(0, $t['discount_cents']);
 	}

@@ -76,7 +76,7 @@ final class PaymentsTest extends DatabaseTestCase{
 	}
 
 	private function validSettings(): array{
-		return array('store_name' => 'S', 'currency' => 'USD', 'shipping_flat' => '5', 'tax_rate' => '0', 'payment_instructions' => 'Pay us', 'store_accent' => '#3E607B');
+		return array('store_name' => 'S', 'currency' => 'USD', 'payment_instructions' => 'Pay us', 'store_accent' => '#3E607B');
 	}
 
 	public function testPaymentMarksTheOrderPaidOnce(): void{
@@ -137,9 +137,8 @@ final class PaymentsTest extends DatabaseTestCase{
 
 	public function testFreeOrdersUseManualPayment(): void{
 		$product = $this->product(array('price_cents' => 0));
-		$settings = array_merge(PouchSettings::DEFAULTS, array('shipping_flat_cents' => '0'));
 		$cart = array($product => 1);
-		$placed = PouchOrders::place($this->db, new PouchCart($cart), $this->customer(), $settings, 'fake');
+		$placed = PouchOrders::place($this->db, new PouchCart($cart), $this->customer(), PouchSettings::DEFAULTS, 'fake');
 		$this->assertSame('manual', $this->reload($placed)['payment_method']);
 	}
 
@@ -165,7 +164,7 @@ final class PaymentsTest extends DatabaseTestCase{
 		$this->assertSame(2500, $p['line_items'][0]['price_data']['unit_amount']);
 		$this->assertSame(2, $p['line_items'][0]['quantity']);
 		$this->assertSame('usd', $p['line_items'][0]['price_data']['currency']);
-		$this->assertSame('Shipping', $p['line_items'][1]['price_data']['product_data']['name']);
+		$this->assertSame('Shipping (Standard)', $p['line_items'][1]['price_data']['product_data']['name']);
 		$this->assertSame(500, $p['line_items'][1]['price_data']['unit_amount']);
 		$this->assertStringEndsWith('/orders/'.$order['access_token'].'?payment=done', $p['success_url']);
 

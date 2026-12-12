@@ -1,20 +1,30 @@
 <?php
-//Order summary box. $view_data['totals'] holds the amounts.
+//Order summary box. $view_data['totals'] holds the amounts. On the cart page
+//there's no address yet, so shipping and tax wait for checkout.
 $t = $view_data['totals'];
-$settings = $application_data['settings'];
+$currency = $application_data['settings']['currency'];
+$at_checkout = array_key_exists('rates', $view_data);
+$tax_label = $t['tax_name'] !== null ? h($t['tax_name']).' ('.h(PouchTaxes::percent($t['tax_rate_bps'])).')' : '';
 ?>
+<div id="order-summary">
 <table>
 	<caption class="visually-hidden">Order summary</caption>
 	<tr><td>Subtotal</td><td><?php echo h(money($t['subtotal_cents'])); ?></td></tr>
 	<?php if(!empty($view_data['discount']) && $t['discount_cents'] > 0){ ?>
 		<tr class="discount"><td>Discount <span class="tag"><?php echo h($view_data['discount']['code']); ?></span></td><td>−<?php echo h(money($t['discount_cents'])); ?></td></tr>
 	<?php } ?>
-	<tr><td>Shipping</td><td><?php echo $t['shipping_cents'] === 0 ? 'Free' : h(money($t['shipping_cents'])); ?></td></tr>
-	<?php if((int)$settings['tax_rate_bps'] > 0){ ?>
-		<tr><td>Tax (<?php echo h(rtrim(rtrim(PouchSettings::taxRateToString($settings['tax_rate_bps']), '0'), '.')); ?>%)</td><td><?php echo h(money($t['tax_cents'])); ?></td></tr>
+	<?php if($at_checkout){ ?>
+		<tr><td>Shipping<?php if($t['shipping_rate_name'] !== null){ ?> <span class="muted">(<?php echo h($t['shipping_rate_name']); ?>)</span><?php } ?></td><td><?php echo $view_data['rate'] === null ? '—' : ($t['shipping_cents'] === 0 ? 'Free' : h(money($t['shipping_cents']))); ?></td></tr>
+		<?php if($t['tax_cents'] > 0 && !$t['tax_included']){ ?>
+			<tr><td><?php echo $tax_label; ?></td><td><?php echo h(money($t['tax_cents'])); ?></td></tr>
+		<?php } ?>
 	<?php } ?>
-	<tr class="grand"><td>Total</td><td><?php echo h(money($t['total_cents'])); ?></td></tr>
+	<tr class="grand"><td><?php echo $at_checkout ? 'Total' : 'Total before shipping'; ?></td><td><?php echo h(money($t['total_cents'])); ?></td></tr>
+	<?php if($at_checkout && $t['tax_included']){ ?>
+		<tr class="included"><td>Includes <?php echo $tax_label; ?></td><td><?php echo h(money($t['tax_cents'])); ?></td></tr>
+	<?php } ?>
 </table>
-<?php if($settings['free_shipping_over_cents'] !== '' && $t['shipping_cents'] > 0){ ?>
-	<p class="stock-note">Free shipping on orders of <?php echo h(money($settings['free_shipping_over_cents'])); ?> or more.</p>
+<?php if(!$at_checkout){ ?>
+	<p class="stock-note">Shipping<?php echo $application_data['settings']['prices_include_tax'] === '1' ? '' : ' and tax'; ?> are worked out at checkout from your address.</p>
 <?php } ?>
+</div>

@@ -10,6 +10,8 @@ $icons = array(
 	'products' => '<path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4M12 11v10"/>',
 	'categories' => '<path d="M3 5h7v7H3zM14 5h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',
 	'discounts' => '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+	'shipping' => '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>',
+	'taxes' => '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="m9 15 6-6"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="14.5" r="1"/>',
 	'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
 	'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
 	'store' => '<path d="M3 9h18l-2-5H5zM5 9v11h14V9M10 20v-6h4v6"/>',
@@ -20,6 +22,8 @@ $nav = array(
 	array('products', '/admin/products', 'Products'),
 	array('categories', '/admin/categories', 'Categories'),
 	array('discounts', '/admin/discounts', 'Discounts'),
+	array('shipping', '/admin/shipping', 'Shipping'),
+	array('taxes', '/admin/taxes', 'Taxes'),
 	array('settings', '/admin/settings', 'Settings'),
 	array('users', '/admin/admins', 'Admins'),
 );

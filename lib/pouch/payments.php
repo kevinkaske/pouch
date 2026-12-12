@@ -208,10 +208,11 @@ final class PouchStripePayments implements PouchPaymentProvider{
 				}
 			}
 			if((int)$order['shipping_cents'] > 0){
-				$line_items[] = $this->line($currency, 'Shipping', (int)$order['shipping_cents'], 1);
+				$line_items[] = $this->line($currency, PouchOrders::shippingLabel($order), (int)$order['shipping_cents'], 1);
 			}
-			if((int)$order['tax_cents'] > 0){
-				$line_items[] = $this->line($currency, 'Tax', (int)$order['tax_cents'], 1);
+			//Tax included in prices is already in the lines above
+			if((int)$order['tax_cents'] > 0 && !$order['tax_included']){
+				$line_items[] = $this->line($currency, PouchOrders::taxLabel($order), (int)$order['tax_cents'], 1);
 			}
 			$metadata = array('pouch_order_id' => (string)$order['id'], 'pouch_order_number' => (string)$order['number']);
 			$session = $client->checkout->sessions->create(array(

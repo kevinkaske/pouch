@@ -15,8 +15,8 @@ These shape the architecture and should be settled before the related work start
 | 3 | **Email delivery:** SMTP, an API provider, or pluggable | **Decided and done:** SMTP via Symfony Mailer, with retries by a Pooch job | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
 | 4 | **Customer accounts** or guest checkout only | **Decided:** optional accounts with one-time email sign-in links; guest checkout stays. In progress. | Accounts add sign-up, password reset, order history and privacy obligations. |
 | 5 | **Variants** (size, color) | **Decided and done:** up to 3 options per product; each combination is a variant with its own price, compare-at price, SKU, stock and image. Products without options are unchanged. | |
-| 6 | **Taxes** | **Decided:** merchant-entered rates per country and state or province, whether shipping is taxed, and whether prices include tax. In progress. | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
-| 7 | **Shipping** | **Decided:** zones of countries (or US states), each with named rates and an optional free-over amount, chosen at checkout. In progress. | Zones, weight-based rates, or carrier rates. |
+| 6 | **Taxes** | **Decided and done:** merchant-entered rates per country and state or province, whether shipping is taxed, and whether prices include tax. | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
+| 7 | **Shipping** | **Decided and done:** zones of countries (or US states, Canadian provinces and Australian states), each with named rates and an optional free-over amount, chosen at checkout. | Zones, weight-based rates, or carrier rates. |
 | 8 | **Currencies** | One currency per store; 2-decimal currencies only | Zero-decimal currencies (JPY) and multi-currency need formatting and storage changes. |
 | 9 | **Storefront theming** | Accent color setting; storefront CSS uses separate `--store-*` tokens | Options range from more settings to overridable view templates per store. |
 | 10 | **Headless/API** | HTML only | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
@@ -36,7 +36,7 @@ These shape the architecture and should be settled before the related work start
 
 ### Phase 2 — Running a store day to day
 - ~~Discount codes.~~ Done: percentage, amount or free shipping, with optional minimum, dates, usage limit and once per customer.
-- Shipping zones and rates; regional tax rates (decisions 6 and 7).
+- ~~Shipping zones and rates; regional tax rates (decisions 6 and 7).~~ Done.
 - ~~Inventory history (why stock changed) and low-stock email alerts.~~ Done: stock history on each product, a low-stock level setting, and an email when an order reaches it.
 - ~~CSV import and export for products and orders.~~ Done: product import and export (with variants and categories), and order export.
 - Customer accounts with order history (decision 4).
@@ -53,5 +53,7 @@ These shape the architecture and should be settled before the related work start
   again. Past orders keep the variant's name.
 - Product images aren't resized or cropped; merchants should upload reasonably sized images.
 - Changing the store currency doesn't convert existing prices.
+- Tax is one combined rate per place (rates don't stack, so a Canadian province's rate should include GST), and every
+  product is taxed alike: there are no tax-exempt products or tax classes yet. Shipping is by zone, not weight.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
   Bundling it (as Pooch's site does with its fonts) is a small follow-up.

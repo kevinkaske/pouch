@@ -62,9 +62,10 @@ $button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfill
 				<table class="totals">
 					<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
 					<?php if($o['discount_code'] !== null){ ?><tr><td>Discount <code><?php echo h($o['discount_code']); ?></code></td><td><?php echo (int)$o['discount_cents'] > 0 ? '−'.h(money($o['discount_cents'], $o['currency'])) : 'Free shipping'; ?></td></tr><?php } ?>
-					<tr><td>Shipping</td><td><?php echo h(money($o['shipping_cents'], $o['currency'])); ?></td></tr>
-					<tr><td>Tax</td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr>
+					<tr><td><?php echo h(PouchOrders::shippingLabel($o)); ?></td><td><?php echo h(money($o['shipping_cents'], $o['currency'])); ?></td></tr>
+					<?php if(!$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 					<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
+					<?php if($o['tax_included']){ ?><tr><td class="muted"><?php echo h(PouchOrders::taxLabel($o)); ?></td><td class="muted"><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 				</table>
 			</div>
 		</section>

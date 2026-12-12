@@ -21,6 +21,20 @@ final class PouchOrders{
 		return self::STATUSES[$status] ?? ucfirst((string)$status);
 	}
 
+	//"Shipping (Express)" for an order's totals
+	public static function shippingLabel(array $order){
+		return 'Shipping'.(($order['shipping_rate_name'] ?? null) !== null ? ' ('.$order['shipping_rate_name'].')' : '');
+	}
+
+	//"Sales tax (8.25%)", or "Includes VAT (20%)" when prices included it
+	public static function taxLabel(array $order){
+		$label = ($order['tax_name'] ?? null) ?: 'Tax';
+		if((int)($order['tax_rate_bps'] ?? 0) > 0){
+			$label .= ' ('.PouchTaxes::percent($order['tax_rate_bps']).')';
+		}
+		return !empty($order['tax_included']) ? 'Includes '.$label : $label;
+	}
+
 	public static function canMove($from, $to){
 		return isset(self::TRANSITIONS[$from]) && in_array($to, self::TRANSITIONS[$from], true);
 	}
@@ -56,10 +70,35 @@ final class PouchOrders{
 		$clean['country'] = strtoupper($clean['country']);
 		if(!isset($errors['country']) && !isset(PouchCountries::LIST[$clean['country']])){
 			$errors['country'] = 'Choose a country.';
+		}elseif(PouchRegions::has($clean['country']) && !isset($errors['region'])){
+			//A code from the list, so zones and tax rates can match it
+			$region = PouchRegions::find($clean['country'], $clean['region']);
+			if($region === null){
+				$errors['region'] = 'Choose a '.strtolower(PouchRegions::label($clean['country'])).'.';
+			}else{
+				$clean['region'] = $region;
+			}
 		}
 		//List errors in the same order as the form
 		$errors = array_intersect_key(array_merge(array_fill_keys(array_keys($fields), null), $errors), $errors);
 		return array($clean, $errors);
+	}
+
+	//The shipping rate for an address and the shopper's choice. Returns
+	//array($rate, null), or array(null, $message) when there isn't one.
+	public static function shippingFor($db, array $customer, $rate_id = null){
+		$zone = PouchShipping::zoneFor($db, $customer['country'], $customer['region']);
+		if($zone === null){
+			$where = PouchRegions::has($customer['country']) && $customer['region'] !== ''
+				? PouchRegions::name($customer['country'], $customer['region'])
+				: (PouchCountries::LIST[$customer['country']] ?? $customer['country']);
+			return array(null, 'Sorry, we don\'t ship to '.$where.' yet.');
+		}
+		$rate = PouchShipping::choose($zone['rates'], $rate_id);
+		if($rate === null){
+			return array(null, 'Choose a shipping method.');
+		}
+		return array($rate, null);
 	}
 
 	//Creates the order from the cart in one transaction. Stock is taken with a
@@ -67,7 +106,8 @@ final class PouchOrders{
 	//Throws PouchCheckoutException with a message for the shopper when it can't.
 	//$discount_code is the code the shopper entered, if any. It's checked again
 	//here, so a code that stopped applying stops the order with the reason.
-	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null){
+	//$shipping_rate_id is the rate the shopper chose; null takes the zone's first.
+	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null){
 		list($lines, $subtotal, $notices) = $cart->lines($db);
 		if(count($notices) > 0){
 			throw new PouchCheckoutException(implode(' ', $notices).' Please review your cart.');
@@ -83,7 +123,12 @@ final class PouchOrders{
 				throw new PouchCheckoutException($reason);
 			}
 		}
-		$totals = PouchTotals::calculate($subtotal, $settings, $discount);
+		list($rate, $problem) = self::shippingFor($db, $customer, $shipping_rate_id);
+		if($rate === null){
+			throw new PouchCheckoutException($problem);
+		}
+		$tax_rate = PouchTaxes::rateFor($db, $customer['country'], $customer['region']);
+		$totals = PouchTotals::calculate($subtotal, $settings, $discount, $rate, $tax_rate);
 		//Nothing to pay online for a free order
 		if($totals['total_cents'] === 0){
 			$payment_method = 'manual';

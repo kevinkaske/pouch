@@ -9,7 +9,7 @@ include(ROOT.'/config/config.php');
 include(ROOT.'/config/routes.php');
 
 #Pouch's own code
-foreach(array('money', 'text', 'settings', 'totals', 'discounts', 'cart', 'countries', 'catalog', 'variants', 'inventory', 'csv', 'product_csv', 'orders', 'images', 'auth', 'mail', 'notifications', 'payments', 'sample_data', 'view_helpers') as $pouch_lib){
+foreach(array('money', 'text', 'settings', 'totals', 'discounts', 'cart', 'countries', 'regions', 'shipping', 'catalog', 'variants', 'inventory', 'csv', 'product_csv', 'orders', 'images', 'auth', 'mail', 'notifications', 'payments', 'sample_data', 'view_helpers') as $pouch_lib){
 	require_once(ROOT.'/lib/pouch/'.$pouch_lib.'.php');
 }
 unset($pouch_lib);

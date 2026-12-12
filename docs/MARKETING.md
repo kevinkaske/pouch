@@ -39,8 +39,12 @@ site doesn't promise more than that.
 - Fulfillment with optional tracking details (carrier, number, link), which customers see on their order page.
 - An order timeline showing what happened and which admin did it, plus internal notes that only admins see.
 - Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
-- Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), flat-rate shipping with an optional
-  free-shipping threshold, one tax rate, payment instructions, and the storefront's accent color.
+- Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), payment instructions, and the
+  storefront's accent color.
+- Shipping zones (countries, US states, Canadian provinces, Australian states) with named rates such as Standard and
+  Express, each with an optional free-shipping amount. Shoppers choose at checkout.
+- Tax rates by country and by state or province, optional tax on shipping, and tax-inclusive pricing for VAT and GST
+  stores. Pouch applies the rates the merchant enters; it isn't a tax-compliance service.
 - Multiple admins, all with full access. Admins can change their own details and password. Sign-in has protection against password guessing.
 
 **Shopping (storefront)**

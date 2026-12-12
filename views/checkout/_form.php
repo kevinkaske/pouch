@@ -10,7 +10,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 ?>
 <h1>Checkout</h1>
 <div class="checkout">
-	<form method="post" action="<?php echo appUrl('/checkout/place'); ?>" novalidate>
+	<form method="post" action="<?php echo appUrl('/checkout/place'); ?>" novalidate id="checkout-form" data-quote-url="<?php echo h(appUrl('/checkout/quote')); ?>">
 		<?php echo csrfField(); ?>
 		<?php echo errorSummary($e); ?>
 		<fieldset>
@@ -20,14 +20,6 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 		</fieldset>
 		<fieldset>
 			<legend>Shipping address</legend>
-			<?php echo $field('customer_name', 'Full name', 'text', 'name'); ?>
-			<?php echo $field('address_line1', 'Address', 'text', 'address-line1'); ?>
-			<?php echo $field('address_line2', 'Apartment, suite, etc.', 'text', 'address-line2', true); ?>
-			<div class="field-row">
-				<?php echo $field('city', 'City', 'text', 'address-level2'); ?>
-				<?php echo $field('region', 'State / province / region', 'text', 'address-level1', true); ?>
-				<?php echo $field('postal_code', 'Postal code', 'text', 'postal-code'); ?>
-			</div>
 			<div class="field">
 				<label for="field-country">Country</label>
 				<select id="field-country" name="country" autocomplete="country"<?php echo fieldErrorAttrs($e, 'country'); ?>>
@@ -37,7 +29,30 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				</select>
 				<?php echo fieldError($e, 'country'); ?>
 			</div>
+			<?php echo $field('customer_name', 'Full name', 'text', 'name'); ?>
+			<?php echo $field('address_line1', 'Address', 'text', 'address-line1'); ?>
+			<?php echo $field('address_line2', 'Apartment, suite, etc.', 'text', 'address-line2', true); ?>
+			<div class="field-row">
+				<?php echo $field('city', 'City', 'text', 'address-level2'); ?>
+				<?php $region_list = PouchRegions::LIST[$c['country']] ?? null; ?>
+				<div class="field" id="region-field">
+					<label for="field-region"><span id="region-label"><?php echo h(PouchRegions::label($c['country'])); ?></span><?php if($region_list === null){ ?> <span class="muted" id="region-optional">(optional)</span><?php } ?></label>
+					<?php if($region_list !== null){ ?>
+						<select id="field-region" name="region" autocomplete="address-level1" required<?php echo fieldErrorAttrs($e, 'region'); ?>>
+							<option value="">Choose…</option>
+							<?php foreach($region_list as $code => $name){ ?>
+								<option value="<?php echo h($code); ?>"<?php echo $c['region'] === $code ? ' selected' : ''; ?>><?php echo h($name); ?></option>
+							<?php } ?>
+						</select>
+					<?php }else{ ?>
+						<input id="field-region" type="text" name="region" value="<?php echo h($c['region']); ?>" autocomplete="address-level1"<?php echo fieldErrorAttrs($e, 'region'); ?>>
+					<?php } ?>
+					<?php echo fieldError($e, 'region'); ?>
+				</div>
+				<?php echo $field('postal_code', 'Postal code', 'text', 'postal-code'); ?>
+			</div>
 		</fieldset>
+		<?php includePartial('checkout/_shipping'); ?>
 		<fieldset>
 			<legend>Anything else?</legend>
 			<div class="field">
@@ -70,6 +85,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 		</table>
 		<hr>
 		<?php includePartial('cart/_summary'); ?>
+		<script type="application/json" id="checkout-regions"><?php echo json_encode(array('lists' => PouchRegions::LIST, 'labels' => PouchRegions::LABELS), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?></script>
 		<p><a href="<?php echo appUrl('/cart'); ?>">Edit cart</a></p>
 	</aside>
 </div>
