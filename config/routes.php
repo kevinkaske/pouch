@@ -1,0 +1,42 @@
+<?php
+/*
+Pooch routes by convention: /controller/action/id. Pouch lists exceptions here so
+storefront and admin URLs read naturally. Fixed paths come before :id paths,
+because the first match wins.
+*/
+$config['routes'] = array(
+	//Storefront
+	array('/products/:id', 'products', 'show'),
+	array('/category/:id', 'products', 'category'),
+	array('/orders/:id', 'orders', 'show'),
+
+	//Admin
+	array('/admin', 'admin_dashboard', 'index'),
+	array('/admin/login', 'admin_sessions', 'login'),
+	array('/admin/session', 'admin_sessions', 'create'),
+	array('/admin/logout', 'admin_sessions', 'logout'),
+
+	array('/admin/products', 'admin_products', 'index'),
+	array('/admin/products/new', 'admin_products', 'new'),
+	array('/admin/products/create', 'admin_products', 'create'),
+	array('/admin/products/edit/:id', 'admin_products', 'edit'),
+	array('/admin/products/update/:id', 'admin_products', 'update'),
+	array('/admin/products/delete/:id', 'admin_products', 'delete'),
+	array('/admin/products/remove-image/:id', 'admin_products', 'remove_image'),
+
+	array('/admin/categories', 'admin_categories', 'index'),
+	array('/admin/categories/new', 'admin_categories', 'new'),
+	array('/admin/categories/create', 'admin_categories', 'create'),
+	array('/admin/categories/edit/:id', 'admin_categories', 'edit'),
+	array('/admin/categories/update/:id', 'admin_categories', 'update'),
+	array('/admin/categories/delete/:id', 'admin_categories', 'delete'),
+
+	array('/admin/orders', 'admin_orders', 'index'),
+	array('/admin/orders/:id', 'admin_orders', 'show'),
+	array('/admin/orders/status/:id', 'admin_orders', 'status'),
+
+	array('/admin/settings', 'admin_settings', 'index'),
+	array('/admin/settings/update', 'admin_settings', 'update'),
+	array('/admin/sample-data/delete', 'admin_dashboard', 'delete_sample_data'),
+);
+?>

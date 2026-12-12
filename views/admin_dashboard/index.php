@@ -1,0 +1,61 @@
+<div class="page-header">
+	<div>
+		<p class="breadcrumb muted"><?php echo h($application_data['settings']['store_name']); ?></p>
+		<h1>Dashboard</h1>
+	</div>
+	<a class="button" href="<?php echo appUrl('/admin/products/new'); ?>">Add product</a>
+</div>
+
+<?php if($view_data['has_sample_data']){ ?>
+	<div class="notice-box">
+		<p><strong>Your store includes sample data.</strong> Sample products and categories are labelled “Sample” in your store. Delete them when you're ready to add your own.</p>
+		<form method="post" action="<?php echo appUrl('/admin/sample-data/delete'); ?>" data-confirm="Delete all sample products and categories? Sample products that appear on orders will be archived instead.">
+			<?php echo csrfField(); ?>
+			<button class="button button-secondary" type="submit">Delete sample data</button>
+		</form>
+	</div>
+<?php } ?>
+
+<dl class="stats">
+	<div class="stat"><dt>Awaiting payment</dt><dd><a href="<?php echo appUrl('/admin/orders?status=pending'); ?>"><?php echo (int)$view_data['pending_count']; ?></a></dd></div>
+	<div class="stat"><dt>Ready to fulfill</dt><dd><a href="<?php echo appUrl('/admin/orders?status=paid'); ?>"><?php echo (int)$view_data['to_fulfil_count']; ?></a></dd></div>
+	<div class="stat"><dt>Paid sales, last 30 days</dt><dd><?php echo h(money($view_data['sales_30d_cents'])); ?></dd></div>
+	<div class="stat"><dt>Active products</dt><dd><a href="<?php echo appUrl('/admin/products?status=active'); ?>"><?php echo (int)$view_data['active_products']; ?></a></dd></div>
+</dl>
+
+<div class="grid-2">
+	<section class="card card-flush" aria-labelledby="recent-orders">
+		<h2 id="recent-orders">Recent orders</h2>
+		<?php if(count($view_data['recent_orders']) === 0){ ?>
+			<p class="empty-state">No orders yet. They'll show up here as soon as customers check out.</p>
+		<?php }else{ ?>
+			<div class="table-wrap">
+				<table class="data">
+					<thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Status</th><th scope="col" class="num">Total</th></tr></thead>
+					<tbody>
+						<?php foreach($view_data['recent_orders'] as $o){ ?>
+							<tr>
+								<td><a href="<?php echo appUrl('/admin/orders/'.$o['number']); ?>">#<?php echo h($o['number']); ?></a></td>
+								<td><?php echo h($o['customer_name']); ?></td>
+								<td><?php echo orderStatusBadge($o['status']); ?></td>
+								<td class="num"><?php echo h(money($o['total_cents'], $o['currency'])); ?></td>
+							</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div>
+		<?php } ?>
+	</section>
+	<section class="card" aria-labelledby="low-stock">
+		<h2 id="low-stock">Low stock</h2>
+		<?php if(count($view_data['low_stock']) === 0){ ?>
+			<p class="muted">Every active product has more than 3 in stock.</p>
+		<?php }else{ ?>
+			<ul>
+				<?php foreach($view_data['low_stock'] as $p){ ?>
+					<li><a href="<?php echo appUrl('/admin/products/edit/'.$p['id']); ?>"><?php echo h($p['name']); ?></a> — <span class="tabular"><?php echo (int)$p['inventory'] <= 0 ? 'Sold out' : (int)$p['inventory'].' left'; ?></span></li>
+				<?php } ?>
+			</ul>
+		<?php } ?>
+	</section>
+</div>

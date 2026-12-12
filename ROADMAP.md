@@ -1,0 +1,55 @@
+# Pouch roadmap (proposed)
+
+This is a proposal for review, not a commitment. Pouch 0.1.0 deliberately takes the simplest reasonable option for
+each decision below, so the product works end to end without locking anything in. Each open decision notes what
+0.1.0 does today.
+
+## Open decisions
+
+These shape the architecture and should be settled before the related work starts.
+
+| # | Decision | What 0.1.0 does | Why it matters |
+| --- | --- | --- | --- |
+| 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
+| 2 | **Payment provider(s)** and how payment fits checkout | Manual payment only: orders are *awaiting payment* until the merchant marks them paid | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
+| 3 | **Email delivery:** SMTP, an API provider, or pluggable | No email | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
+| 4 | **Customer accounts** or guest checkout only | Guest checkout; a private link per order | Accounts add sign-up, password reset, order history and privacy obligations. |
+| 5 | **Variants** (size, color) | One price and stock level per product | Moves price, SKU and stock to a variant table; affects cart, orders and admin. Best done before stores have much data. |
+| 6 | **Taxes** | One flat rate on the subtotal | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
+| 7 | **Shipping** | One flat rate, optional free-shipping threshold | Zones, weight-based rates, or carrier rates. |
+| 8 | **Currencies** | One currency per store; 2-decimal currencies only | Zero-decimal currencies (JPY) and multi-currency need formatting and storage changes. |
+| 9 | **Storefront theming** | Accent color setting; storefront CSS uses separate `--store-*` tokens | Options range from more settings to overridable view templates per store. |
+| 10 | **Headless/API** | HTML only | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
+| 11 | **Admin roles** | One kind of admin; more can only be added in the database | Staff accounts with limited permissions. |
+| 12 | **Licensing and naming** | MIT, copyright "Cedar + Code"; Composer name `cedar-and-code/pouch` | Confirm the license, copyright holder, and that the name and package name are available. |
+
+## Proposed phases
+
+### Phase 1 — Ready for a real small store
+- Payment provider integration with a hosted checkout and verified webhooks (decision 2).
+- Order confirmation and "new order" emails (decision 3).
+- Admin account management: add admins, change password, password reset.
+- Order notes and fulfillment details (tracking number) in the admin.
+- Product variants (decision 5) and multiple images per product.
+- Basic SEO: meta descriptions, Open Graph tags, sitemap.
+
+### Phase 2 — Running a store day to day
+- Discount codes.
+- Shipping zones and rates; regional tax rates (decisions 6 and 7).
+- Inventory history (why stock changed) and low-stock email alerts.
+- CSV import and export for products and orders.
+- Customer accounts with order history (decision 4).
+
+### Phase 3 — Growing
+- Storefront themes (decision 9).
+- Reporting: sales over time, best sellers.
+- Staff roles (decision 11).
+- Public API and webhooks for integrations (decision 10).
+
+## Known limitations in 0.1.0
+- No online payments or email (see above).
+- The admin shows a "Customer's order page" link to share by hand, since there's no confirmation email.
+- Product images aren't resized; merchants should upload reasonably sized images.
+- Changing the store currency doesn't convert existing prices.
+- Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
+  Bundling it (as Pooch's site does with its fonts) is a small follow-up.

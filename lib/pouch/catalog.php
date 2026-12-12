@@ -1,0 +1,133 @@
+<?php
+final class PouchCatalog{
+	const PRODUCT_STATUSES = array('draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived');
+
+	//Validates the product form. Returns array($clean, $errors).
+	public static function validateProduct($db, array $input, $existing_id = null){
+		$errors = array();
+		$clean = array();
+
+		$clean['name'] = PouchText::input($input['name'] ?? '');
+		if($clean['name'] === '' || PouchText::length($clean['name']) > 190){
+			$errors['name'] = 'Enter a product name of up to 190 characters.';
+		}
+
+		$slug = PouchText::input($input['slug'] ?? '');
+		$clean['slug'] = $slug === '' ? PouchText::slug($clean['name']) : $slug;
+		if($slug === '' && $clean['slug'] === ''){
+			//Made from the name, so the name's own error covers it
+			if(!isset($errors['name'])){
+				$errors['name'] = 'Use at least one letter or number in the name, or enter a URL handle.';
+			}
+		}elseif(!PouchText::isSlug($clean['slug']) || strlen($clean['slug']) > 200){
+			$errors['slug'] = 'Use lowercase letters, numbers and dashes, such as canvas-tote.';
+		}elseif(self::taken($db, 'products', 'slug', $clean['slug'], $existing_id)){
+			$errors['slug'] = 'Another product already uses this URL.';
+		}
+
+		$clean['description'] = PouchText::input($input['description'] ?? '');
+		if(PouchText::length($clean['description']) > 20000){
+			$errors['description'] = 'Keep the description under 20,000 characters.';
+		}
+
+		$price = PouchMoney::parse($input['price'] ?? '');
+		if($price === null){
+			$errors['price'] = 'Enter a price, such as 24.00.';
+		}
+		$clean['price_cents'] = (int)$price;
+
+		$compare = PouchText::input($input['compare_at'] ?? '');
+		$clean['compare_at_cents'] = null;
+		if($compare !== ''){
+			$compare_cents = PouchMoney::parse($compare);
+			if($compare_cents === null){
+				$errors['compare_at'] = 'Enter an amount, such as 30.00, or leave it blank.';
+			}elseif($price !== null && $compare_cents <= $price){
+				$errors['compare_at'] = 'The compare-at price should be higher than the price.';
+			}else{
+				$clean['compare_at_cents'] = $compare_cents;
+			}
+		}
+
+		$sku = PouchText::input($input['sku'] ?? '');
+		$clean['sku'] = $sku === '' ? null : $sku;
+		if($sku !== '' && preg_match('/^[A-Za-z0-9._\-]{1,64}$/', $sku) !== 1){
+			$errors['sku'] = 'Use up to 64 letters, numbers, dots, dashes or underscores.';
+		}elseif($sku !== '' && self::taken($db, 'products', 'sku', $sku, $existing_id)){
+			$errors['sku'] = 'Another product already uses this SKU.';
+		}
+
+		$clean['track_inventory'] = !empty($input['track_inventory']) ? 1 : 0;
+		$inventory = PouchText::input($input['inventory'] ?? '0');
+		if(preg_match('/^\d{1,7}$/', $inventory) !== 1){
+			$errors['inventory'] = 'Enter a whole number of 0 or more.';
+		}
+		$clean['inventory'] = (int)$inventory;
+
+		$clean['status'] = PouchText::input($input['status'] ?? '');
+		if(!isset(self::PRODUCT_STATUSES[$clean['status']])){
+			$errors['status'] = 'Choose a status.';
+		}
+
+		$category = PouchText::input($input['category_id'] ?? '');
+		$clean['category_id'] = null;
+		if($category !== ''){
+			$db->where('id', (int)$category);
+			if(!$db->has('categories')){
+				$errors['category_id'] = 'Choose a category from the list.';
+			}else{
+				$clean['category_id'] = (int)$category;
+			}
+		}
+
+		return array($clean, $errors);
+	}
+
+	public static function validateCategory($db, array $input, $existing_id = null){
+		$errors = array();
+		$clean = array();
+
+		$clean['name'] = PouchText::input($input['name'] ?? '');
+		if($clean['name'] === '' || PouchText::length($clean['name']) > 120){
+			$errors['name'] = 'Enter a category name of up to 120 characters.';
+		}
+		$slug = PouchText::input($input['slug'] ?? '');
+		$clean['slug'] = $slug === '' ? PouchText::slug($clean['name']) : $slug;
+		if($slug === '' && $clean['slug'] === ''){
+			//Made from the name, so the name's own error covers it
+			if(!isset($errors['name'])){
+				$errors['name'] = 'Use at least one letter or number in the name, or enter a URL handle.';
+			}
+		}elseif(!PouchText::isSlug($clean['slug']) || strlen($clean['slug']) > 140){
+			$errors['slug'] = 'Use lowercase letters, numbers and dashes, such as bags.';
+		}elseif(self::taken($db, 'categories', 'slug', $clean['slug'], $existing_id)){
+			$errors['slug'] = 'Another category already uses this URL.';
+		}
+		$clean['description'] = PouchText::input($input['description'] ?? '');
+		if(PouchText::length($clean['description']) > 2000){
+			$errors['description'] = 'Keep the description under 2,000 characters.';
+		}
+		$position = PouchText::input($input['position'] ?? '0');
+		if(preg_match('/^-?\d{1,5}$/', $position) !== 1){
+			$errors['position'] = 'Enter a whole number. Lower numbers are listed first.';
+		}
+		$clean['position'] = (int)$position;
+
+		return array($clean, $errors);
+	}
+
+	private static function taken($db, $table, $column, $value, $existing_id){
+		$db->where($column, $value);
+		if($existing_id !== null){
+			$db->where('id', (int)$existing_id, '!=');
+		}
+		return $db->has($table);
+	}
+
+	public static function categories($db){
+		$db->orderBy('position', 'asc');
+		$db->orderBy('name', 'asc');
+		return $db->get('categories');
+	}
+}
+?>

@@ -1,0 +1,166 @@
+<?php
+class PouchCheckoutException extends RuntimeException{}
+
+final class PouchOrders{
+	const STATUSES = array(
+		'pending' => 'Awaiting payment',
+		'paid' => 'Paid',
+		'fulfilled' => 'Fulfilled',
+		'cancelled' => 'Cancelled',
+	);
+
+	//Which statuses an order may move to from each status
+	const TRANSITIONS = array(
+		'pending' => array('paid', 'cancelled'),
+		'paid' => array('fulfilled', 'cancelled'),
+		'fulfilled' => array(),
+		'cancelled' => array(),
+	);
+
+	public static function label($status){
+		return self::STATUSES[$status] ?? ucfirst((string)$status);
+	}
+
+	public static function canMove($from, $to){
+		return isset(self::TRANSITIONS[$from]) && in_array($to, self::TRANSITIONS[$from], true);
+	}
+
+	//Validates the checkout form. Returns array($clean, $errors).
+	public static function validateCustomer(array $input){
+		$fields = array(
+			'email' => array('Email', 190, true),
+			'phone' => array('Phone', 40, false),
+			'customer_name' => array('Full name', 190, true),
+			'address_line1' => array('Address', 190, true),
+			'address_line2' => array('Apartment, suite, etc.', 190, false),
+			'city' => array('City', 120, true),
+			'region' => array('State / province / region', 120, false),
+			'postal_code' => array('Postal code', 20, true),
+			'country' => array('Country', 2, true),
+			'notes' => array('Order notes', 1000, false),
+		);
+		$clean = array();
+		$errors = array();
+		foreach($fields as $name => list($label, $max, $required)){
+			$value = PouchText::input($input[$name] ?? '');
+			$clean[$name] = $value;
+			if($required && $value === ''){
+				$errors[$name] = $label.' is required.';
+			}elseif(PouchText::length($value) > $max){
+				$errors[$name] = $label.' must be '.$max.' characters or fewer.';
+			}
+		}
+		if(!isset($errors['email']) && filter_var($clean['email'], FILTER_VALIDATE_EMAIL) === false){
+			$errors['email'] = 'Enter a valid email address.';
+		}
+		$clean['country'] = strtoupper($clean['country']);
+		if(!isset($errors['country']) && !isset(PouchCountries::LIST[$clean['country']])){
+			$errors['country'] = 'Choose a country.';
+		}
+		//List errors in the same order as the form
+		$errors = array_intersect_key(array_merge(array_fill_keys(array_keys($fields), null), $errors), $errors);
+		return array($clean, $errors);
+	}
+
+	//Creates the order from the cart in one transaction. Stock is taken with a
+	//conditional update, so two shoppers can never buy the last item twice.
+	//Throws PouchCheckoutException with a message for the shopper when it can't.
+	public static function place($db, PouchCart $cart, array $customer, array $settings){
+		list($lines, $subtotal, $notices) = $cart->lines($db);
+		if(count($notices) > 0){
+			throw new PouchCheckoutException(implode(' ', $notices).' Please review your cart.');
+		}
+		if(count($lines) === 0){
+			throw new PouchCheckoutException('Your cart is empty.');
+		}
+
+		$totals = PouchTotals::calculate($subtotal, $settings);
+		$access_token = bin2hex(random_bytes(32));
+
+		$db->startTransaction();
+		try{
+			$now = date('Y-m-d H:i:s');
+			$order_id = $db->insert('orders', array_merge($customer, $totals, array(
+				'number' => 'tmp-'.bin2hex(random_bytes(8)),
+				'access_token' => $access_token,
+				'status' => 'pending',
+				'currency' => $settings['currency'],
+				'payment_method' => 'manual',
+				'phone' => $customer['phone'] !== '' ? $customer['phone'] : null,
+				'address_line2' => $customer['address_line2'] !== '' ? $customer['address_line2'] : null,
+				'region' => $customer['region'] !== '' ? $customer['region'] : null,
+				'notes' => $customer['notes'] !== '' ? $customer['notes'] : null,
+				'created_at' => $now,
+				'updated_at' => $now,
+			)));
+			if(!$order_id){
+				throw new RuntimeException('Could not save the order: '.$db->getLastError());
+			}
+			$number = (string)(1000 + (int)$order_id);
+			$db->where('id', $order_id);
+			$db->update('orders', array('number' => $number));
+
+			foreach($lines as $line){
+				$product = $line['product'];
+				if($product['track_inventory']){
+					$db->where('id', $product['id']);
+					$db->where('inventory', $line['quantity'], '>=');
+					$db->update('products', array('inventory' => $db->dec($line['quantity'])));
+					if($db->count !== 1){
+						throw new PouchCheckoutException($product['name'].' just sold out. Please review your cart.');
+					}
+				}
+				$db->insert('order_items', array(
+					'order_id' => $order_id,
+					'product_id' => $product['id'],
+					'name' => $product['name'],
+					'sku' => $product['sku'],
+					'unit_price_cents' => $product['price_cents'],
+					'quantity' => $line['quantity'],
+					'line_total_cents' => $line['line_total_cents'],
+				));
+			}
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+
+		$cart->clear();
+		return array('id' => $order_id, 'number' => $number, 'access_token' => $access_token);
+	}
+
+	//Moves an order to a new status. Cancelling puts tracked stock back.
+	public static function changeStatus($db, array $order, $status){
+		if(!self::canMove($order['status'], $status)){
+			return false;
+		}
+		$db->startTransaction();
+		try{
+			$db->where('id', $order['id']);
+			$db->where('status', $order['status']);
+			$db->update('orders', array('status' => $status, 'updated_at' => date('Y-m-d H:i:s')));
+			if($db->count !== 1){
+				$db->rollback();
+				return false;
+			}
+			if($status === 'cancelled'){
+				$db->where('order_id', $order['id']);
+				foreach($db->get('order_items') as $item){
+					if($item['product_id'] === null){
+						continue;
+					}
+					$db->where('id', $item['product_id']);
+					$db->where('track_inventory', 1);
+					$db->update('products', array('inventory' => $db->inc((int)$item['quantity'])));
+				}
+			}
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+		return true;
+	}
+}
+?>

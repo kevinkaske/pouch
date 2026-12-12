@@ -1,0 +1,36 @@
+{
+    "name": "cedar-and-code/pouch",
+    "description": "Pouch: an open source e-commerce platform built on the Pooch PHP framework. Small footprint. Big commerce.",
+    "type": "project",
+    "license": "MIT",
+    "keywords": [
+        "ecommerce",
+        "shop",
+        "store",
+        "pooch",
+        "php"
+    ],
+    "require": {
+        "php": ">=8.3",
+        "ext-fileinfo": "*",
+        "ext-mysqli": "*",
+        "kevinkaske/pooch": "^1.0",
+        "thingengineer/mysqli-database-class": "dev-master#5db63a6888439a00b4a9bacc21cbd0e24f9ac113"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^13.5"
+    },
+    "scripts": {
+        "test": "phpunit",
+        "test:unit": "phpunit --testsuite unit",
+        "lint": "find config controllers jobs lib pages views tests public/index.php router.php phinx.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null",
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "php -S localhost:8000 router.php"
+        ],
+        "migrate": "phinx migrate"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

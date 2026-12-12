@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -4 64 76" role="img" aria-labelledby="pouch-icon-title">
+  <title id="pouch-icon-title">Pouch</title>
+  <g fill="none" stroke="#202B26" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="color: #202B26">
+    <path d="M5 23 H47 L52 59 Q52 67 44 67 H8 Q0 67 0 59 Z"/>
+    <path d="M15 23 V14 A11 11 0 0 1 37 14 V23"/>
+    <path d="M20 39 Q26 46 32 39"/>
+    <circle cx="16" cy="34" r="1.5" fill="currentColor" stroke="none"/>
+    <circle cx="36" cy="34" r="1.5" fill="currentColor" stroke="none"/>
+  </g>
+</svg>

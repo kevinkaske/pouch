@@ -1,0 +1,58 @@
+<?php
+//Storefront layout. Shows the merchant's store, not Pouch: its name, accent color
+//and optional "Powered by Pouch" footer link all come from Settings.
+$settings = $application_data['settings'];
+$page_title = isset($view_data['page_title']) ? $view_data['page_title'].' · '.$settings['store_name'] : $settings['store_name'];
+$categories_nav = $view_data['categories'] ?? null;
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title><?php echo h($page_title); ?></title>
+	<link rel="icon" href="<?php echo appUrl('/favicon.svg'); ?>" type="image/svg+xml">
+	<?php echo csrfMetaTag(); ?>
+	<?php echo cssTags(); ?>
+	<style>:root { --store-accent: <?php echo h($settings['store_accent']); ?>; }</style>
+	<?php echo jsTags(); ?>
+</head>
+<body class="store">
+	<a class="skip-link" href="#main">Skip to content</a>
+	<header class="store-header">
+		<div class="wrap">
+			<a class="store-name" href="<?php echo appUrl('/'); ?>"><?php echo h($settings['store_name']); ?></a>
+			<nav class="store-nav" aria-label="Shop">
+				<ul>
+					<li><a href="<?php echo appUrl('/products'); ?>"<?php echo currentAttr($controller === 'products' && $action === 'index'); ?>>Shop all</a></li>
+				</ul>
+			</nav>
+			<div class="store-tools">
+				<form class="store-search" role="search" method="get" action="<?php echo appUrl('/products'); ?>">
+					<label class="visually-hidden" for="store-search">Search products</label>
+					<input id="store-search" type="search" name="q" placeholder="Search" value="<?php echo h($query_string['q'] ?? ''); ?>">
+				</form>
+				<a class="cart-link" href="<?php echo appUrl('/cart'); ?>"<?php echo currentAttr($controller === 'cart'); ?>>
+					<?php echo bagIcon('cart-icon'); ?>
+					Cart
+					<span class="cart-count"><span class="visually-hidden">items: </span><?php echo (int)$application_data['cart_count']; ?></span>
+				</a>
+			</div>
+		</div>
+	</header>
+
+	<main id="main">
+		<div class="wrap">
+			<?php echo flashMessages(); ?>
+			<?php echo renderView(); ?>
+		</div>
+	</main>
+
+	<footer class="store-footer">
+		<div class="wrap">
+			<p>&copy; <?php echo date('Y'); ?> <?php echo h($settings['store_name']); ?><?php if($settings['contact_email'] !== ''){ ?> · <a href="mailto:<?php echo h($settings['contact_email']); ?>"><?php echo h($settings['contact_email']); ?></a><?php } ?></p>
+			<?php if($settings['show_powered_by'] === '1'){ ?><p>Powered by Pouch</p><?php } ?>
+		</div>
+	</footer>
+</body>
+</html>

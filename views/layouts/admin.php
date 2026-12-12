@@ -1,0 +1,72 @@
+<?php
+//Pouch admin layout: the platform's own interface, in Pouch brand colors.
+$settings = $application_data['settings'];
+$admin = $application_data['admin'];
+$page_title = (isset($view_data['page_title']) ? $view_data['page_title'].' · ' : '').'Pouch admin';
+$section = str_replace('admin_', '', $controller);
+$icons = array(
+	'dashboard' => '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+	'orders' => '<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/>',
+	'products' => '<path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4M12 11v10"/>',
+	'categories' => '<path d="M3 5h7v7H3zM14 5h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',
+	'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
+	'store' => '<path d="M3 9h18l-2-5H5zM5 9v11h14V9M10 20v-6h4v6"/>',
+);
+$nav = array(
+	array('dashboard', '/admin', 'Dashboard'),
+	array('orders', '/admin/orders', 'Orders'),
+	array('products', '/admin/products', 'Products'),
+	array('categories', '/admin/categories', 'Categories'),
+	array('settings', '/admin/settings', 'Settings'),
+);
+$icon = function($name) use ($icons){
+	return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'.$icons[$name].'</svg>';
+};
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title><?php echo h($page_title); ?></title>
+	<link rel="icon" href="<?php echo appUrl('/favicon.svg'); ?>" type="image/svg+xml">
+	<?php echo csrfMetaTag(); ?>
+	<?php echo cssTags(); ?>
+	<?php echo jsTags(); ?>
+</head>
+<body class="pouch-admin">
+	<a class="skip-link" href="#main">Skip to content</a>
+	<div class="admin-topbar">
+		<a href="<?php echo appUrl('/admin'); ?>" aria-label="Pouch admin home"><?php echo pouchLogo(); ?></a>
+		<button type="button" class="button button-secondary" data-menu-toggle aria-expanded="false" aria-controls="admin-sidebar">Menu</button>
+	</div>
+	<div class="admin">
+		<aside class="admin-sidebar" id="admin-sidebar">
+			<a href="<?php echo appUrl('/admin'); ?>" aria-label="Pouch admin home"><?php echo pouchLogo(); ?></a>
+			<nav class="admin-nav" aria-label="Admin">
+				<ul>
+					<?php foreach($nav as list($key, $path, $label)){ ?>
+						<li><a href="<?php echo appUrl($path); ?>"<?php echo currentAttr($section === $key); ?>><?php echo $icon($key); ?><?php echo h($label); ?></a></li>
+					<?php } ?>
+					<li><a href="<?php echo appUrl('/'); ?>"><?php echo $icon('store'); ?>View store</a></li>
+				</ul>
+			</nav>
+			<div class="admin-account">
+				<p><strong><?php echo h($admin['name']); ?></strong><br><span class="muted"><?php echo h($admin['email']); ?></span></p>
+				<form method="post" action="<?php echo appUrl('/admin/logout'); ?>">
+					<?php echo csrfField(); ?>
+					<button class="button-link" type="submit">Sign out</button>
+				</form>
+			</div>
+		</aside>
+		<main class="admin-main" id="main">
+			<?php echo flashMessages(); ?>
+			<?php echo renderView(); ?>
+			<footer class="admin-footer">
+				Pouch <?php echo h($config['pouch_version']); ?> · Built by Cedar + Code · Powered by Pooch
+			</footer>
+		</main>
+	</div>
+</body>
+</html>

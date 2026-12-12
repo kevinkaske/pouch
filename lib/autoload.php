@@ -1,0 +1,16 @@
+<?php
+#Use this file to include libraries not managed by composer
+
+#Settings from a .env file in the app folder, if there is one, for env() in config.php.
+#Real environment variables take priority.
+loadEnvFile(ROOT.'/.env');
+
+include(ROOT.'/config/config.php');
+include(ROOT.'/config/routes.php');
+
+#Pouch's own code
+foreach(array('money', 'text', 'settings', 'totals', 'cart', 'countries', 'catalog', 'orders', 'images', 'auth', 'sample_data', 'view_helpers') as $pouch_lib){
+	require_once(ROOT.'/lib/pouch/'.$pouch_lib.'.php');
+}
+unset($pouch_lib);
+?>

@@ -1,0 +1,8 @@
+<?php
+//Loads Pooch (through Composer) and Pouch's own library code, without starting
+//a web request. Integration tests also need a database: see tests/Integration.
+define('ROOT', dirname(__DIR__));
+require ROOT.'/vendor/autoload.php';
+foreach(array('money', 'text', 'settings', 'totals', 'cart', 'countries', 'catalog', 'orders', 'images', 'auth', 'sample_data', 'view_helpers') as $lib){
+	require_once ROOT.'/lib/pouch/'.$lib.'.php';
+}

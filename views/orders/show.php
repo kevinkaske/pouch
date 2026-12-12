@@ -1,0 +1,50 @@
+<?php
+$o = $view_data['order'];
+$settings = $application_data['settings'];
+?>
+<?php if($view_data['just_placed']){ ?>
+	<p class="flash flash-notice" role="status">Thank you! Your order has been placed.</p>
+<?php } ?>
+<h1>Order <?php echo h($o['number']); ?></h1>
+<p>Placed <?php echo h(formatDate($o['created_at'])); ?> · <?php echo orderStatusBadge($o['status']); ?></p>
+<p class="muted">Bookmark this page to check on your order. Anyone with the link can see it, so keep it private.</p>
+
+<div class="cart-layout">
+	<div>
+		<?php if($o['status'] === 'pending'){ ?>
+			<div class="notice-box">
+				<strong>Payment</strong>
+				<?php echo paragraphs($settings['payment_instructions']); ?>
+			</div>
+		<?php } ?>
+		<table class="cart-table">
+			<thead><tr><th scope="col">Item</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Total</th></tr></thead>
+			<tbody>
+				<?php foreach($view_data['items'] as $item){ ?>
+					<tr>
+						<td class="item"><?php echo h($item['name']); ?> <span class="stock-note tabular"><?php echo h(money($item['unit_price_cents'], $o['currency'])); ?> each</span></td>
+						<td class="num"><?php echo (int)$item['quantity']; ?></td>
+						<td class="num"><?php echo h(money($item['line_total_cents'], $o['currency'])); ?></td>
+					</tr>
+				<?php } ?>
+			</tbody>
+		</table>
+		<h2 style="margin-top: 32px">Shipping to</h2>
+		<address class="address">
+			<?php echo h($o['customer_name']); ?><br>
+			<?php echo h($o['address_line1']); ?><br>
+			<?php if($o['address_line2']){ ?><?php echo h($o['address_line2']); ?><br><?php } ?>
+			<?php echo h($o['city']); ?><?php if($o['region']){ ?>, <?php echo h($o['region']); ?><?php } ?> <?php echo h($o['postal_code']); ?><br>
+			<?php echo h(PouchCountries::LIST[$o['country']] ?? $o['country']); ?>
+		</address>
+	</div>
+	<aside class="summary" aria-label="Order total">
+		<table>
+			<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
+			<tr><td>Shipping</td><td><?php echo (int)$o['shipping_cents'] === 0 ? 'Free' : h(money($o['shipping_cents'], $o['currency'])); ?></td></tr>
+			<?php if((int)$o['tax_cents'] > 0){ ?><tr><td>Tax</td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
+			<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
+		</table>
+		<p><a href="<?php echo appUrl('/products'); ?>">Continue shopping</a></p>
+	</aside>
+</div>

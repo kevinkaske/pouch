@@ -1,0 +1,75 @@
+<?php
+class ApplicationController extends Controller{
+	protected $settings;
+
+	function __construct($controller, $action, $id) {
+		parent::__construct($controller, $action, $id);
+
+		//Store settings for every page (currency, store name, colors)
+		$this->settings = PouchSettings::all($this->db);
+		$this->addToApplicationData('settings', $this->settings);
+		$this->addToApplicationData('cart_count', isset($_SESSION['pouch_cart']) && is_array($_SESSION['pouch_cart']) ? array_sum($_SESSION['pouch_cart']) : 0);
+		$this->layout = 'store';
+	}
+
+	protected function adminExists(){
+		return (int)$this->db->getValue('admin_users', 'COUNT(*)') > 0;
+	}
+
+	//The admin user's row when signed in, otherwise null
+	protected function currentAdmin(){
+		if(empty($_SESSION['pouch_admin_id'])){
+			return null;
+		}
+		$this->db->where('id', (int)$_SESSION['pouch_admin_id']);
+		return $this->db->getOne('admin_users') ?: null;
+	}
+
+	//Pages for the browser's title bar
+	protected function title($title){
+		$this->values['page_title'] = $title;
+	}
+}
+
+//Base class for every admin controller: requires a signed-in admin and uses the
+//admin layout. It declares no public methods, so nothing here is reachable by URL.
+class AdminController extends ApplicationController{
+	protected $admin;
+
+	function __construct($controller, $action, $id) {
+		parent::__construct($controller, $action, $id);
+		$this->layout = 'admin';
+
+		//No admin account yet: finish setup first
+		if(!$this->adminExists()){
+			$this->redirect('/setup');
+		}
+
+		$this->admin = $this->currentAdmin();
+		if($this->admin === null){
+			unset($_SESSION['pouch_admin_id']);
+			//Only remember plain GET pages to come back to
+			if(($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'){
+				$_SESSION['pouch_return_to'] = currentPath();
+			}
+			$this->redirect('/admin/login');
+		}
+		$this->addToApplicationData('admin', $this->admin);
+		header('Cache-Control: no-store');
+	}
+
+	//A whole number id from the URL, or a 404
+	protected function findOr404($table, $id = null){
+		$id = $id === null ? $this->id : $id;
+		if(!ctype_digit((string)$id)){
+			$this->notFound();
+		}
+		$this->db->where('id', (int)$id);
+		$row = $this->db->getOne($table);
+		if(!$row){
+			$this->notFound();
+		}
+		return $row;
+	}
+}
+?>
