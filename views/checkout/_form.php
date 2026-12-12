@@ -13,6 +13,12 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 	<form method="post" action="<?php echo appUrl('/checkout/place'); ?>" novalidate id="checkout-form" data-quote-url="<?php echo h(appUrl('/checkout/quote')); ?>">
 		<?php echo csrfField(); ?>
 		<?php echo errorSummary($e); ?>
+		<?php $account = $application_data['customer']; ?>
+		<?php if($account === null){ ?>
+			<p class="checkout-account muted">Have an account? <a href="<?php echo appUrl('/account/sign-in?return=checkout'); ?>">Sign in</a> to use your saved address. Or check out as a guest.</p>
+		<?php }else{ ?>
+			<p class="checkout-account muted">Signed in as <?php echo h($account['email']); ?>. This order will show in <a href="<?php echo appUrl('/account'); ?>">your account</a>.</p>
+		<?php } ?>
 		<fieldset>
 			<legend>Contact</legend>
 			<?php echo $field('email', 'Email', 'email', 'email'); ?>
@@ -52,6 +58,12 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<?php echo $field('postal_code', 'Postal code', 'text', 'postal-code'); ?>
 			</div>
 		</fieldset>
+		<?php if($account !== null){ ?>
+			<div class="field check">
+				<input id="field-save_address" type="checkbox" name="save_address" value="1"<?php echo $view_data['save_address'] ? ' checked' : ''; ?>>
+				<label for="field-save_address">Save this address to my account</label>
+			</div>
+		<?php } ?>
 		<?php includePartial('checkout/_shipping'); ?>
 		<fieldset>
 			<legend>Anything else?</legend>

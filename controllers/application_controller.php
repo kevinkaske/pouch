@@ -1,6 +1,8 @@
 <?php
 class ApplicationController extends Controller{
 	protected $settings;
+	//The signed-in shopper's account, or null
+	protected $customer = null;
 
 	function __construct($controller, $action, $id) {
 		parent::__construct($controller, $action, $id);
@@ -10,6 +12,15 @@ class ApplicationController extends Controller{
 		$this->addToApplicationData('settings', $this->settings);
 		$this->addToApplicationData('cart_count', isset($_SESSION['pouch_cart']) && is_array($_SESSION['pouch_cart']) ? array_sum($_SESSION['pouch_cart']) : 0);
 		$this->layout = 'store';
+
+		if(!empty($_SESSION[PouchCustomers::SESSION_KEY])){
+			$this->customer = PouchCustomers::find($this->db, $_SESSION[PouchCustomers::SESSION_KEY]);
+			if($this->customer === null){
+				//The account was deleted
+				unset($_SESSION[PouchCustomers::SESSION_KEY]);
+			}
+		}
+		$this->addToApplicationData('customer', $this->customer);
 	}
 
 	protected function adminExists(){

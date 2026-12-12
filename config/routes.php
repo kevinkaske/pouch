@@ -15,6 +15,14 @@ $config['routes'] = array(
 	array('/payments/webhook/:id', 'payments', 'webhook'),
 	array('/sitemap.xml', 'seo', 'sitemap'),
 	array('/robots.txt', 'seo', 'robots'),
+	array('/account', 'account', 'index'),
+	array('/account/sign-in', 'account', 'sign_in'),
+	array('/account/sign-in/send', 'account', 'send_link'),
+	array('/account/verify/:id', 'account', 'verify'),
+	array('/account/confirm/:id', 'account', 'confirm'),
+	array('/account/update', 'account', 'update'),
+	array('/account/sign-out', 'account', 'sign_out'),
+	array('/account/delete', 'account', 'delete'),
 
 	//Admin
 	array('/admin', 'admin_dashboard', 'index'),
@@ -27,6 +35,7 @@ $config['routes'] = array(
 	array('/admin/reset-password/update/:id', 'admin_passwords', 'update'),
 
 	array('/admin/products', 'admin_products', 'index'),
+	array('/admin/customers', 'admin_customers', 'index'),
 	array('/admin/products/new', 'admin_products', 'new'),
 	array('/admin/products/export', 'admin_products', 'export'),
 	array('/admin/products/import', 'admin_products', 'import'),

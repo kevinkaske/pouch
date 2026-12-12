@@ -37,6 +37,11 @@ final class PouchNotifications{
 			array('admin' => $admin, 'reset_url' => $reset_url, 'minutes' => PouchPasswordResets::LIFETIME_MINUTES), $settings, $config);
 	}
 
+	public static function signInLink($db, $email, $sign_in_url, array $settings, array $config){
+		PouchMail::send($db, $email, 'Your sign-in link for '.$settings['store_name'], 'sign_in',
+			array('sign_in_url' => $sign_in_url, 'minutes' => PouchCustomers::LINK_MINUTES), $settings, $config);
+	}
+
 	//The store's contact email, or every admin when there isn't one
 	public static function storeRecipients($db, array $settings){
 		if(($settings['contact_email'] ?? '') !== ''){

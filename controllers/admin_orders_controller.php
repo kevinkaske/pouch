@@ -10,6 +10,13 @@ class AdminOrdersController extends AdminController{
 		if(isset(PouchOrders::STATUSES[$status])){
 			$this->db->where('status', $status);
 		}
+		$customer = null;
+		if(ctype_digit((string)($this->query_string['customer'] ?? ''))){
+			$customer = PouchCustomers::find($this->db, (int)$this->query_string['customer']);
+		}
+		if($customer !== null){
+			$this->db->where('customer_id', $customer['id']);
+		}
 		if($q !== ''){
 			$like = '%'.addcslashes($q, '%_\\').'%';
 			$this->db->where('(number = ? OR email LIKE ? OR customer_name LIKE ?)', array(ltrim($q, '#'), $like, $like));
@@ -21,6 +28,7 @@ class AdminOrdersController extends AdminController{
 		$this->values['page'] = $page;
 		$this->values['status'] = $status;
 		$this->values['q'] = $q;
+		$this->values['customer'] = $customer;
 		$this->title('Orders');
 	}
 

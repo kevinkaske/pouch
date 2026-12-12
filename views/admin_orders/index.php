@@ -2,7 +2,11 @@
 	<h1>Orders</h1>
 	<a class="button button-secondary" href="<?php echo appUrl('/admin/orders/export'.($view_data['status'] !== '' ? '?status='.urlencode($view_data['status']) : '')); ?>">Export<?php echo $view_data['status'] !== '' ? ' '.h(strtolower(PouchOrders::label($view_data['status']))) : ''; ?> orders</a>
 </div>
+<?php if($view_data['customer'] !== null){ ?>
+	<p class="filter-note">Orders from the account <strong><?php echo h($view_data['customer']['email']); ?></strong> · <a href="<?php echo appUrl('/admin/orders'); ?>">Show all orders</a></p>
+<?php } ?>
 <form class="filters" method="get" action="<?php echo appUrl('/admin/orders'); ?>" role="search">
+	<?php if($view_data['customer'] !== null){ ?><input type="hidden" name="customer" value="<?php echo (int)$view_data['customer']['id']; ?>"><?php } ?>
 	<div class="field">
 		<label for="q">Search</label>
 		<input id="q" type="search" name="q" value="<?php echo h($view_data['q']); ?>" placeholder="Order number, name or email">

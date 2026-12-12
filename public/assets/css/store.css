@@ -109,3 +109,18 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .notice-inline { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--store-radius); background: var(--store-surface); }
 .summary tr.included td { font-size: 14px; color: var(--store-muted); padding-top: 0; }
 .shipping-options input[type=radio] { accent-color: var(--store-accent); }
+
+/* Shopper accounts */
+.account-link { color: var(--store-text); font-weight: 600; text-decoration: none; }
+.account-link:hover, .account-link[aria-current] { text-decoration: underline; }
+.account-narrow { max-width: 440px; margin: 0 auto; padding: var(--space-8) 0; }
+.account-narrow form { margin-top: var(--space-6); }
+.account-header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); flex-wrap: wrap; }
+.account-header h1 { margin-bottom: var(--space-1); }
+.account-section { margin-top: var(--space-12); padding-top: var(--space-6); border-top: 1px solid var(--store-border); }
+.account-form { max-width: 640px; }
+.account-orders { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.account-orders th { text-align: left; font-size: 14px; color: var(--store-muted); font-weight: 600; padding: var(--space-2) var(--space-3) var(--space-2) 0; border-bottom: 1px solid var(--store-border); }
+.account-orders td { padding: var(--space-3) var(--space-3) var(--space-3) 0; border-bottom: 1px solid var(--store-border); }
+.account-orders .num { text-align: right; padding-right: 0; }
+.checkout-account { margin-bottom: var(--space-4); }

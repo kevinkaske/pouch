@@ -107,8 +107,9 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .plain-errors { max-height: 320px; overflow: auto; }
 
 /* Shipping and tax rate tables */
-.page-intro { max-width: 820px; margin: 0 0 var(--space-5); }
+.page-intro { max-width: 820px; margin: 0 0 var(--space-6); }
 .rate-table td { vertical-align: top; padding-top: var(--space-2); padding-bottom: var(--space-2); }
 .rate-table td:first-child { width: 40%; }
 .rate-table input { width: 100%; min-width: 0; }
 .rate-table .field-error { margin-top: var(--space-1); }
+.filter-note { margin: 0 0 var(--space-4); }

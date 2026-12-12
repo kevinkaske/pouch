@@ -138,7 +138,9 @@ final class PouchOrders{
 		$db->startTransaction();
 		try{
 			$now = date('Y-m-d H:i:s');
+			$account = PouchCustomers::findByEmail($db, $customer['email']);
 			$order_id = $db->insert('orders', array_merge($customer, $totals, array(
+				'customer_id' => $account ? $account['id'] : null,
 				'number' => 'tmp-'.bin2hex(random_bytes(8)),
 				'access_token' => $access_token,
 				'status' => 'pending',

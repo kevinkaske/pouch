@@ -53,6 +53,11 @@ management — together in one small, approachable application you host yourself
 - Order confirmations to shoppers, new-order alerts to the store, shipping emails with tracking, and admin password
   resets. Sent over SMTP with any email service.
 
+**Customer accounts**
+- Optional: shoppers sign in with a one-time link sent by email, with no password to remember. Guest checkout stays.
+- Order history, and a saved address that fills in checkout. Orders placed with the same email join the account.
+- Shoppers can delete their account; the store keeps its order records. Admins see a list of customers.
+
 **Shipping and tax**
 - Shipping zones: group countries, US states, Canadian provinces or Australian states, and give each zone named rates
   (such as Standard and Express), each with an optional free-shipping amount. Shoppers choose a rate at checkout, and
@@ -81,7 +86,7 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): customer accounts and storefront themes.
+**Not yet** — on the [roadmap](ROADMAP.md): storefront themes, reports and staff roles.
 
 ## Requirements
 - PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions

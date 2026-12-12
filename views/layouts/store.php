@@ -51,6 +51,7 @@ $seo_canonical = isset($seo['canonical']) ? appUrl($seo['canonical']) : null;
 					<label class="visually-hidden" for="store-search">Search products</label>
 					<input id="store-search" type="search" name="q" placeholder="Search" value="<?php echo h($query_string['q'] ?? ''); ?>">
 				</form>
+				<a class="account-link" href="<?php echo appUrl($application_data['customer'] ? '/account' : '/account/sign-in'); ?>"<?php echo currentAttr($controller === 'account'); ?>><?php echo $application_data['customer'] ? 'Account' : 'Sign in'; ?></a>
 				<a class="cart-link" href="<?php echo appUrl('/cart'); ?>"<?php echo currentAttr($controller === 'cart'); ?>>
 					<?php echo bagIcon('cart-icon'); ?>
 					Cart

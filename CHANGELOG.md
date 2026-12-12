@@ -51,6 +51,10 @@ each release says how to upgrade.
   shipping choices and totals as the address changes. The cart shows totals before shipping and tax.
 - Upgrading moves your flat shipping rate into an "Everywhere" zone and your tax rate into an "Everywhere else" rate,
   so totals don't change until you edit them.
+- Optional customer accounts. Shoppers sign in with a one-time email link (single use, 30 minutes, at most three an
+  hour), confirmed with a button so email link scanners can't use it up. Accounts show order history and keep an
+  address that fills in checkout; orders placed with the same email join the account. Shoppers can delete their
+  account. A Customers page in the admin lists accounts with order counts and paid totals, and links to their orders.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

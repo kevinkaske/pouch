@@ -4,10 +4,19 @@ class CheckoutController extends ApplicationController{
 
 	//GET /checkout
 	function index(){
-		$this->prepare(array(
+		$customer = array(
 			'email' => '', 'customer_name' => '', 'phone' => '', 'address_line1' => '', 'address_line2' => '',
 			'city' => '', 'region' => '', 'postal_code' => '', 'country' => 'US', 'notes' => '',
-		), array(), null);
+		);
+		//A signed-in shopper starts from their saved address
+		if($this->customer !== null){
+			$customer['email'] = $this->customer['email'];
+			if(PouchCustomers::hasAddress($this->customer)){
+				$customer = array_merge($customer, PouchCustomers::address($this->customer));
+			}
+		}
+		$this->values['save_address'] = true;
+		$this->prepare($customer, array(), null);
 	}
 
 	//GET /checkout/quote?country=&region=&shipping_rate=: the shipping choices
@@ -51,6 +60,14 @@ class CheckoutController extends ApplicationController{
 				$provider = PouchPayments::active($this->settings, $this->config);
 				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null, $rate['id']);
 				unset($_SESSION[PouchDiscounts::SESSION_KEY]);
+				if($this->customer !== null){
+					//The order belongs to the account it was placed from, whatever email was typed
+					$this->db->where('id', $order['id']);
+					$this->db->update('orders', array('customer_id' => $this->customer['id']));
+					if(!empty($_POST['save_address'])){
+						PouchCustomers::saveAddress($this->db, $this->customer, $customer);
+					}
+				}
 				//This browser may see the order page without the link from the email
 				$_SESSION['pouch_last_order'] = $order['access_token'];
 				$this->notify('lowStock', $order['low_stock']);
@@ -68,6 +85,7 @@ class CheckoutController extends ApplicationController{
 			}
 		}
 		//Show the form again with the shopper's answers (views/checkout/place.php)
+		$this->values['save_address'] = !empty($_POST['save_address']);
 		$this->prepare($customer, $errors, $rate_id);
 	}
 

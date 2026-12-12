@@ -13,7 +13,7 @@ These shape the architecture and should be settled before the related work start
 | 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
 | 2 | **Payment provider(s)** and how payment fits checkout | **Decided and done:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
 | 3 | **Email delivery:** SMTP, an API provider, or pluggable | **Decided and done:** SMTP via Symfony Mailer, with retries by a Pooch job | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
-| 4 | **Customer accounts** or guest checkout only | **Decided:** optional accounts with one-time email sign-in links; guest checkout stays. In progress. | Accounts add sign-up, password reset, order history and privacy obligations. |
+| 4 | **Customer accounts** or guest checkout only | **Decided and done:** optional accounts with one-time email sign-in links; guest checkout stays. | Accounts add sign-up, password reset, order history and privacy obligations. |
 | 5 | **Variants** (size, color) | **Decided and done:** up to 3 options per product; each combination is a variant with its own price, compare-at price, SKU, stock and image. Products without options are unchanged. | |
 | 6 | **Taxes** | **Decided and done:** merchant-entered rates per country and state or province, whether shipping is taxed, and whether prices include tax. | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
 | 7 | **Shipping** | **Decided and done:** zones of countries (or US states, Canadian provinces and Australian states), each with named rates and an optional free-over amount, chosen at checkout. | Zones, weight-based rates, or carrier rates. |
@@ -34,12 +34,13 @@ These shape the architecture and should be settled before the related work start
 - ~~Product variants (decision 5).~~ Done: up to 3 options and 100 variants per product. ~~Multiple images per product~~ Done: up to 10, with alt text and ordering.
 - ~~Basic SEO: meta descriptions, Open Graph tags, sitemap.~~ Done, plus product structured data and robots.txt.
 
-### Phase 2 — Running a store day to day
+### Phase 2 — Running a store day to day (done)
 - ~~Discount codes.~~ Done: percentage, amount or free shipping, with optional minimum, dates, usage limit and once per customer.
 - ~~Shipping zones and rates; regional tax rates (decisions 6 and 7).~~ Done.
 - ~~Inventory history (why stock changed) and low-stock email alerts.~~ Done: stock history on each product, a low-stock level setting, and an email when an order reaches it.
 - ~~CSV import and export for products and orders.~~ Done: product import and export (with variants and categories), and order export.
-- Customer accounts with order history (decision 4).
+- ~~Customer accounts with order history (decision 4).~~ Done: optional accounts with email sign-in links, order
+  history, a saved address for checkout, and account deletion.
 
 ### Phase 3 — Growing
 - Storefront themes (decision 9).

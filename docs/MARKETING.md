@@ -41,6 +41,9 @@ site doesn't promise more than that.
 - Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
 - Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), payment instructions, and the
   storefront's accent color.
+- Optional customer accounts: shoppers sign in with a one-time email link (no passwords), see their order history,
+  and save an address that fills in checkout. Guest checkout stays. Past orders with the same email join the account.
+  Shoppers can delete their account. Admins see a customer list with order counts and totals.
 - Shipping zones (countries, US states, Canadian provinces, Australian states) with named rates such as Standard and
   Express, each with an optional free-shipping amount. Shoppers choose at checkout.
 - Tax rates by country and by state or province, optional tax on shipping, and tax-inclusive pricing for VAT and GST
@@ -72,7 +75,9 @@ site doesn't promise more than that.
 
 - Payment providers other than Stripe (PayPal and others). Refunds from inside Pouch (they're made in Stripe).
 - Image resizing.
-- Customer accounts, shipping zones, regional or automatic tax.
+- Automatic tax calculation (rates are entered by the merchant), per-product tax classes, weight-based or carrier
+  shipping rates.
+- Customer passwords or social sign-in (accounts use email sign-in links only).
 - Staff roles with limited permissions.
 - Themes, reports, an API, a hosted version, apps or integrations.
 

@@ -3,6 +3,6 @@
 //a web request. Integration tests also need a database: see tests/Integration.
 define('ROOT', dirname(__DIR__));
 require ROOT.'/vendor/autoload.php';
-foreach(array('money', 'text', 'settings', 'totals', 'discounts', 'cart', 'countries', 'regions', 'shipping', 'catalog', 'variants', 'inventory', 'csv', 'product_csv', 'orders', 'images', 'auth', 'mail', 'notifications', 'payments', 'sample_data', 'view_helpers') as $lib){
+foreach(array('money', 'text', 'settings', 'totals', 'discounts', 'cart', 'countries', 'regions', 'shipping', 'catalog', 'variants', 'inventory', 'csv', 'product_csv', 'orders', 'customers', 'images', 'auth', 'mail', 'notifications', 'payments', 'sample_data', 'view_helpers') as $lib){
 	require_once ROOT.'/lib/pouch/'.$lib.'.php';
 }
