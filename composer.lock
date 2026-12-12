@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d18ea7d4527b615418595bf473367681",
+    "content-hash": "6eb34283bf9c87d29d752573a79a7d71",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -692,6 +692,60 @@
             },
             "time": "2026-12-09T04:11:03+00:00",
             "published-time": "2026-12-09T04:11:08+00:00"
+        },
+        {
+            "name": "kevinkaske/pooch_mail",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/kevinkaske/pooch_mail.git",
+                "reference": "a04567d1cda8e57941b285781c29af13026d2e5e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/kevinkaske/pooch_mail/zipball/a04567d1cda8e57941b285781c29af13026d2e5e",
+                "reference": "a04567d1cda8e57941b285781c29af13026d2e5e",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "kevinkaske/pooch": "^1.6",
+                "php": ">=8.3",
+                "symfony/mailer": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.4"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "PoochMail\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "PoochMail\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kevin Kaske"
+                }
+            ],
+            "description": "Email for Pooch apps: HTML and plain-text messages rendered from views, sent over SMTP, logged in a table and retried when sending fails.",
+            "support": {
+                "source": "https://github.com/kevinkaske/pooch_mail/tree/v0.1.0",
+                "issues": "https://github.com/kevinkaske/pooch_mail/issues"
+            },
+            "time": "2026-12-12T19:33:21+00:00"
         },
         {
             "name": "league/container",

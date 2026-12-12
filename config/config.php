@@ -137,8 +137,12 @@ $config['pouch_login_window_minutes'] = 15;
 //Email, sent over SMTP. MAIL_DSN looks like smtp://user:password@smtp.example.com:587
 //and MAIL_FROM is the address emails come from. Without them, development writes
 //emails to storage/mail/ instead of sending them.
-$config['mail_dsn'] = env('MAIL_DSN', '');
-$config['mail_from'] = env('MAIL_FROM', '');
+//Sent by kevinkaske/pooch_mail; the store's name and contact email are added
+//as the sender's name and reply-to address (PouchMail::mailer()).
+$config['mail'] = array(
+	'dsn' => env('MAIL_DSN', ''),
+	'from' => env('MAIL_FROM', ''),
+);
 //Online payments with Stripe Checkout. Both keys come from the Stripe dashboard:
 //the secret key (sk_live_… or sk_test_…) and the signing secret (whsec_…) of a
 //webhook pointing at /payments/webhook/stripe.

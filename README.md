@@ -239,13 +239,15 @@ New-order alerts go to that contact email, or to every admin if there isn't one.
 email** to check it works.
 
 Each email is sent as soon as it's needed. If sending fails, the email is kept and the `send_email` job retries it
-(up to 5 times), so run that job every few minutes in production.
+(up to 5 times), so run that job every few minutes in production. The job also deletes emails sent more than 30 days
+ago, since they contain sign-in and password reset links. Sending is handled by
+[pooch_mail](https://github.com/kevinkaske/pooch_mail), the email package for Pooch apps.
 
 ### Scheduled jobs
 
 | Job | What it does | Suggested schedule |
 | --- | --- | --- |
-| `send_email` | Retries emails that couldn't be sent straight away. | Every 5 minutes |
+| `send_email` | Retries emails that couldn't be sent straight away, and deletes ones sent over 30 days ago. | Every 5 minutes |
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |

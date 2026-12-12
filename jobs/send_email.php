@@ -1,11 +1,14 @@
 <?php
-//Retries emails that couldn't be sent straight away (each gets 5 attempts).
-//Run it every few minutes from cron:
+//Sends emails that couldn't be sent straight away (each gets 5 attempts), and
+//deletes emails sent or given up on more than 30 days ago (they hold sign-in
+//and password reset links). Run it every few minutes from cron:
 //  */5 * * * * cd /var/www/pouch && vendor/bin/pooch-job send_email
 class SendEmailJob extends ApplicationController{
 	function index(){
-		list($sent, $failed) = PouchMail::retry($this->db, $this->settings, $this->config);
-		echo 'Sent '.$sent.', still failing '.$failed.".\n";
+		$mailer = PouchMail::mailer($this->db, $this->settings, $this->config);
+		list($sent, $failed) = $mailer->retry();
+		$deleted = $mailer->prune(30);
+		echo 'Sent '.$sent.', still failing '.$failed.', deleted '.$deleted." older than 30 days.\n";
 	}
 }
 ?>

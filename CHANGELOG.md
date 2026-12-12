@@ -93,6 +93,10 @@ each release says how to upgrade.
   entered in the store's weight unit (Settings; pounds by default). Shipping rates can be limited to a range of order
   weights, and checkout only offers the rates that fit, or says the order can't be shipped. Orders record their
   weight, shown on the admin order page. The product CSV has a `Weight (g)` column, and the API takes `weight_grams`.
+- Email is now sent by [pooch_mail](https://github.com/kevinkaske/pooch_mail), the email package for Pooch apps,
+  instead of Pouch's own code. Each email is claimed before sending, so two requests or jobs never send it twice. The
+  `send_email` job now also deletes emails sent more than 30 days ago. In `config/config.php`, `mail_dsn` and
+  `mail_from` became `$config['mail']['dsn']` and `['from']`; `MAIL_DSN` and `MAIL_FROM` work as before.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

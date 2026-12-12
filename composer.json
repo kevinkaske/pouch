@@ -15,6 +15,7 @@
         "ext-fileinfo": "*",
         "ext-mysqli": "*",
         "kevinkaske/pooch": "^1.0",
+        "kevinkaske/pooch_mail": "^0.1",
         "stripe/stripe-php": "^23.1",
         "symfony/mailer": "^8.2",
         "thingengineer/mysqli-database-class": "dev-master#5db63a6888439a00b4a9bacc21cbd0e24f9ac113"
@@ -37,5 +38,10 @@
     },
     "config": {
         "sort-packages": true
-    }
+    },
+    "repositories": [{
+        "name": "pooch_mail",
+        "type": "vcs",
+        "url": "https://github.com/kevinkaske/pooch_mail"
+    }]
 }

@@ -23,7 +23,7 @@ final class MemoryTransport extends AbstractTransport{
 
 final class MailTest extends DatabaseTestCase{
 	private MemoryTransport $transport;
-	private array $config = array('env' => 'prod', 'mail_dsn' => 'memory://', 'mail_from' => 'shop@example.com', 'password_options' => array('cost' => 4));
+	private array $config = array('env' => 'prod', 'mail' => array('dsn' => 'memory://', 'from' => 'shop@example.com'), 'password_options' => array('cost' => 4));
 
 	protected function setUp(): void{
 		parent::setUp();
@@ -108,15 +108,17 @@ final class MailTest extends DatabaseTestCase{
 		$this->assertStringContainsString('SMTP server unavailable', $message['last_error']);
 
 		$this->transport->fail = false;
-		$this->assertSame(array(1, 0), PouchMail::retry($this->db, $this->settings(), $this->config));
+		$this->assertSame(array(1, 0), PouchMail::mailer($this->db, $this->settings(), $this->config)->retry());
 		$this->db->where('id', $message['id']);
 		$this->assertSame('sent', $this->db->getValue('email_messages', 'status'));
-		$this->assertSame(array(0, 0), PouchMail::retry($this->db, $this->settings(), $this->config), 'sent messages are not sent again');
+		$this->assertSame(array(0, 0), PouchMail::mailer($this->db, $this->settings(), $this->config)->retry(), 'sent messages are not sent again');
+		$this->assertTrue(PouchMail::isConfigured($this->config));
+		$this->assertFalse(PouchMail::isConfigured(array('mail' => array('dsn' => 'memory://', 'from' => ''))));
 	}
 
 	public function testWithoutEmailSetUpProductionKeepsMessagesUnsent(): void{
 		PouchMail::$transport = null;
-		$config = array_merge($this->config, array('mail_dsn' => ''));
+		$config = array_merge($this->config, array('mail' => array('dsn' => '', 'from' => 'shop@example.com')));
 		PouchMail::send($this->db, 'x@example.com', 'Hello', 'test', array('admin' => array('name' => 'X')), $this->settings(), $config);
 		$this->assertSame('pending', $this->db->getValue('email_messages', 'status'));
 		$this->assertSame(0, $this->db->getValue('email_messages', 'attempts'), 'waiting for setup does not use up attempts');

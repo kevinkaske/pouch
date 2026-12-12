@@ -56,8 +56,8 @@ class AdminSettingsController extends AdminController{
 		$this->values['errors'] = $errors;
 		$this->values['payment_providers'] = PouchPayments::available($this->config);
 		$this->values['mail_configured'] = PouchMail::isConfigured($this->config);
-		$this->values['mail_from'] = $this->config['mail_from'];
-		$this->db->where('status', array('pending', 'failed'), 'IN');
+		$this->values['mail_from'] = $this->config['mail']['from'];
+		$this->db->where('status', array('pending', 'sending', 'failed'), 'IN');
 		$this->values['unsent_emails'] = (int)$this->db->getValue('email_messages', 'COUNT(*)');
 		$this->title('Settings');
 	}
