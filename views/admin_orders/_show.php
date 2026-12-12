@@ -1,0 +1,155 @@
+<?php
+$o = $view_data['order'];
+$next = array_values(array_diff(PouchOrders::TRANSITIONS[$o['status']] ?? array(), array('fulfilled')));
+$can_fulfill = PouchOrders::canMove($o['status'], 'fulfilled');
+$e = $view_data['errors'];
+$t = $view_data['tracking'];
+$tracking_fields = function() use ($t, $e){
+	$html = errorSummary(array_intersect_key($e, array_flip(array('tracking_carrier', 'tracking_number', 'tracking_url'))));
+	$html .= '<div class="field-row">';
+	foreach(array('tracking_carrier' => array('Carrier', 'UPS, USPS, DHL…'), 'tracking_number' => array('Tracking number', '')) as $name => list($label, $placeholder)){
+		$html .= '<div class="field"><label for="field-'.$name.'">'.h($label).' <span class="muted">(optional)</span></label>'
+			.'<input id="field-'.$name.'" type="text" name="'.$name.'" value="'.h($t[$name]).'"'.($placeholder !== '' ? ' placeholder="'.h($placeholder).'"' : '').fieldErrorAttrs($e, $name).'>'
+			.fieldError($e, $name).'</div>';
+	}
+	$html .= '</div><div class="field"><label for="field-tracking_url">Tracking link <span class="muted">(optional)</span></label>'
+		.'<input id="field-tracking_url" type="url" name="tracking_url" value="'.h($t['tracking_url']).'" placeholder="https://"'.fieldErrorAttrs($e, 'tracking_url').'>'
+		.fieldError($e, 'tracking_url').'</div>';
+	return $html;
+};
+$button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfilled', 'cancelled' => 'Cancel order');
+?>
+<div class="page-header">
+	<div>
+		<p class="breadcrumb"><a href="<?php echo appUrl('/admin/orders'); ?>">Orders</a></p>
+		<h1>Order #<?php echo h($o['number']); ?> <?php echo orderStatusBadge($o['status']); ?></h1>
+		<p class="muted" style="margin: 4px 0 0">Placed <?php echo h(formatDate($o['created_at'])); ?></p>
+	</div>
+	<?php if(count($next) > 0){ ?>
+		<div class="actions" style="margin: 0">
+			<?php foreach($next as $status){ ?>
+				<form method="post" action="<?php echo appUrl('/admin/orders/status/'.$o['number']); ?>"<?php echo $status === 'cancelled' ? ' data-confirm="Cancel order #'.h($o['number']).'? Tracked stock will be returned to inventory."' : ''; ?>>
+					<?php echo csrfField(); ?>
+					<input type="hidden" name="status" value="<?php echo h($status); ?>">
+					<button class="button<?php echo $status === 'cancelled' ? ' button-secondary' : ''; ?>" type="submit"><?php echo h($button_labels[$status]); ?></button>
+				</form>
+			<?php } ?>
+		</div>
+	<?php } ?>
+</div>
+
+<div class="grid-2">
+	<div>
+		<section class="card card-flush" aria-labelledby="items-heading">
+			<h2 id="items-heading">Items</h2>
+			<div class="table-wrap">
+				<table class="data">
+					<thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col" class="num">Price</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Total</th></tr></thead>
+					<tbody>
+						<?php foreach($view_data['items'] as $item){ ?>
+							<tr>
+								<td><?php if($item['product_id']){ ?><a href="<?php echo appUrl('/admin/products/edit/'.$item['product_id']); ?>"><?php echo h($item['name']); ?></a><?php }else{ echo h($item['name']); } ?></td>
+								<td><?php echo $item['sku'] ? '<code>'.h($item['sku']).'</code>' : ''; ?></td>
+								<td class="num"><?php echo h(money($item['unit_price_cents'], $o['currency'])); ?></td>
+								<td class="num"><?php echo (int)$item['quantity']; ?></td>
+								<td class="num"><?php echo h(money($item['line_total_cents'], $o['currency'])); ?></td>
+							</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div>
+			<div style="padding: 16px 24px">
+				<table class="totals">
+					<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
+					<tr><td>Shipping</td><td><?php echo h(money($o['shipping_cents'], $o['currency'])); ?></td></tr>
+					<tr><td>Tax</td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr>
+					<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
+				</table>
+			</div>
+		</section>
+		<?php if($can_fulfill){ ?>
+			<section class="card" aria-labelledby="fulfill-heading">
+				<h2 id="fulfill-heading">Fulfill order</h2>
+				<p class="muted">Ship the items, then mark the order fulfilled. Tracking details are shown to the customer on their order page.</p>
+				<form method="post" action="<?php echo appUrl('/admin/orders/status/'.$o['number']); ?>" novalidate>
+					<?php echo csrfField(); ?>
+					<input type="hidden" name="status" value="fulfilled">
+					<?php echo $tracking_fields(); ?>
+					<button class="button" type="submit">Mark as fulfilled</button>
+				</form>
+			</section>
+		<?php }elseif($o['status'] === 'fulfilled'){ ?>
+			<section class="card" aria-labelledby="tracking-heading">
+				<h2 id="tracking-heading">Shipment</h2>
+				<?php if($o['tracking_number']){ ?>
+					<dl class="details" style="margin-bottom: 16px">
+						<?php if($o['tracking_carrier']){ ?><dt>Carrier</dt><dd><?php echo h($o['tracking_carrier']); ?></dd><?php } ?>
+						<dt>Tracking</dt><dd><?php echo $o['tracking_url'] ? '<a href="'.h($o['tracking_url']).'" rel="noopener noreferrer" target="_blank">'.h($o['tracking_number']).'</a>' : h($o['tracking_number']); ?></dd>
+					</dl>
+				<?php }else{ ?>
+					<p class="muted">Fulfilled without tracking details.</p>
+				<?php } ?>
+				<details<?php echo count(array_intersect_key($e, $t)) > 0 ? ' open' : ''; ?>>
+					<summary><?php echo $o['tracking_number'] ? 'Edit tracking' : 'Add tracking'; ?></summary>
+					<form method="post" action="<?php echo appUrl('/admin/orders/tracking/'.$o['number']); ?>" novalidate style="margin-top: 16px">
+						<?php echo csrfField(); ?>
+						<?php echo $tracking_fields(); ?>
+						<button class="button button-secondary" type="submit">Save tracking</button>
+					</form>
+				</details>
+			</section>
+		<?php } ?>
+		<?php if($o['notes']){ ?>
+			<section class="card" aria-labelledby="notes-heading">
+				<h2 id="notes-heading">Notes from the customer</h2>
+				<?php echo paragraphs($o['notes']); ?>
+			</section>
+		<?php } ?>
+		<section class="card" id="timeline" aria-labelledby="timeline-heading">
+			<h2 id="timeline-heading">Timeline</h2>
+			<form method="post" action="<?php echo appUrl('/admin/orders/note/'.$o['number']); ?>" novalidate>
+				<?php echo csrfField(); ?>
+				<div class="field">
+					<label for="field-note">Add a note</label>
+					<span class="hint" id="note-hint">Only admins see notes.</span>
+					<textarea id="field-note" class="short" name="note" rows="2" aria-describedby="note-hint<?php echo isset($e['note']) ? ' note-error' : ''; ?>"<?php echo isset($e['note']) ? ' aria-invalid="true"' : ''; ?>><?php echo h($view_data['note']); ?></textarea>
+					<?php echo fieldError($e, 'note'); ?>
+				</div>
+				<button class="button button-secondary" type="submit">Add note</button>
+			</form>
+			<ol class="timeline">
+				<?php foreach($view_data['events'] as $event){ ?>
+					<li class="timeline-<?php echo h($event['kind']); ?>">
+						<div class="timeline-meta"><time datetime="<?php echo h(date('c', strtotime($event['created_at']))); ?>"><?php echo h(formatDate($event['created_at'])); ?></time><?php if($event['admin_name'] !== null){ ?> · <?php echo h($event['admin_name']); ?><?php } ?><?php if($event['kind'] === 'note'){ ?> · <span class="badge">Note</span><?php } ?></div>
+						<div><?php echo $event['kind'] === 'note' ? paragraphs($event['message']) : h($event['message']); ?></div>
+					</li>
+				<?php } ?>
+			</ol>
+		</section>
+	</div>
+	<div>
+		<section class="card" aria-labelledby="customer-heading">
+			<h2 id="customer-heading">Customer</h2>
+			<dl class="details">
+				<dt>Name</dt><dd><?php echo h($o['customer_name']); ?></dd>
+				<dt>Email</dt><dd><a href="mailto:<?php echo h($o['email']); ?>"><?php echo h($o['email']); ?></a></dd>
+				<?php if($o['phone']){ ?><dt>Phone</dt><dd><?php echo h($o['phone']); ?></dd><?php } ?>
+			</dl>
+		</section>
+		<section class="card" aria-labelledby="ship-heading">
+			<h2 id="ship-heading">Ship to</h2>
+			<address class="address">
+				<?php echo h($o['customer_name']); ?><br>
+				<?php echo h($o['address_line1']); ?><br>
+				<?php if($o['address_line2']){ ?><?php echo h($o['address_line2']); ?><br><?php } ?>
+				<?php echo h($o['city']); ?><?php if($o['region']){ ?>, <?php echo h($o['region']); ?><?php } ?> <?php echo h($o['postal_code']); ?><br>
+				<?php echo h(PouchCountries::LIST[$o['country']] ?? $o['country']); ?>
+			</address>
+		</section>
+		<section class="card" aria-labelledby="payment-heading">
+			<h2 id="payment-heading">Payment</h2>
+			<p>Manual payment. <?php echo $o['status'] === 'pending' ? 'Mark the order as paid once you have received payment.' : ''; ?></p>
+			<p class="muted"><a href="<?php echo appUrl('/orders/'.$o['access_token']); ?>">Customer's order page</a> — share this link with the customer only.</p>
+		</section>
+	</div>
+</div>

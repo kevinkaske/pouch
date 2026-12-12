@@ -117,4 +117,44 @@ final class OrdersTest extends DatabaseTestCase{
 		$this->assertSame('archived', $this->db->getValue('products', 'status'));
 		$this->assertSame(0, $this->db->getValue('categories', 'COUNT(*)'));
 	}
+
+	public function testFulfillingRecordsTrackingTimestampsAndTimeline(): void{
+		$admin_id = $this->db->insert('admin_users', array('name' => 'Pat Admin', 'email' => 'pat@example.com', 'password_hash' => 'x', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')));
+		$this->db->where('id', $admin_id);
+		$admin = $this->db->getOne('admin_users');
+		$a = $this->product();
+		$items = array($a => 1);
+		$placed = PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS);
+		$order = $this->order($placed['id']);
+
+		$this->assertTrue(PouchOrders::changeStatus($this->db, $order, 'paid', $admin));
+		list($tracking) = PouchOrders::validateTracking(array('tracking_carrier' => 'UPS', 'tracking_number' => '1Z999'));
+		$this->assertTrue(PouchOrders::changeStatus($this->db, $this->order($placed['id']), 'fulfilled', $admin, $tracking));
+
+		$order = $this->order($placed['id']);
+		$this->assertNotNull($order['paid_at']);
+		$this->assertNotNull($order['fulfilled_at']);
+		$this->assertSame('UPS', $order['tracking_carrier']);
+		$this->assertSame('1Z999', $order['tracking_number']);
+		$this->assertNull($order['tracking_url']);
+
+		$this->assertNull(PouchOrders::addNote($this->db, $order, 'Customer asked for gift wrap.', $admin));
+		$this->assertNotNull(PouchOrders::addNote($this->db, $order, '   ', $admin), 'empty notes are refused');
+
+		$events = PouchOrders::events($this->db, $placed['id']);
+		$this->assertSame(array('note', 'status', 'status', 'placed'), array_column($events, 'kind'));
+		$this->assertSame('Marked as fulfilled. UPS 1Z999', $events[1]['message']);
+		$this->assertSame('Pat Admin', $events[0]['admin_name']);
+		$this->assertNull($events[3]['admin_name']);
+
+		PouchOrders::updateTracking($this->db, $order, array('tracking_number' => ''), $admin);
+		$order = $this->order($placed['id']);
+		$this->assertNull($order['tracking_number']);
+		$this->assertNull($order['tracking_carrier'], 'clearing the number clears the carrier too');
+	}
+
+	private function order(int $id): array{
+		$this->db->where('id', $id);
+		return $this->db->getOne('orders');
+	}
 }

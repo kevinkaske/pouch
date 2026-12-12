@@ -120,6 +120,7 @@ final class PouchOrders{
 					'line_total_cents' => $line['line_total_cents'],
 				));
 			}
+			self::addEvent($db, $order_id, 'placed', 'Order placed by the customer.');
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();
@@ -130,16 +131,24 @@ final class PouchOrders{
 		return array('id' => $order_id, 'number' => $number, 'access_token' => $access_token);
 	}
 
-	//Moves an order to a new status. Cancelling puts tracked stock back.
-	public static function changeStatus($db, array $order, $status){
+	//Moves an order to a new status and records it on the order's timeline.
+	//Cancelling puts tracked stock back. When fulfilling, $tracking (from
+	//validateTracking()) is saved too. $admin is the admin_users row, or null.
+	public static function changeStatus($db, array $order, $status, $admin = null, array $tracking = array()){
 		if(!self::canMove($order['status'], $status)){
 			return false;
+		}
+		$now = date('Y-m-d H:i:s');
+		$changes = array('status' => $status, 'updated_at' => $now);
+		$changes[$status.'_at'] = $now;
+		if($status === 'fulfilled'){
+			$changes = array_merge($changes, self::trackingColumns($tracking));
 		}
 		$db->startTransaction();
 		try{
 			$db->where('id', $order['id']);
 			$db->where('status', $order['status']);
-			$db->update('orders', array('status' => $status, 'updated_at' => date('Y-m-d H:i:s')));
+			$db->update('orders', $changes);
 			if($db->count !== 1){
 				$db->rollback();
 				return false;
@@ -155,12 +164,117 @@ final class PouchOrders{
 					$db->update('products', array('inventory' => $db->inc((int)$item['quantity'])));
 				}
 			}
+			$messages = array(
+				'paid' => 'Marked as paid.',
+				'fulfilled' => 'Marked as fulfilled.',
+				'cancelled' => 'Order cancelled. Tracked stock was returned to inventory.',
+			);
+			$message = $messages[$status];
+			if($status === 'fulfilled' && $changes['tracking_number'] !== null){
+				$message .= ' '.self::describeTracking($changes);
+			}
+			self::addEvent($db, $order['id'], 'status', $message, $admin);
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();
 			throw $e;
 		}
 		return true;
+	}
+
+	//Validates tracking details. All three are optional, but a carrier or link
+	//needs a tracking number. Returns array($clean, $errors).
+	public static function validateTracking(array $input){
+		$clean = array(
+			'tracking_carrier' => PouchText::input($input['tracking_carrier'] ?? ''),
+			'tracking_number' => PouchText::input($input['tracking_number'] ?? ''),
+			'tracking_url' => PouchText::input($input['tracking_url'] ?? ''),
+		);
+		$errors = array();
+		if(PouchText::length($clean['tracking_carrier']) > 60){
+			$errors['tracking_carrier'] = 'Keep the carrier name to 60 characters or fewer.';
+		}
+		if(PouchText::length($clean['tracking_number']) > 120){
+			$errors['tracking_number'] = 'Keep the tracking number to 120 characters or fewer.';
+		}
+		if($clean['tracking_url'] !== ''){
+			$scheme = strtolower((string)parse_url($clean['tracking_url'], PHP_URL_SCHEME));
+			if(strlen($clean['tracking_url']) > 500 || filter_var($clean['tracking_url'], FILTER_VALIDATE_URL) === false || !in_array($scheme, array('http', 'https'), true)){
+				$errors['tracking_url'] = 'Enter a full web address starting with https://, or leave it blank.';
+			}
+		}
+		if($clean['tracking_number'] === '' && ($clean['tracking_carrier'] !== '' || $clean['tracking_url'] !== '') && !isset($errors['tracking_url'])){
+			$errors['tracking_number'] = 'Enter the tracking number, or clear the carrier and link.';
+		}
+		return array($clean, $errors);
+	}
+
+	//Saves new tracking details on a fulfilled order
+	public static function updateTracking($db, array $order, array $tracking, $admin = null){
+		$columns = self::trackingColumns($tracking);
+		$db->startTransaction();
+		try{
+			$db->where('id', $order['id']);
+			$db->update('orders', array_merge($columns, array('updated_at' => date('Y-m-d H:i:s'))));
+			self::addEvent($db, $order['id'], 'tracking', $columns['tracking_number'] === null ? 'Tracking details removed.' : 'Tracking updated: '.self::describeTracking($columns), $admin);
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+	}
+
+	//An internal note on the order's timeline. Customers never see notes.
+	public static function addNote($db, array $order, $text, $admin = null){
+		$text = PouchText::input($text);
+		if($text === ''){
+			return 'Write a note first.';
+		}
+		if(PouchText::length($text) > 2000){
+			return 'Keep notes to 2,000 characters or fewer.';
+		}
+		self::addEvent($db, $order['id'], 'note', $text, $admin);
+		return null;
+	}
+
+	public static function addEvent($db, $order_id, $kind, $message, $admin = null){
+		$db->insert('order_events', array(
+			'order_id' => $order_id,
+			'admin_user_id' => is_array($admin) ? $admin['id'] : null,
+			'kind' => $kind,
+			'message' => $message,
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+	}
+
+	//Timeline, newest first, with the name of the admin who made each change
+	public static function events($db, $order_id){
+		$db->join('admin_users a', 'a.id = e.admin_user_id', 'LEFT');
+		$db->where('e.order_id', $order_id);
+		$db->orderBy('e.created_at', 'desc');
+		$db->orderBy('e.id', 'desc');
+		return $db->get('order_events e', null, array('e.*', 'a.name AS admin_name'));
+	}
+
+	private static function trackingColumns(array $tracking){
+		$value = function($name) use ($tracking){
+			$v = isset($tracking[$name]) ? (string)$tracking[$name] : '';
+			return $v === '' ? null : $v;
+		};
+		$columns = array(
+			'tracking_carrier' => $value('tracking_carrier'),
+			'tracking_number' => $value('tracking_number'),
+			'tracking_url' => $value('tracking_url'),
+		);
+		if($columns['tracking_number'] === null){
+			$columns['tracking_carrier'] = null;
+			$columns['tracking_url'] = null;
+		}
+		return $columns;
+	}
+
+	private static function describeTracking(array $columns){
+		return trim(($columns['tracking_carrier'] ?? '').' '.$columns['tracking_number']);
 	}
 }
 ?>

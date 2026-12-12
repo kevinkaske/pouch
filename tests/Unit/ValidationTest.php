@@ -86,4 +86,19 @@ final class ValidationTest extends TestCase{
 		list(, $errors) = PouchAuth::validateNewAdmin(array('name' => '', 'email' => 'x', 'password' => 'short'));
 		$this->assertSame(array('name', 'email', 'password'), array_keys($errors));
 	}
+
+	public function testTrackingValidation(): void{
+		list($clean, $errors) = PouchOrders::validateTracking(array('tracking_carrier' => ' UPS ', 'tracking_number' => '1Z999', 'tracking_url' => 'https://example.com/track?n=1Z999'));
+		$this->assertSame(array(), $errors);
+		$this->assertSame('UPS', $clean['tracking_carrier']);
+
+		list(, $errors) = PouchOrders::validateTracking(array());
+		$this->assertSame(array(), $errors, 'tracking is optional');
+
+		list(, $errors) = PouchOrders::validateTracking(array('tracking_url' => 'javascript:alert(1)', 'tracking_number' => 'X'));
+		$this->assertArrayHasKey('tracking_url', $errors);
+
+		list(, $errors) = PouchOrders::validateTracking(array('tracking_carrier' => 'UPS'));
+		$this->assertArrayHasKey('tracking_number', $errors, 'a carrier needs a tracking number');
+	}
 }

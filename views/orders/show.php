@@ -11,6 +11,21 @@ $settings = $application_data['settings'];
 
 <div class="cart-layout">
 	<div>
+		<?php if($o['status'] === 'fulfilled'){ ?>
+			<div class="notice-box">
+				<strong>Your order has shipped.</strong>
+				<?php if($o['tracking_number']){ ?>
+					<p>
+						<?php if($o['tracking_carrier']){ ?><?php echo h($o['tracking_carrier']); ?> tracking number:<?php }else{ ?>Tracking number:<?php } ?>
+						<?php echo $o['tracking_url'] ? '<a href="'.h($o['tracking_url']).'" rel="noopener noreferrer" target="_blank">'.h($o['tracking_number']).'<span class="visually-hidden"> (opens in a new tab)</span></a>' : h($o['tracking_number']); ?>
+					</p>
+				<?php } ?>
+			</div>
+		<?php }elseif($o['status'] === 'paid'){ ?>
+			<div class="notice-box"><strong>Payment received.</strong> We're getting your order ready to ship.</div>
+		<?php }elseif($o['status'] === 'cancelled'){ ?>
+			<div class="notice-box"><strong>This order was cancelled.</strong></div>
+		<?php } ?>
 		<?php if($o['status'] === 'pending'){ ?>
 			<div class="notice-box">
 				<strong>Payment</strong>

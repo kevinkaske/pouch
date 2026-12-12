@@ -3,6 +3,14 @@
 Pouch is in early development. Until 1.0, minor versions may change the database schema and break compatibility;
 each release says how to upgrade.
 
+## Unreleased
+
+- Orders: mark an order fulfilled with optional tracking details (carrier, number and link), which customers see on
+  their order page. The order page shows whether an order is awaiting payment, paid, shipped or cancelled.
+- Orders: a timeline of everything that happened to an order (placed, paid, fulfilled, cancelled, tracking changes),
+  showing which admin did it, plus internal notes that only admins see.
+- Run `vendor/bin/phinx migrate` to upgrade.
+
 ## 0.1.0 (unreleased)
 
 First working version.

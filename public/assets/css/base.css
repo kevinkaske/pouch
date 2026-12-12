@@ -86,3 +86,4 @@ table.data tr:last-child td { border-bottom: 0; }
 .pouch-wordmark { font-weight: 700; font-size: 24px; letter-spacing: -0.05em; line-height: 1; }
 table.data .num, .cart-table .num { text-align: right; }
 .check .hint { font-weight: 400; margin-top: 2px; }
+textarea.short { min-height: 64px; }

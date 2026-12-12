@@ -24,6 +24,8 @@ site doesn't promise more than that.
   the same moment.
 - Categories to organize the storefront.
 - Orders with a simple workflow: awaiting payment → paid → fulfilled, or cancelled, which returns stock automatically.
+- Fulfillment with optional tracking details (carrier, number, link), which customers see on their order page.
+- An order timeline showing what happened and which admin did it, plus internal notes that only admins see.
 - Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
 - Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), flat-rate shipping with an optional
   free-shipping threshold, one tax rate, payment instructions, and the storefront's accent color.
@@ -33,7 +35,7 @@ site doesn't promise more than that.
 - Home page, product listing with search and categories, and product pages.
 - A cart that keeps up with stock.
 - Guest checkout. No account needed.
-- A private order page for each order.
+- A private order page for each order, showing its status and tracking once it ships.
 - Responsive on phones, and keyboard accessible.
 - The storefront carries the **merchant's** brand (store name and accent color), not Pouch's. "Powered by Pouch" in
   the footer is optional.

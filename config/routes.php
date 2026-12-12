@@ -34,6 +34,8 @@ $config['routes'] = array(
 	array('/admin/orders', 'admin_orders', 'index'),
 	array('/admin/orders/:id', 'admin_orders', 'show'),
 	array('/admin/orders/status/:id', 'admin_orders', 'status'),
+	array('/admin/orders/tracking/:id', 'admin_orders', 'tracking'),
+	array('/admin/orders/note/:id', 'admin_orders', 'note'),
 
 	array('/admin/settings', 'admin_settings', 'index'),
 	array('/admin/settings/update', 'admin_settings', 'update'),

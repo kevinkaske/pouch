@@ -36,6 +36,7 @@ management — together in one small, approachable application you host yourself
 - Products with a price, optional compare-at price, SKU, one image, inventory tracking and a draft / active / archived status.
 - Categories for organizing the storefront.
 - Orders, with a simple workflow: *awaiting payment → paid → fulfilled*, or *cancelled* (which returns tracked stock).
+  Add tracking details when you fulfill, and keep internal notes on each order's timeline.
 - Dashboard with orders to act on, recent sales, and low-stock products.
 - Settings for store name, currency, flat-rate shipping (with an optional free-shipping threshold), a single tax rate,
   payment instructions and the storefront's accent color.
@@ -44,7 +45,7 @@ management — together in one small, approachable application you host yourself
 **For shoppers (the storefront)**
 - Home page, product listing with search and categories, and product pages.
 - A cart that keeps up with stock: sold-out or removed products are taken out, and quantities are capped at what's available.
-- Guest checkout. Each order gets a private confirmation page.
+- Guest checkout. Each order gets a private page showing its status and, once shipped, its tracking details.
 
 **Not yet** — on the [roadmap](ROADMAP.md): online payments (orders are placed as *awaiting payment*, and you mark them
 paid yourself), transactional email, product variants, multiple images, customer accounts, discounts, shipping and

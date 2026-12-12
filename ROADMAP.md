@@ -29,7 +29,7 @@ These shape the architecture and should be settled before the related work start
 - Payment provider integration with a hosted checkout and verified webhooks (decision 2).
 - Order confirmation and "new order" emails (decision 3).
 - Admin account management: add admins, change password, password reset.
-- Order notes and fulfillment details (tracking number) in the admin.
+- ~~Order notes and fulfillment details (tracking number) in the admin.~~ Done: tracking details, an order timeline and internal notes.
 - Product variants (decision 5) and multiple images per product.
 - Basic SEO: meta descriptions, Open Graph tags, sitemap.
 
