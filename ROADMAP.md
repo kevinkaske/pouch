@@ -68,8 +68,8 @@ The bigger open decisions (more currencies, another payment provider, a hosted m
   them from their order page, and there's no store credit or exchange flow.
 - Renaming an option's choice (say "Sm" to "Small") replaces that variant, so its price, SKU and stock need entering
   again. Past orders keep the variant's name.
-- Product images are resized but not cropped, and the original's metadata (such as a photo's location) stays in
-  the original file, which is still served for link previews and the API. Animated GIFs aren't resized.
+- Product images are resized but not cropped. Animated GIFs aren't resized. Images uploaded before Pouch used pooch_images keep their
+  metadata (such as a photo's location); new uploads are saved without it.
 - Changing the store currency doesn't convert existing prices.
 - Tax is one combined rate per place and class (rates don't stack, so a Canadian province's rate should include GST).
   Shipping rates are set by the merchant by zone and weight; there are no live carrier rates or label printing.

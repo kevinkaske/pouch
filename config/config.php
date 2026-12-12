@@ -121,11 +121,14 @@ if($config['env'] == 'dev'){
 // admin under Settings and kept in the database. These are platform options.
 //---------------------------------------------
 $config['pouch_version'] = '0.1.0';
-//Product images are saved here (inside public/ so they can be served)
-$config['pouch_upload_dir'] = ROOT.'/public/uploads/products';
-$config['pouch_upload_max_bytes'] = 5 * 1024 * 1024;
-//Store logo and homepage image, and developer themes (docs/THEMES.md)
-$config['pouch_store_upload_dir'] = ROOT.'/public/uploads/store';
+//Uploaded images, handled by kevinkaske/pooch_images: product images go in
+//public/uploads/products/ with these resized copies, and the store logo and
+//homepage image in public/uploads/store/
+$config['images'] = array(
+	'sizes' => array('small' => 400, 'large' => 1000),
+	'max_bytes' => 5 * 1024 * 1024,
+);
+//Developer themes (docs/THEMES.md)
 $config['pouch_themes_dir'] = ROOT.'/themes';
 //Lets webhooks go to http:// and private network addresses, such as a test
 //server on this machine. On in development only; leave it off in production.

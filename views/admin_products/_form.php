@@ -178,7 +178,7 @@ $track_inventory_field = function() use ($p){ ?>
 				<?php if(count($images) < PouchImages::MAX_PER_PRODUCT){ ?>
 					<div class="field">
 						<label for="field-images"><?php echo count($images) > 0 ? 'Add images' : 'Upload images'; ?></label>
-						<span class="hint">JPEG, PNG, WebP or GIF, up to <?php echo (int)round($config['pouch_upload_max_bytes'] / 1048576); ?> MB each, <?php echo PouchImages::MAX_PER_PRODUCT; ?> per product. Square images look best.<?php if(count($images) > 0){ ?> Moving or removing an image doesn't save your other changes.<?php } ?></span>
+						<span class="hint">JPEG, PNG, WebP or GIF, up to <?php echo (int)round($config['images']['max_bytes'] / 1048576); ?> MB each, <?php echo PouchImages::MAX_PER_PRODUCT; ?> per product. Square images look best.<?php if(count($images) > 0){ ?> Moving or removing an image doesn't save your other changes.<?php } ?></span>
 						<input id="field-images" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp,image/gif"<?php echo fieldErrorAttrs($e, 'images'); ?>>
 						<?php echo fieldError($e, 'images'); ?>
 					</div>

@@ -146,12 +146,9 @@ final class PouchThemes{
 	}
 
 	//Deletes a stored logo or hero image. Only file names Pouch made are accepted.
-	public static function deleteImage($relative_path, $upload_dir){
-		if(!is_string($relative_path) || preg_match('#^uploads/store/([a-f0-9]{32}\.(?:jpg|png|webp|gif))$#', $relative_path, $m) !== 1){
-			return;
-		}
-		if(is_file($upload_dir.'/'.$m[1])){
-			unlink($upload_dir.'/'.$m[1]);
+	public static function deleteImage($relative_path, PoochImages\Images $files){
+		if(is_string($relative_path) && strpos($relative_path, 'uploads/store/') === 0){
+			$files->delete($relative_path);
 		}
 	}
 }

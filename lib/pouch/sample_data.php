@@ -105,8 +105,9 @@ final class PouchSampleData{
 	}
 
 	//Sample products that appear on orders are archived instead of deleted, so order
-	//history stays intact. Returns the number of products deleted.
-	public static function delete($db, $upload_dir = null){
+	//history stays intact. With $files, image files are deleted too. Returns the
+	//number of products deleted.
+	public static function delete($db, ?PoochImages\Images $files = null){
 		$db->where('is_sample', 1);
 		$products = $db->get('products', null, array('id'));
 		$deleted = 0;
@@ -117,8 +118,8 @@ final class PouchSampleData{
 				$db->update('products', array('status' => 'archived', 'category_id' => null));
 				continue;
 			}
-			if($upload_dir !== null){
-				PouchImages::deleteFilesFor($db, array($product['id']), $upload_dir);
+			if($files !== null){
+				PouchImages::deleteFilesFor($db, array($product['id']), $files);
 			}
 			$db->where('id', $product['id']);
 			$db->delete('products');

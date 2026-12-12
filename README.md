@@ -113,8 +113,8 @@ management — together in one small, approachable application you host yourself
 
 
 ## Requirements
-- PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions, and `gd` (with JPEG, PNG and WebP support) for
-  resizing images. Without `gd`, Pouch shows images at the size they were uploaded.
+- PHP 8.3 or newer, with the `mysqli`, `fileinfo` and `gd` extensions (`gd` with JPEG, PNG and WebP support, for
+  image uploads and resizing)
 - MySQL 8 (or a compatible database such as MariaDB)
 - [Composer](https://getcomposer.org)
 
@@ -181,7 +181,7 @@ Without `POUCH_TEST_DB`, the integration tests are skipped.
 | --- | --- |
 | `.env` | Environment and secrets: `APP_ENV` (`dev` or `prod`), `APP_ADDRESS`, `APP_TIMEZONE`, `JOB_KEY`, `MAIL_DSN`, `MAIL_FROM`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the `DB_*` settings. See `.env.example`. |
 | Admin → Settings | Store details: name, tagline, contact email, currency, shipping, tax, payment instructions, accent color, and whether the footer says “Powered by Pouch”. Saved in the database. |
-| `config/config.php` | Platform options, using Pooch's [configuration settings](https://github.com/kevinkaske/pooch#configuration), plus Pouch's own (`pouch_*`): upload folder and size limit, and the sign-in attempt limit. |
+| `config/config.php` | Platform options, using Pooch's [configuration settings](https://github.com/kevinkaske/pooch#configuration), plus Pouch's own (`pouch_*`): the sign-in attempt limit and themes folder. `$config['images']` sets the image size limit and resized copies ([pooch_images](https://github.com/kevinkaske/pooch_images)), and `$config['mail']` the email settings ([pooch_mail](https://github.com/kevinkaske/pooch_mail)). |
 | `config/routes.php` | Storefront and admin URLs. |
 
 Pouch currently supports currencies with two decimal places: USD, CAD, AUD, NZD, EUR and GBP. Amounts are stored
@@ -251,7 +251,7 @@ ago, since they contain sign-in and password reset links. Sending is handled by
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
-| `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images. | Once after upgrading, by hand |
+| `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images or after changing `$config['images']['sizes']`. | Once after upgrading, by hand |
 
 Run them with `vendor/bin/pooch-job <name>` from cron. See Pooch's [scheduled jobs](https://github.com/kevinkaske/pooch#scheduled-jobs).
 

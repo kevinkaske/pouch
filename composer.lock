@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "6eb34283bf9c87d29d752573a79a7d71",
+    "content-hash": "8b3de28e2b2ce238f0a29201bb1e62ba",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -692,6 +692,63 @@
             },
             "time": "2026-12-09T04:11:03+00:00",
             "published-time": "2026-12-09T04:11:08+00:00"
+        },
+        {
+            "name": "kevinkaske/pooch_images",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/kevinkaske/pooch_images.git",
+                "reference": "88e366c09a4d2852259390b3bdd96aa55dd00022"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/kevinkaske/pooch_images/zipball/88e366c09a4d2852259390b3bdd96aa55dd00022",
+                "reference": "88e366c09a4d2852259390b3bdd96aa55dd00022",
+                "shasum": ""
+            },
+            "require": {
+                "ext-fileinfo": "*",
+                "ext-gd": "*",
+                "kevinkaske/pooch": "^1.6",
+                "php": ">=8.3"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.4"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "PoochImages\\": "src/"
+                },
+                "files": [
+                    "src/helpers.php"
+                ]
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "PoochImages\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kevin Kaske"
+                }
+            ],
+            "description": "Image uploads for Pooch apps: checked by content, saved under random names, with resized copies and srcset helpers.",
+            "support": {
+                "source": "https://github.com/kevinkaske/pooch_images/tree/v0.1.0",
+                "issues": "https://github.com/kevinkaske/pooch_images/issues"
+            },
+            "time": "2026-12-12T21:47:10+00:00"
         },
         {
             "name": "kevinkaske/pooch_mail",
@@ -4708,6 +4765,7 @@
     "platform": {
         "php": ">=8.3",
         "ext-fileinfo": "*",
+        "ext-gd": "*",
         "ext-mysqli": "*"
     },
     "platform-dev": {},

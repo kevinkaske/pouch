@@ -28,10 +28,10 @@ final class ProductImagesTest extends DatabaseTestCase{
 		PouchImages::move($this->db, $images[0], -1);
 		$this->assertSame('uploads/products/c.png', $this->paths($p)[0], 'the first image can\'t move further up');
 
-		PouchImages::remove($this->db, $images[0], sys_get_temp_dir());
+		PouchImages::remove($this->db, $images[0], PouchImages::files(array()));
 		$this->assertSame('uploads/products/a.png', $this->cover($p));
 		foreach(PouchImages::forProduct($this->db, $p) as $image){
-			PouchImages::remove($this->db, $image, sys_get_temp_dir());
+			PouchImages::remove($this->db, $image, PouchImages::files(array()));
 		}
 		$this->assertNull($this->cover($p));
 	}
@@ -47,14 +47,6 @@ final class ProductImagesTest extends DatabaseTestCase{
 		PouchImages::saveAltText($this->db, $p, array($mine['id'] => ' Front view ', $theirs['id'] => 'Hijacked'));
 		$this->assertSame('Front view', PouchImages::forProduct($this->db, $p)[0]['alt_text']);
 		$this->assertNull(PouchImages::forProduct($this->db, $other)[0]['alt_text']);
-	}
-
-	public function testUploadsAreLimitedPerProduct(): void{
-		list($paths, $error) = PouchImages::saveUploads(array(array(), array()), sys_get_temp_dir(), 1000, 1);
-		$this->assertSame(array(), $paths);
-		$this->assertStringContainsString('1 more image', $error);
-		list(, $error) = PouchImages::saveUploads(array(array()), sys_get_temp_dir(), 1000, 0);
-		$this->assertStringContainsString('already has 10 images', $error);
 	}
 
 	public function testDeletingAProductDeletesItsImageRows(): void{

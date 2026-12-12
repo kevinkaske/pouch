@@ -38,9 +38,9 @@ class AdminDashboardController extends AdminController{
 
 	//POST /admin/sample-data/delete
 	function delete_sample_data(){
-		$upload_dir = $this->config['pouch_upload_dir'];
-		$deleted = $this->transaction(function($db) use ($upload_dir){
-			return PouchSampleData::delete($db, $upload_dir);
+		$files = PouchImages::files($this->config);
+		$deleted = $this->transaction(function($db) use ($files){
+			return PouchSampleData::delete($db, $files);
 		});
 		flash('notice', 'Sample data was removed ('.$deleted.' '.($deleted === 1 ? 'product' : 'products').' deleted; any on existing orders were archived).');
 		$this->redirect('/admin');

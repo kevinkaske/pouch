@@ -167,7 +167,7 @@ class AdminProductsController extends AdminController{
 	//POST /admin/products/remove-image/{image id}
 	function remove_image(){
 		$image = $this->findOr404('product_images');
-		PouchImages::remove($this->db, $image, $this->config['pouch_upload_dir']);
+		PouchImages::remove($this->db, $image, PouchImages::files($this->config));
 		flash('notice', 'The image was removed.');
 		$this->redirect('/admin/products/edit/'.$image['product_id'].'#images');
 	}
@@ -189,7 +189,7 @@ class AdminProductsController extends AdminController{
 			$this->db->update('products', array('status' => 'archived', 'updated_at' => date('Y-m-d H:i:s')));
 			flash('notice', $product['name'].' appears on orders, so it was archived instead of deleted.');
 		}else{
-			PouchImages::deleteFilesFor($this->db, array($product['id']), $this->config['pouch_upload_dir']);
+			PouchImages::deleteFilesFor($this->db, array($product['id']), PouchImages::files($this->config));
 			$this->db->where('id', $product['id']);
 			$this->db->delete('products');
 			flash('notice', $product['name'].' was deleted.');
@@ -243,13 +243,14 @@ class AdminProductsController extends AdminController{
 
 	//Saves the images chosen in the form, up to $room of them. Returns array($paths, $error).
 	private function upload($room){
-		return PouchImages::saveUploads(PouchImages::normalizeFiles($_FILES['images'] ?? null), $this->config['pouch_upload_dir'], $this->config['pouch_upload_max_bytes'], $room);
+		return PouchImages::saveUploads(PouchImages::files($this->config), $_FILES['images'] ?? null, $room);
 	}
 
 	//Deletes files saved for a form that then had errors
 	private function discard(array $paths){
+		$files = PouchImages::files($this->config);
 		foreach($paths as $path){
-			PouchImages::delete($path, $this->config['pouch_upload_dir']);
+			PouchImages::deleteFile($files, $path);
 		}
 	}
 }

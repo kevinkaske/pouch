@@ -89,43 +89,23 @@ function productImageUrl($product, $variant = null, $size = null){
 }
 
 //An uploaded image's URL: its resized copy at $size ('small' or 'large') when
-//there is one, otherwise the original
+//there is one, otherwise the original (pooch_images). Paths pooch_images didn't
+//make (such as a theme's own images) are linked as they are.
 function imageUrl($relative_path, $size = null){
-	if($size !== null && isset(PouchImages::SIZES[$size])){
-		$sized = PouchImages::sizedPath($relative_path, PouchImages::SIZES[$size]);
-		if(is_file(ROOT.'/public/'.$sized)){
-			return appUrl('/'.$sized);
-		}
+	try{
+		return poochImageUrl($relative_path, $size);
+	}catch(InvalidArgumentException $e){
+		return appUrl('/'.$relative_path);
 	}
-	return appUrl('/'.$relative_path);
-}
-
-//A srcset listing an image's resized copies (and the original when it's no
-//wider than the largest copy would be), or '' when it has none
-function imageSrcset($relative_path){
-	$entries = array();
-	foreach(PouchImages::SIZES as $width){
-		$sized = PouchImages::sizedPath($relative_path, $width);
-		if(is_file(ROOT.'/public/'.$sized)){
-			$entries[] = appUrl('/'.$sized).' '.$width.'w';
-		}
-	}
-	if(count($entries) === 0){
-		return '';
-	}
-	if(count($entries) < count(PouchImages::SIZES)){
-		$info = @getimagesize(ROOT.'/public/'.$relative_path);
-		if($info !== false){
-			$entries[] = appUrl('/'.$relative_path).' '.(int)$info[0].'w';
-		}
-	}
-	return implode(', ', $entries);
 }
 
 //srcset and sizes attributes for an <img>, or '' when there are no copies
 function imageSizesAttrs($relative_path, $sizes){
-	$srcset = imageSrcset($relative_path);
-	return $srcset === '' ? '' : ' srcset="'.h($srcset).'" sizes="'.h($sizes).'"';
+	try{
+		return poochImageAttributes($relative_path, $sizes);
+	}catch(InvalidArgumentException $e){
+		return '';
+	}
 }
 
 //Plain text with line breaks kept, escaped

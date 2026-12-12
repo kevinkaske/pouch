@@ -97,6 +97,11 @@ each release says how to upgrade.
   instead of Pouch's own code. Each email is claimed before sending, so two requests or jobs never send it twice. The
   `send_email` job now also deletes emails sent more than 30 days ago. In `config/config.php`, `mail_dsn` and
   `mail_from` became `$config['mail']['dsn']` and `['from']`; `MAIL_DSN` and `MAIL_FROM` work as before.
+- Image uploads are now handled by [pooch_images](https://github.com/kevinkaske/pooch_images), the image package for
+  Pooch apps. Uploaded images are now saved without their metadata (such as where a phone photo was taken) and turned
+  upright, and images over 40 megapixels are refused. Paths and resized copies are unchanged. PHP's `gd` extension is
+  now required. In `config/config.php`, `pouch_upload_dir`, `pouch_store_upload_dir` and `pouch_upload_max_bytes`
+  became `$config['images']` (`max_bytes` and `sizes`).
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)
