@@ -18,15 +18,17 @@ $tracking_fields = function() use ($t, $e){
 	return $html;
 };
 $button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfilled', 'cancelled' => 'Cancel order');
+$can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['admin']['role'], 'admin_orders', 'refund');
 ?>
 <div class="page-header">
 	<div>
 		<p class="breadcrumb"><a href="<?php echo appUrl('/admin/orders'); ?>">Orders</a></p>
-		<h1>Order #<?php echo h($o['number']); ?> <?php echo orderStatusBadge($o['status']); ?></h1>
+		<h1>Order #<?php echo h($o['number']); ?> <?php echo orderStatusBadge($o['status']).refundBadge($o); ?></h1>
 		<p class="muted" style="margin: 4px 0 0">Placed <?php echo h(formatDate($o['created_at'])); ?></p>
 	</div>
-	<?php if(count($next) > 0){ ?>
+	<?php if(count($next) > 0 || $can_refund){ ?>
 		<div class="actions" style="margin: 0">
+			<?php if($can_refund){ ?><a class="button button-secondary" href="<?php echo appUrl('/admin/orders/refund/'.$o['number']); ?>">Refund</a><?php } ?>
 			<?php foreach($next as $status){ ?>
 				<form method="post" action="<?php echo appUrl('/admin/orders/status/'.$o['number']); ?>"<?php echo $status === 'cancelled' ? ' data-confirm="Cancel order #'.h($o['number']).'? Tracked stock will be returned to inventory."' : ''; ?>>
 					<?php echo csrfField(); ?>
@@ -66,9 +68,29 @@ $button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfill
 					<?php if(!$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 					<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
 					<?php if($o['tax_included']){ ?><tr><td class="muted"><?php echo h(PouchOrders::taxLabel($o)); ?></td><td class="muted"><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
+					<?php if((int)$o['refunded_cents'] > 0){ ?>
+						<tr><td>Refunded</td><td>−<?php echo h(money($o['refunded_cents'], $o['currency'])); ?></td></tr>
+						<tr class="grand"><td>Net</td><td><?php echo h(money((int)$o['total_cents'] - (int)$o['refunded_cents'], $o['currency'])); ?></td></tr>
+					<?php } ?>
 				</table>
 			</div>
 		</section>
+		<?php if(count($view_data['refunds']) > 0){ ?>
+			<section class="card" aria-labelledby="refunds-heading">
+				<h2 id="refunds-heading">Refunds and returns</h2>
+				<ul class="refund-list">
+					<?php foreach($view_data['refunds'] as $r){ ?>
+						<li>
+							<strong><?php echo (int)$r['amount_cents'] > 0 ? h(money($r['amount_cents'], $o['currency'])) : 'Return, no refund'; ?></strong>
+							<?php if($r['status'] === 'pending'){ ?> <span class="badge badge-pending">Processing</span><?php } ?>
+							<div class="muted"><?php echo h(formatDate($r['created_at'])); ?> · <?php echo $r['method'] === 'manual' ? 'Paid back outside Pouch' : h((PouchPayments::provider($r['method'], $config) ? PouchPayments::provider($r['method'], $config)->name() : $r['method'])).($r['provider_reference'] ? ' <code>'.h($r['provider_reference']).'</code>' : ''); ?><?php if($r['admin_name'] !== null){ ?> · <?php echo h($r['admin_name']); ?><?php } ?></div>
+							<?php if(count($r['items']) > 0){ ?><div>Returned <?php echo h(implode(', ', array_map(function($i){ return $i['quantity'].' × '.$i['name'].($i['variant_name'] ? ' ('.$i['variant_name'].')' : ''); }, $r['items']))); ?><?php echo $r['restocked'] ? ', back in stock' : ''; ?></div><?php } ?>
+							<?php if($r['reason'] !== null){ ?><div class="muted"><?php echo h($r['reason']); ?></div><?php } ?>
+						</li>
+					<?php } ?>
+				</ul>
+			</section>
+		<?php } ?>
 		<?php if($can_fulfill){ ?>
 			<section class="card" aria-labelledby="fulfill-heading">
 				<h2 id="fulfill-heading">Fulfill order</h2>
@@ -162,7 +184,7 @@ $button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfill
 					<p>Paid online with <?php echo h($provider_name); ?>. The customer hasn't finished paying yet. The order is marked paid automatically when they do.</p>
 				<?php }elseif($o['paid_at'] !== null){ ?>
 					<p>Paid online with <?php echo h($provider_name); ?>.<?php if($dashboard){ ?> <a href="<?php echo h($dashboard); ?>" rel="noopener noreferrer" target="_blank">View the payment in <?php echo h($provider_name); ?><span class="visually-hidden"> (opens in a new tab)</span></a><?php } ?></p>
-					<?php if($o['status'] !== 'cancelled'){ ?><p class="muted">Cancelling the order doesn't refund the payment. Refund it in <?php echo h($provider_name); ?>.</p><?php } ?>
+					<?php if($o['status'] !== 'cancelled' && PouchRefunds::canRefund($o)){ ?><p class="muted">Cancelling the order doesn't refund the payment. Use <strong>Refund</strong> to give money back.</p><?php } ?>
 				<?php }else{ ?>
 					<p>Online payment with <?php echo h($provider_name); ?> wasn't completed.</p>
 				<?php } ?>

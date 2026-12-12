@@ -1,6 +1,6 @@
 <?php
 class AdminOrdersController extends AdminController{
-	public $post_only_actions = array('status', 'tracking', 'note');
+	public $post_only_actions = array('status', 'tracking', 'note', 'create_refund');
 
 	//GET /admin/orders, with optional ?status= and ?q= (number, email or name)
 	function index(){
@@ -100,9 +100,68 @@ class AdminOrdersController extends AdminController{
 	}
 
 	//Everything the order page needs. Error-free actions redirect instead.
+	//GET /admin/orders/refund/{number}: the refund and return form
+	function refund(){
+		$order = $this->refundableOrder();
+		$this->refundForm($order, array('amount' => '', 'quantity' => array(), 'reason' => '', 'restock' => true, 'notify' => true), array());
+	}
+
+	//POST /admin/orders/refund/create/{number}
+	function create_refund(){
+		$order = $this->refundableOrder();
+		list($clean, $errors) = PouchRefunds::validate($this->db, $order, $_POST);
+		if(count($errors) === 0){
+			$provider = $order['payment_method'] !== 'manual' ? PouchPayments::forOrder($order, $this->config) : null;
+			if($order['payment_method'] !== 'manual' && $clean['amount_cents'] > 0 && !($provider instanceof PouchRefundingProvider)){
+				$errors['amount'] = 'Pouch can\'t refund this payment, because its payment provider isn\'t set up or can\'t make refunds. Refund it with the provider, then record any returned items here with no amount.';
+			}else{
+				list($refund_id, $error) = PouchRefunds::create($this->db, $order, $clean, $this->admin, $provider instanceof PouchRefundingProvider ? $provider : null);
+				if($error === null){
+					if($clean['notify']){
+						$this->notify('orderRefunded', $refund_id);
+					}
+					flash('notice', $clean['amount_cents'] > 0
+						? 'Refunded '.PouchMoney::format($clean['amount_cents'], $order['currency']).' on order '.$order['number'].'.'
+						: 'The return on order '.$order['number'].' was recorded.');
+					$this->redirect('/admin/orders/'.$order['number']);
+				}
+				$errors['amount'] = $error;
+			}
+		}
+		$this->refundForm($order, array(
+			'amount' => PouchText::input($_POST['amount'] ?? ''),
+			'quantity' => isset($_POST['quantity']) && is_array($_POST['quantity']) ? $_POST['quantity'] : array(),
+			'reason' => PouchText::input($_POST['reason'] ?? ''),
+			'restock' => !empty($_POST['restock']),
+			'notify' => !empty($_POST['notify']),
+		), $errors);
+	}
+
+	private function refundableOrder(){
+		$order = $this->findOrder();
+		if(!PouchRefunds::canRefund($order)){
+			flash('error', $order['paid_at'] === null ? 'Order '.$order['number'].' hasn\'t been paid, so there\'s nothing to refund.' : 'Order '.$order['number'].' has been refunded in full.');
+			$this->redirect('/admin/orders/'.$order['number']);
+		}
+		return $order;
+	}
+
+	private function refundForm(array $order, array $fields, array $errors){
+		$this->db->where('order_id', $order['id']);
+		$this->values['items'] = $this->db->get('order_items');
+		$this->values['returnable'] = PouchRefunds::returnable($this->db, $order['id']);
+		$this->values['order'] = $order;
+		$this->values['fields'] = $fields;
+		$this->values['errors'] = $errors;
+		$provider = $order['payment_method'] !== 'manual' ? PouchPayments::forOrder($order, $this->config) : null;
+		$this->values['provider'] = $provider instanceof PouchRefundingProvider ? $provider : null;
+		$this->title('Refund order '.$order['number']);
+	}
+
 	private function showOrder(array $order, array $errors, array $tracking, $note = ''){
 		$this->db->where('order_id', $order['id']);
 		$this->values['items'] = $this->db->get('order_items');
+		$this->values['refunds'] = PouchRefunds::forOrder($this->db, $order['id']);
 		$this->values['events'] = PouchOrders::events($this->db, $order['id']);
 		$this->values['order'] = $order;
 		$this->values['errors'] = $errors;

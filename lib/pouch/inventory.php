@@ -9,6 +9,7 @@ final class PouchInventory{
 		'created' => 'Product added',
 		'imported' => 'Imported',
 		'api' => 'Changed through the API',
+		'returned' => 'Returned',
 	);
 
 	//Records a change. $after is the stock level afterwards; when null it's read

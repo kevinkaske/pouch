@@ -67,6 +67,12 @@ final class PouchReports{
 		$db->join('orders o', 'o.id = i.order_id');
 		self::counted($db, $from, $to, $currency, 'o');
 		$summary['units'] = (int)$db->getValue('order_items i', 'COALESCE(SUM(i.quantity), 0)');
+
+		//Refunds made in the period, whenever their orders were placed
+		$summary['refunds_cents'] = (int)$db->rawQueryValue('SELECT COALESCE(SUM(r.amount_cents), 0) FROM refunds r JOIN orders o ON o.id = r.order_id
+			WHERE r.status IN (\'pending\', \'succeeded\') AND o.currency = ? AND r.created_at >= ? AND r.created_at < ? LIMIT 1',
+			array($currency, $from.' 00:00:00', $to.' 00:00:00'));
+		$summary['kept_cents'] = $summary['total_cents'] - $summary['refunds_cents'];
 		return $summary;
 	}
 

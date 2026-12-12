@@ -6,7 +6,7 @@ $settings = $application_data['settings'];
 	<p class="flash flash-notice" role="status">Thank you! Your order has been placed.</p>
 <?php } ?>
 <h1>Order <?php echo h($o['number']); ?></h1>
-<p>Placed <?php echo h(formatDate($o['created_at'])); ?> · <?php echo orderStatusBadge($o['status']); ?></p>
+<p>Placed <?php echo h(formatDate($o['created_at'])); ?> · <?php echo orderStatusBadge($o['status']).refundBadge($o); ?></p>
 <p class="muted">Bookmark this page to check on your order. Anyone with the link can see it, so keep it private.</p>
 
 <div class="cart-layout">
@@ -21,6 +21,8 @@ $settings = $application_data['settings'];
 					</p>
 				<?php } ?>
 			</div>
+		<?php }elseif($o['status'] === 'paid' && PouchRefunds::label($o) === 'Refunded'){ ?>
+			<div class="notice-box"><strong>This order was refunded.</strong> The full amount was refunded to you.</div>
 		<?php }elseif($o['status'] === 'paid'){ ?>
 			<div class="notice-box"><strong>Payment received.</strong> We're getting your order ready to ship.</div>
 		<?php }elseif($o['status'] === 'cancelled'){ ?>
@@ -75,6 +77,10 @@ $settings = $application_data['settings'];
 			<?php if((int)$o['tax_cents'] > 0 && !$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
 			<?php if((int)$o['tax_cents'] > 0 && $o['tax_included']){ ?><tr class="included"><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
+			<?php if((int)$o['refunded_cents'] > 0){ ?>
+				<tr><td>Refunded</td><td>−<?php echo h(money($o['refunded_cents'], $o['currency'])); ?></td></tr>
+				<tr class="grand"><td>You paid</td><td><?php echo h(money((int)$o['total_cents'] - (int)$o['refunded_cents'], $o['currency'])); ?></td></tr>
+			<?php } ?>
 		</table>
 		<p><a href="<?php echo appUrl('/products'); ?>">Continue shopping</a></p>
 	</aside>

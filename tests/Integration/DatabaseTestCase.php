@@ -25,7 +25,7 @@ abstract class DatabaseTestCase extends TestCase{
 		mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 		$this->db = new MysqliDb(getenv('DB_HOST') ?: 'localhost', getenv('DB_USERNAME') ?: 'root', getenv('DB_PASSWORD') ?: '', $name);
 		$this->db->rawQuery('SET FOREIGN_KEY_CHECKS = 0');
-		foreach(array('webhook_deliveries', 'webhooks', 'api_keys', 'customer_sign_in_links', 'customers', 'shipping_rates', 'shipping_zones', 'tax_rates', 'inventory_movements', 'discounts', 'email_messages', 'password_resets', 'order_events', 'product_variants', 'order_items', 'orders', 'product_images', 'products', 'categories', 'settings', 'admin_users', 'login_attempts') as $table){
+		foreach(array('refund_items', 'refunds', 'webhook_deliveries', 'webhooks', 'api_keys', 'customer_sign_in_links', 'customers', 'shipping_rates', 'shipping_zones', 'tax_rates', 'inventory_movements', 'discounts', 'email_messages', 'password_resets', 'order_events', 'product_variants', 'order_items', 'orders', 'product_images', 'products', 'categories', 'settings', 'admin_users', 'login_attempts') as $table){
 			$this->db->rawQuery('TRUNCATE TABLE '.$table);
 		}
 		$this->db->rawQuery('SET FOREIGN_KEY_CHECKS = 1');

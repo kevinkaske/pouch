@@ -175,6 +175,48 @@ final class PaymentsTest extends DatabaseTestCase{
 		$this->assertSame('get', strtolower($http->requests[1]['method']));
 	}
 
+	public function testStripeRefundsAndDashboardRefunds(): void{
+		$http = new FakeStripeHttp();
+		\Stripe\ApiRequestor::setHttpClient($http);
+		$stripe = new PouchStripePayments($this->config);
+		$http->responses[] = array('id' => 're_1', 'object' => 'refund', 'status' => 'succeeded', 'amount' => 700);
+		$this->assertSame(array('reference' => 're_1', 'status' => 'succeeded'), $stripe->refund('pi_123', 700, 'pouch-refund-9'));
+		$request = $http->requests[0];
+		$this->assertStringEndsWith('/v1/refunds', $request['url']);
+		$this->assertSame(array('payment_intent' => 'pi_123', 'amount' => 700), $request['params']);
+		$this->assertContains('Idempotency-Key: pouch-refund-9', $request['headers']);
+
+		$http->responses[] = array('id' => 're_2', 'object' => 'refund', 'status' => 'pending');
+		$this->assertSame('pending', $stripe->refund('pi_123', 100, 'k2')['status']);
+		$http->responses[] = array('id' => 're_3', 'object' => 'refund', 'status' => 'failed');
+		try{
+			$stripe->refund('pi_123', 100, 'k3');
+			$this->fail('a failed refund throws');
+		}catch(PouchPaymentException $e){
+			$this->assertStringContainsString('failed', $e->getMessage());
+		}
+		$this->expectException(PouchPaymentException::class);
+		$stripe->refund('cs_test_1', 100, 'k4');
+	}
+
+	public function testStripeChargeRefundedWebhookIsRead(): void{
+		$stripe = new PouchStripePayments($this->config);
+		$payload = json_encode(array('id' => 'evt_2', 'object' => 'event', 'type' => 'charge.refunded', 'data' => array('object' => array(
+			'id' => 'ch_1', 'object' => 'charge', 'payment_intent' => 'pi_123', 'amount_refunded' => 1200, 'currency' => 'usd',
+		))));
+		$this->assertSame(array('type' => 'refunded', 'payment_reference' => 'pi_123', 'refunded_cents' => 1200, 'reference' => null),
+			$stripe->readWebhook($payload, $this->signed($payload)));
+
+		//Handling it records the refund on the matching order
+		$order = $this->order(2500, 'stripe');
+		$this->db->where('id', $order['id']);
+		$this->db->update('orders', array('payment_reference' => 'pi_123', 'status' => 'paid', 'paid_at' => date('Y-m-d H:i:s')));
+		PouchPayments::handle($this->db, $stripe, $stripe->readWebhook($payload, $this->signed($payload)));
+		$this->assertSame(1200, (int)$this->reload($order)['refunded_cents']);
+		PouchPayments::handle($this->db, $stripe, $stripe->readWebhook($payload, $this->signed($payload)));
+		$this->assertSame(1200, (int)$this->reload($order)['refunded_cents'], 'the same webhook again changes nothing');
+	}
+
 	public function testStripeRefusesToChargeADifferentAmount(): void{
 		$http = new FakeStripeHttp();
 		\Stripe\ApiRequestor::setHttpClient($http);

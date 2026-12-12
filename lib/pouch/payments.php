@@ -26,11 +26,22 @@ interface PouchPaymentProvider{
 	//  'order_id' => int, 'reference' => the attempt's reference,
 	//  'payment_reference' => the provider's id for the payment (when paid),
 	//  'amount_cents' => int, 'currency' => 'USD'
+	//), or for a refund made in the provider's own dashboard array(
+	//  'type' => 'refunded', 'payment_reference' => the payment's id,
+	//  'refunded_cents' => everything refunded on it so far, 'reference' => the refund's id or null
 	//). Throws PouchPaymentException when the webhook can't be trusted.
 	public function readWebhook(string $payload, array $server): ?array;
 
 	//A link to the payment in the provider's dashboard, or null
 	public function dashboardUrl(string $payment_reference): ?string;
+}
+
+//Providers that can refund payments from inside Pouch implement this too
+interface PouchRefundingProvider{
+	//Refunds $amount_cents of a payment. Calls with the same $idempotency_key
+	//refund only once. Returns array('reference' => the provider's id for the
+	//refund, 'status' => 'succeeded' | 'pending'). Throws PouchPaymentException.
+	public function refund(string $payment_reference, int $amount_cents, string $idempotency_key): array;
 }
 
 final class PouchPaymentException extends RuntimeException{}
@@ -104,6 +115,10 @@ final class PouchPayments{
 	//Applies a verified webhook event. Returns the order id when the order was
 	//just paid (so the caller can send emails), otherwise null.
 	public static function handle($db, PouchPaymentProvider $provider, array $event){
+		if($event['type'] === 'refunded'){
+			PouchRefunds::recordFromProvider($db, $provider, $event['payment_reference'], $event['refunded_cents'], $event['reference']);
+			return null;
+		}
 		$db->where('id', (int)$event['order_id']);
 		$db->where('payment_method', $provider->id());
 		$order = $db->getOne('orders');
@@ -154,7 +169,7 @@ final class PouchPayments{
 }
 
 //Stripe Checkout: https://docs.stripe.com/payments/checkout
-final class PouchStripePayments implements PouchPaymentProvider{
+final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingProvider{
 	private $secret_key;
 	private $webhook_secret;
 
@@ -251,6 +266,14 @@ final class PouchStripePayments implements PouchPaymentProvider{
 		}catch(\Stripe\Exception\SignatureVerificationException | \UnexpectedValueException $e){
 			throw new PouchPaymentException('Stripe webhook rejected: '.$e->getMessage(), 0, $e);
 		}
+		if($event->type === 'charge.refunded'){
+			$charge = $event->data->object;
+			$intent = is_string($charge->payment_intent) ? $charge->payment_intent : (string)($charge->payment_intent->id ?? '');
+			if($intent === ''){
+				return null;
+			}
+			return array('type' => 'refunded', 'payment_reference' => $intent, 'refunded_cents' => (int)$charge->amount_refunded, 'reference' => null);
+		}
 		$types = array(
 			'checkout.session.completed' => 'paid',
 			'checkout.session.async_payment_succeeded' => 'paid',
@@ -279,6 +302,24 @@ final class PouchStripePayments implements PouchPaymentProvider{
 			'amount_cents' => (int)$session->amount_total,
 			'currency' => strtoupper((string)$session->currency),
 		);
+	}
+
+	public function refund(string $payment_reference, int $amount_cents, string $idempotency_key): array{
+		if(preg_match('/^pi_[A-Za-z0-9]+$/', $payment_reference) !== 1){
+			throw new PouchPaymentException('This order has no Stripe payment to refund.');
+		}
+		try{
+			$refund = (new \Stripe\StripeClient($this->secret_key))->refunds->create(
+				array('payment_intent' => $payment_reference, 'amount' => $amount_cents),
+				array('idempotency_key' => $idempotency_key)
+			);
+		}catch(\Stripe\Exception\ExceptionInterface $e){
+			throw new PouchPaymentException($e->getMessage(), 0, $e);
+		}
+		if(in_array($refund->status, array('failed', 'canceled'), true)){
+			throw new PouchPaymentException('Stripe says the refund '.$refund->status.'.');
+		}
+		return array('reference' => (string)$refund->id, 'status' => $refund->status === 'succeeded' ? 'succeeded' : 'pending');
 	}
 
 	public function dashboardUrl(string $payment_reference): ?string{

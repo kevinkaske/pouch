@@ -180,6 +180,22 @@ final class PouchApi{
 				'included_in_prices' => (bool)$order['tax_included'],
 			),
 			'total_cents' => (int)$order['total_cents'],
+			'refunded_cents' => (int)$order['refunded_cents'],
+			'refunds' => array_map(function($refund){
+				return array(
+					'id' => (int)$refund['id'],
+					'amount_cents' => (int)$refund['amount_cents'],
+					'method' => $refund['method'],
+					'status' => $refund['status'],
+					'reference' => $refund['provider_reference'],
+					'reason' => $refund['reason'],
+					'restocked' => (bool)$refund['restocked'],
+					'items' => array_map(function($item){
+						return array('order_item_id' => (int)$item['order_item_id'], 'quantity' => (int)$item['quantity']);
+					}, $refund['items']),
+					'created_at' => self::time($refund['created_at']),
+				);
+			}, PouchRefunds::forOrder($db, $order['id'])),
 			'payment' => array('method' => $order['payment_method'], 'reference' => $order['payment_reference']),
 			'tracking' => $order['tracking_number'] === null ? null : array(
 				'carrier' => $order['tracking_carrier'],

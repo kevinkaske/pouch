@@ -9,6 +9,7 @@ final class PouchWebhooks{
 		'order.paid' => 'An order is paid',
 		'order.fulfilled' => 'An order is fulfilled',
 		'order.cancelled' => 'An order is cancelled',
+		'order.refunded' => 'An order is refunded, in full or in part, or items are returned',
 		'inventory.updated' => 'Stock changes',
 		'inventory.low' => 'Stock falls to the low-stock level',
 	);

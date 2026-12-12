@@ -37,7 +37,7 @@
 							<tr>
 								<td><a href="<?php echo appUrl('/admin/orders/'.$o['number']); ?>">#<?php echo h($o['number']); ?></a></td>
 								<td><?php echo h($o['customer_name']); ?></td>
-								<td><?php echo orderStatusBadge($o['status']); ?></td>
+								<td><?php echo orderStatusBadge($o['status']).refundBadge($o); ?></td>
 								<td class="num"><?php echo h(money($o['total_cents'], $o['currency'])); ?></td>
 							</tr>
 						<?php } ?>

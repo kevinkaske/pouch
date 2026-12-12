@@ -97,6 +97,8 @@ $config['routes'] = array(
 	array('/admin/orders/export', 'admin_orders', 'export'),
 	array('/admin/orders/:id', 'admin_orders', 'show'),
 	array('/admin/orders/status/:id', 'admin_orders', 'status'),
+	array('/admin/orders/refund/:id', 'admin_orders', 'refund'),
+	array('/admin/orders/refund/create/:id', 'admin_orders', 'create_refund'),
 	array('/admin/orders/tracking/:id', 'admin_orders', 'tracking'),
 	array('/admin/orders/note/:id', 'admin_orders', 'note'),
 

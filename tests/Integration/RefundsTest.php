@@ -1,0 +1,180 @@
+<?php
+require_once __DIR__.'/DatabaseTestCase.php';
+
+//Stands in for a payment provider that can refund
+final class FakeRefundProvider implements PouchPaymentProvider, PouchRefundingProvider{
+	public $calls = array();
+	public $fail = false;
+	public function id(): string{ return 'fake'; }
+	public function name(): string{ return 'FakePay'; }
+	public function isConfigured(): bool{ return true; }
+	public function start(array $order, array $items, array $settings, string $return_url, string $cancel_url, ?string $previous): array{ return array(); }
+	public function readWebhook(string $payload, array $server): ?array{ return null; }
+	public function dashboardUrl(string $payment_reference): ?string{ return null; }
+	public function refund(string $payment_reference, int $amount_cents, string $idempotency_key): array{
+		$this->calls[] = array($payment_reference, $amount_cents, $idempotency_key);
+		if($this->fail){
+			throw new PouchPaymentException('Card issuer said no.');
+		}
+		return array('reference' => 're_'.count($this->calls), 'status' => 'succeeded');
+	}
+}
+
+final class RefundsTest extends DatabaseTestCase{
+	//A paid order for 2 mugs at $10 and 1 cup at $5, with $5 shipping and no tax
+	private function paidOrder(string $method = 'manual'): array{
+		$this->mug = $this->product(array('name' => 'Mug', 'price_cents' => 1000, 'inventory' => 10));
+		$this->cup = $this->product(array('name' => 'Cup', 'price_cents' => 500, 'inventory' => 10));
+		$items = array($this->mug => 2, $this->cup => 1);
+		$placed = PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS);
+		$this->db->where('id', $placed['id']);
+		$this->db->update('orders', array('payment_method' => $method, 'payment_reference' => $method === 'manual' ? null : 'pi_123'));
+		$this->db->where('id', $placed['id']);
+		PouchOrders::changeStatus($this->db, $this->db->getOne('orders'), 'paid');
+		return $this->order($placed['id']);
+	}
+
+	private $mug;
+	private $cup;
+
+	private function order(int $id): array{
+		$this->db->where('id', $id);
+		return $this->db->getOne('orders');
+	}
+
+	private function itemId(array $order, int $product_id): int{
+		$this->db->where('order_id', $order['id']);
+		$this->db->where('product_id', $product_id);
+		return (int)$this->db->getValue('order_items', 'id');
+	}
+
+	public function testValidation(): void{
+		$order = $this->paidOrder();
+		$this->assertSame(3000, (int)$order['total_cents']);
+		$mug = $this->itemId($order, $this->mug);
+
+		list($clean, $errors) = PouchRefunds::validate($this->db, $order, array('amount' => '12.50', 'quantity' => array($mug => '1'), 'reason' => ' Chipped ', 'restock' => '1'));
+		$this->assertSame(array(), $errors);
+		$this->assertSame(1250, $clean['amount_cents']);
+		$this->assertSame(array($mug => 1), $clean['items']);
+		$this->assertSame('Chipped', $clean['reason']);
+		$this->assertTrue($clean['restock']);
+		$this->assertFalse($clean['notify']);
+
+		list(, $errors) = PouchRefunds::validate($this->db, $order, array('amount' => '30.01'));
+		$this->assertStringContainsString('up to $30.00', $errors['amount']);
+		list(, $errors) = PouchRefunds::validate($this->db, $order, array('amount' => ''));
+		$this->assertStringContainsString('choose the items', $errors['amount']);
+		list(, $errors) = PouchRefunds::validate($this->db, $order, array('amount' => 'ten'));
+		$this->assertArrayHasKey('amount', $errors);
+		list(, $errors) = PouchRefunds::validate($this->db, $order, array('amount' => '0', 'quantity' => array($mug => '3')));
+		$this->assertArrayHasKey('quantity', $errors, 'only 2 were ordered');
+		list($clean, $errors) = PouchRefunds::validate($this->db, $order, array('amount' => '0', 'quantity' => array($mug => '2', 999 => '4')));
+		$this->assertSame(array(), $errors, 'a return without a refund is fine; unknown items are ignored');
+		$this->assertSame(array($mug => 2), $clean['items']);
+	}
+
+	public function testManualRefundWithReturnAndRestock(): void{
+		$this->endpointFor('order.refunded');
+		$order = $this->paidOrder();
+		$mug = $this->itemId($order, $this->mug);
+		$this->assertSame(8, $this->inventory($this->mug));
+
+		list($clean, $errors) = PouchRefunds::validate($this->db, $order, array('amount' => '10.00', 'quantity' => array($mug => '1'), 'restock' => '1', 'reason' => 'Chipped'));
+		$this->assertSame(array(), $errors);
+		list($id, $error) = PouchRefunds::create($this->db, $order, $clean, null, null);
+		$this->assertNull($error);
+
+		$order = $this->order((int)$order['id']);
+		$this->assertSame(1000, (int)$order['refunded_cents']);
+		$this->assertSame('Partly refunded', PouchRefunds::label($order));
+		$this->assertSame(9, $this->inventory($this->mug), 'the returned mug is back in stock');
+		$move = PouchInventory::history($this->db, $this->mug)[0];
+		$this->assertSame('returned', $move['reason']);
+		$this->assertSame(1, (int)$move['change']);
+		$this->assertSame(1, PouchRefunds::returnable($this->db, $order['id'])[$mug]);
+
+		$refund = PouchRefunds::forOrder($this->db, $order['id'])[0];
+		$this->assertSame('manual', $refund['method']);
+		$this->assertSame('succeeded', $refund['status']);
+		$this->assertSame('Mug', $refund['items'][0]['name']);
+		$event = PouchOrders::events($this->db, $order['id'])[0];
+		$this->assertStringContainsString('Refund of $10.00 recorded', $event['message']);
+		$this->db->where('event', 'order.refunded');
+		$payload = json_decode($this->db->getValue('webhook_deliveries', 'payload'), true);
+		$this->assertSame(1000, $payload['data']['refunded_cents']);
+		$this->assertSame(1, $payload['data']['refunds'][0]['items'][0]['quantity']);
+
+		//The rest, without restocking
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '20.00', 'quantity' => array($mug => '1')));
+		PouchRefunds::create($this->db, $order, $clean, null, null);
+		$order = $this->order((int)$order['id']);
+		$this->assertSame('Refunded', PouchRefunds::label($order));
+		$this->assertFalse(PouchRefunds::canRefund($order));
+		$this->assertSame(9, $this->inventory($this->mug), 'not put back in stock this time');
+	}
+
+	public function testRefundsCantExceedWhatsLeftEvenWithAStaleOrder(): void{
+		$order = $this->paidOrder();
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '25.00'));
+		PouchRefunds::create($this->db, $order, $clean, null, null);
+		//$order still says nothing was refunded, as a second admin's form would
+		list($id, $error) = PouchRefunds::create($this->db, $order, $clean, null, null);
+		$this->assertNull($id);
+		$this->assertStringContainsString('$5.00 can still be refunded', $error);
+		$this->assertSame(2500, (int)$this->order((int)$order['id'])['refunded_cents']);
+	}
+
+	public function testOnlineRefundsGoThroughTheProvider(): void{
+		$order = $this->paidOrder('fake');
+		$provider = new FakeRefundProvider();
+		$mug = $this->itemId($order, $this->mug);
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '10.00', 'quantity' => array($mug => '1'), 'restock' => '1'));
+		list($id, $error) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+		$this->assertNull($error);
+		$this->assertSame(array(array('pi_123', 1000, 'pouch-refund-'.$id)), $provider->calls);
+		$refund = PouchRefunds::forOrder($this->db, $order['id'])[0];
+		$this->assertSame('succeeded', $refund['status']);
+		$this->assertSame('re_1', $refund['provider_reference']);
+		$this->assertSame(9, $this->inventory($this->mug));
+
+		//A failed refund changes nothing but says so
+		$provider->fail = true;
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '5.00', 'quantity' => array($mug => '1'), 'restock' => '1'));
+		list($id, $error) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+		$this->assertNull($id);
+		$this->assertStringContainsString('Card issuer said no.', $error);
+		$order = $this->order((int)$order['id']);
+		$this->assertSame(1000, (int)$order['refunded_cents']);
+		$this->assertSame(9, $this->inventory($this->mug));
+		$this->assertSame(1, PouchRefunds::returnable($this->db, $order['id'])[$mug], 'the failed return frees its items again');
+		$this->assertStringContainsString('didn\'t go through', PouchOrders::events($this->db, $order['id'])[0]['message']);
+
+		//A refund made in the provider's dashboard: only the new part is recorded
+		$this->assertNull(PouchRefunds::recordFromProvider($this->db, $provider, 'pi_123', 1000), 'already known');
+		$this->assertNotNull(PouchRefunds::recordFromProvider($this->db, $provider, 'pi_123', 1300, 're_dash'));
+		$this->assertSame(1300, (int)$this->order((int)$order['id'])['refunded_cents']);
+		PouchRefunds::recordFromProvider($this->db, $provider, 'pi_123', 999999);
+		$this->assertSame(3000, (int)$this->order((int)$order['id'])['refunded_cents'], 'never more than the order total');
+		$this->assertNull(PouchRefunds::recordFromProvider($this->db, $provider, 'pi_other', 500), 'unknown payments are ignored');
+	}
+
+	public function testSuggestedAmountsAndReports(): void{
+		$order = array('subtotal_cents' => 2000, 'discount_cents' => 200, 'tax_included' => 0, 'tax_rate_bps' => 1000);
+		$this->assertSame(990.0, PouchRefunds::unitPaid($order, array('unit_price_cents' => 1000)), '10% off, then 10% tax');
+		$order['tax_included'] = 1;
+		$this->assertSame(900.0, PouchRefunds::unitPaid($order, array('unit_price_cents' => 1000)));
+
+		$paid = $this->paidOrder();
+		list($clean) = PouchRefunds::validate($this->db, $paid, array('amount' => '7.00'));
+		PouchRefunds::create($this->db, $paid, $clean, null, null);
+		$today = date('Y-m-d');
+		$summary = PouchReports::summary($this->db, $today, date('Y-m-d', strtotime('+1 day')), 'USD');
+		$this->assertSame(700, $summary['refunds_cents']);
+		$this->assertSame($summary['total_cents'] - 700, $summary['kept_cents']);
+	}
+
+	private function endpointFor(string $event): void{
+		PouchWebhooks::create($this->db, array('url' => 'https://hooks.example.com/x', 'events' => array($event)), null);
+	}
+}

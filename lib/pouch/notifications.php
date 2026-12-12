@@ -19,6 +19,25 @@ final class PouchNotifications{
 			array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token'])), $settings, $config);
 	}
 
+	//After a refund or return made in the admin
+	public static function orderRefunded($db, $refund_id, array $settings, array $config){
+		$db->where('id', (int)$refund_id);
+		$refund = $db->getOne('refunds');
+		if(!$refund){
+			return;
+		}
+		list($order) = self::load($db, $refund['order_id']);
+		$subject = (int)$refund['amount_cents'] > 0
+			? 'Your refund for '.$settings['store_name'].' order '.$order['number']
+			: 'Your return for '.$settings['store_name'].' order '.$order['number'];
+		PouchMail::send($db, $order['email'], $subject, 'order_refunded', array(
+			'order' => $order,
+			'refund' => $refund,
+			'returned' => PouchRefunds::items($db, $refund_id),
+			'order_url' => appUrl('/orders/'.$order['access_token']),
+		), $settings, $config);
+	}
+
 	//After an order took stock down to the low-stock level. $items come from
 	//PouchOrders::place()['low_stock'].
 	public static function lowStock($db, array $items, array $settings, array $config){

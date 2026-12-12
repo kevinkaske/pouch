@@ -38,6 +38,9 @@ site doesn't promise more than that.
 - Orders with a simple workflow: awaiting payment → paid → fulfilled, or cancelled, which returns stock automatically.
 - Fulfillment with optional tracking details (carrier, number, link), which customers see on their order page.
 - An order timeline showing what happened and which admin did it, plus internal notes that only admins see.
+- Refunds and returns: full or partial refunds from the order page (through Stripe for card payments, or recorded
+  for manual payments), returned items put back in stock, and a refund email to the customer. Refunds made in
+  Stripe's dashboard are picked up too, and reports show refunds.
 - Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
 - Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP) and payment instructions.
 - Themes: three built-in storefront themes (Classic, Boutique and Bold), with the merchant's accent color, logo, a
@@ -82,7 +85,8 @@ site doesn't promise more than that.
 
 ## Not available yet (don't claim)
 
-- Payment providers other than Stripe (PayPal and others). Refunds from inside Pouch (they're made in Stripe).
+- Payment providers other than Stripe (PayPal and others). Store credit, exchanges, or customers requesting returns
+  themselves (returns are recorded by the merchant).
 - Image resizing.
 - Automatic tax calculation (rates are entered by the merchant), per-product tax classes, weight-based or carrier
   shipping rates.

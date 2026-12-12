@@ -76,6 +76,12 @@ each release says how to upgrade.
   sent as the request ends, and retried by the new `send_webhooks` job (schedule it every minute) for about 14 hours.
   Each endpoint's page shows recent events, their bodies and your endpoint's answers, and can send a test event or
   resend a failed one. Endpoints must be public `https://` addresses outside development.
+- Refunds and returns: a **Refund** button on paid orders (owners and managers) for full or partial refunds. Online
+  payments are refunded through Stripe; manual ones are recorded as paid back. Choose returned items to suggest the
+  amount (with discount and tax), put them back in stock, and email the customer. Orders show what was refunded, and
+  refunds made in Stripe's dashboard are recorded too (add the `charge.refunded` event to your Stripe webhook).
+  Reports show refunds made in the period, the order CSV has a Refunded column, the API shows refunds, and a new
+  `order.refunded` webhook event announces them.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

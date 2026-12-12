@@ -56,6 +56,12 @@ function orderStatusBadge($status){
 	return '<span class="badge badge-'.h($status).'">'.h(PouchOrders::label($status)).'</span>';
 }
 
+//"Refunded" or "Partly refunded" after the status, or nothing
+function refundBadge(array $order){
+	$label = PouchRefunds::label($order);
+	return $label === null ? '' : ' <span class="badge badge-refunded">'.h($label).'</span>';
+}
+
 function productStatusBadge($status){
 	return '<span class="badge badge-product-'.h($status).'">'.h(PouchCatalog::PRODUCT_STATUSES[$status] ?? $status).'</span>';
 }

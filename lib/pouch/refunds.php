@@ -1,0 +1,292 @@
+<?php
+//Refunds and returns. A refund gives back money (through the payment provider
+//for online payments, or recorded as paid back by the merchant for manual
+//ones), can mark items as returned, and can put them back in stock.
+final class PouchRefunds{
+	//Refunds that count: sent to the provider or done
+	const COUNTED = array('pending', 'succeeded');
+
+	//True when the order was paid and isn't fully refunded yet
+	public static function canRefund(array $order){
+		return $order['paid_at'] !== null && self::remaining($order) > 0;
+	}
+
+	//Money that can still be refunded
+	public static function remaining(array $order){
+		return max(0, (int)$order['total_cents'] - (int)$order['refunded_cents']);
+	}
+
+	//order_item_id => quantity not yet returned
+	public static function returnable($db, $order_id){
+		$returned = array();
+		foreach($db->rawQuery('SELECT ri.order_item_id, SUM(ri.quantity) AS n FROM refund_items ri JOIN refunds r ON r.id = ri.refund_id
+			WHERE r.order_id = ? AND r.status IN (\'pending\', \'succeeded\') GROUP BY ri.order_item_id', array((int)$order_id)) as $row){
+			$returned[(int)$row['order_item_id']] = (int)$row['n'];
+		}
+		$db->where('order_id', (int)$order_id);
+		$left = array();
+		foreach($db->get('order_items', null, array('id', 'quantity')) as $item){
+			$left[(int)$item['id']] = max(0, (int)$item['quantity'] - ($returned[(int)$item['id']] ?? 0));
+		}
+		return $left;
+	}
+
+	//What one unit of an item cost the customer after the order's discount, with
+	//tax when it was added on top. A float, for suggesting a refund amount.
+	public static function unitPaid(array $order, array $item){
+		$unit = (float)$item['unit_price_cents'];
+		if((int)$order['subtotal_cents'] > 0){
+			$unit *= 1 - (int)$order['discount_cents'] / (int)$order['subtotal_cents'];
+		}
+		if(!$order['tax_included'] && $order['tax_rate_bps'] !== null){
+			$unit *= 1 + (int)$order['tax_rate_bps'] / 10000;
+		}
+		return round($unit, 4);
+	}
+
+	//Validates the refund form: amount ("12.50"), quantity[order_item_id],
+	//reason, restock and notify. Returns array($clean, $errors).
+	public static function validate($db, array $order, array $input){
+		$errors = array();
+		$clean = array(
+			'amount_cents' => 0,
+			'items' => array(),
+			'reason' => PouchText::input($input['reason'] ?? ''),
+			'restock' => !empty($input['restock']),
+			'notify' => !empty($input['notify']),
+		);
+		$amount = PouchText::input($input['amount'] ?? '');
+		$cents = $amount === '' ? 0 : PouchMoney::parse($amount);
+		$remaining = self::remaining($order);
+		if($cents === null){
+			$errors['amount'] = 'Enter an amount, such as 12.50.';
+		}elseif($cents > $remaining){
+			$errors['amount'] = 'You can refund up to '.PouchMoney::format($remaining, $order['currency']).'.';
+		}else{
+			$clean['amount_cents'] = (int)$cents;
+		}
+
+		$returnable = self::returnable($db, $order['id']);
+		$quantities = isset($input['quantity']) && is_array($input['quantity']) ? $input['quantity'] : array();
+		foreach($returnable as $item_id => $left){
+			$value = PouchText::input((string)($quantities[$item_id] ?? '0'));
+			if($value === '' || $value === '0'){
+				continue;
+			}
+			if(preg_match('/^\d{1,5}$/', $value) !== 1 || (int)$value > $left){
+				$errors['quantity'] = 'Return no more of each item than was ordered and not yet returned.';
+				continue;
+			}
+			$clean['items'][$item_id] = (int)$value;
+		}
+		if(!isset($errors['amount']) && !isset($errors['quantity']) && $clean['amount_cents'] === 0 && count($clean['items']) === 0){
+			$errors['amount'] = 'Enter an amount to refund, or choose the items being returned.';
+		}
+		if(PouchText::length($clean['reason']) > 500){
+			$errors['reason'] = 'Keep the reason to 500 characters or fewer.';
+		}
+		return array($clean, $errors);
+	}
+
+	//Makes a refund. With a provider (and an amount), the money goes back through
+	//it; otherwise the refund is recorded as paid back by the merchant. Returns
+	//array($refund_id or null, $error or null).
+	public static function create($db, array $order, array $clean, ?array $admin, ?PouchRefundingProvider $provider){
+		$online = $provider !== null && $clean['amount_cents'] > 0;
+		$db->startTransaction();
+		try{
+			//Lock the order, so two refunds at once can't give back too much
+			$locked = $db->rawQuery('SELECT * FROM orders WHERE id = ? FOR UPDATE', array((int)$order['id']));
+			$order = $locked[0] ?? null;
+			if($order === null){
+				$db->rollback();
+				return array(null, 'This order no longer exists.');
+			}
+			$order['refunded_cents'] = self::countedTotal($db, $order['id']);
+			if($clean['amount_cents'] > self::remaining($order)){
+				$db->rollback();
+				return array(null, 'Only '.PouchMoney::format(self::remaining($order), $order['currency']).' can still be refunded. The order may have just been refunded by someone else.');
+			}
+			$returnable = self::returnable($db, $order['id']);
+			foreach($clean['items'] as $item_id => $quantity){
+				if($quantity > ($returnable[$item_id] ?? 0)){
+					$db->rollback();
+					return array(null, 'Some of these items have just been returned by someone else. Check the order and try again.');
+				}
+			}
+			$refund_id = (int)$db->insert('refunds', array(
+				'order_id' => (int)$order['id'],
+				'amount_cents' => $clean['amount_cents'],
+				'method' => $online ? $provider->id() : 'manual',
+				'status' => $online ? 'pending' : 'succeeded',
+				'reason' => $clean['reason'] !== '' ? $clean['reason'] : null,
+				'restocked' => $clean['restock'] && count($clean['items']) > 0 ? 1 : 0,
+				'admin_user_id' => $admin ? (int)$admin['id'] : null,
+				'created_at' => date('Y-m-d H:i:s'),
+			));
+			foreach($clean['items'] as $item_id => $quantity){
+				$db->insert('refund_items', array('refund_id' => $refund_id, 'order_item_id' => (int)$item_id, 'quantity' => (int)$quantity));
+			}
+			if(!$online){
+				self::finish($db, $refund_id, 'succeeded', null, $admin);
+			}
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+		if(!$online){
+			return array($refund_id, null);
+		}
+
+		//The pending refund is saved first, so the provider's webhook for this
+		//same refund knows it's already recorded
+		try{
+			$result = $provider->refund((string)$order['payment_reference'], $clean['amount_cents'], 'pouch-refund-'.$refund_id);
+		}catch(PouchPaymentException $e){
+			$db->where('id', $refund_id);
+			$db->update('refunds', array('status' => 'failed'));
+			PouchOrders::addEvent($db, $order['id'], 'refund', 'A refund of '.PouchMoney::format($clean['amount_cents'], $order['currency']).' with '.$provider->name().' didn\'t go through: '.$e->getMessage(), $admin);
+			return array(null, $provider->name().' couldn\'t make the refund: '.$e->getMessage());
+		}
+		$db->startTransaction();
+		try{
+			self::finish($db, $refund_id, $result['status'], $result['reference'], $admin);
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+		return array($refund_id, null);
+	}
+
+	//Records a refund made in the provider's own dashboard, from its webhook.
+	//$refunded_total_cents is everything refunded on that payment so far.
+	public static function recordFromProvider($db, PouchPaymentProvider $provider, $payment_reference, $refunded_total_cents, $reference = null){
+		$db->startTransaction();
+		try{
+			$rows = $db->rawQuery('SELECT * FROM orders WHERE payment_method = ? AND payment_reference = ? FOR UPDATE', array($provider->id(), (string)$payment_reference));
+			$order = $rows[0] ?? null;
+			$counted = $order ? self::countedTotal($db, $order['id']) : 0;
+			//Only what Pouch doesn't know about yet, and never more than the order's total
+			$extra = $order ? min((int)$refunded_total_cents - $counted, (int)$order['total_cents'] - $counted) : 0;
+			if($extra <= 0){
+				$db->rollback();
+				return null;
+			}
+			$refund_id = (int)$db->insert('refunds', array(
+				'order_id' => (int)$order['id'],
+				'amount_cents' => $extra,
+				'method' => $provider->id(),
+				'status' => 'pending',
+				'reason' => 'Refunded in '.$provider->name().'.',
+				'created_at' => date('Y-m-d H:i:s'),
+			));
+			self::finish($db, $refund_id, 'succeeded', $reference, null);
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+		return $refund_id;
+	}
+
+	//Marks a refund done: saves the order's refunded total, puts returned items
+	//back in stock when asked, and records it on the timeline. Runs inside the
+	//caller's transaction.
+	private static function finish($db, $refund_id, $status, $reference, ?array $admin){
+		$db->where('id', (int)$refund_id);
+		$db->update('refunds', array('status' => $status, 'provider_reference' => $reference));
+		$db->where('id', (int)$refund_id);
+		$refund = $db->getOne('refunds');
+		$db->where('id', $refund['order_id']);
+		$order = $db->getOne('orders');
+		$db->where('id', $order['id']);
+		$db->update('orders', array('refunded_cents' => self::countedTotal($db, $order['id']), 'updated_at' => date('Y-m-d H:i:s')));
+
+		$items = self::items($db, $refund_id);
+		if($refund['restocked']){
+			foreach($items as $item){
+				self::restock($db, $item, $order['id'], $admin);
+			}
+		}
+
+		$amount = PouchMoney::format($refund['amount_cents'], $order['currency']);
+		if((int)$refund['amount_cents'] === 0){
+			$message = 'Items returned without a refund.';
+		}elseif($refund['method'] === 'manual'){
+			$message = 'Refund of '.$amount.' recorded, paid back outside Pouch.';
+		}else{
+			$provider = PouchPayments::provider($refund['method'], array());
+			$message = 'Refunded '.$amount.' with '.($provider ? $provider->name() : $refund['method']).($reference ? ' ('.$reference.')' : '').'.';
+			if($status === 'pending'){
+				$message .= ' The payment provider is still processing it.';
+			}
+		}
+		if(count($items) > 0){
+			$message .= ' Returned: '.implode(', ', array_map(function($item){
+				return $item['quantity'].' × '.$item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : '');
+			}, $items)).($refund['restocked'] ? ', put back in stock.' : ', not put back in stock.');
+		}
+		//Refunds from the provider's dashboard have no admin, and their reason is the message
+		if($refund['reason'] !== null && $admin !== null){
+			$message .= ' Reason: '.$refund['reason'];
+		}
+		PouchOrders::addEvent($db, $order['id'], 'refund', $message, $admin);
+		PouchWebhooks::orderEvent($db, $order['id'], 'order.refunded');
+	}
+
+	private static function restock($db, array $item, $order_id, ?array $admin){
+		if($item['product_id'] === null){
+			return;
+		}
+		$quantity = (int)$item['quantity'];
+		if($item['variant_id'] !== null){
+			$db->rawQuery('UPDATE product_variants v JOIN products p ON p.id = v.product_id
+				SET v.inventory = v.inventory + ? WHERE v.id = ? AND p.track_inventory = 1', array($quantity, (int)$item['variant_id']));
+			if($db->count === 1){
+				$db->where('id', $item['variant_id']);
+				PouchInventory::record($db, $item['product_id'], $db->getOne('product_variants'), $quantity, 'returned', $order_id, $admin);
+				PouchVariants::syncProduct($db, $item['product_id']);
+			}
+			return;
+		}
+		$db->rawQuery('UPDATE products SET inventory = inventory + ? WHERE id = ? AND track_inventory = 1
+			AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id)', array($quantity, (int)$item['product_id']));
+		if($db->count === 1){
+			PouchInventory::record($db, $item['product_id'], null, $quantity, 'returned', $order_id, $admin);
+		}
+	}
+
+	private static function countedTotal($db, $order_id){
+		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ? AND status IN (\'pending\', \'succeeded\') LIMIT 1', array((int)$order_id));
+	}
+
+	//A refund's items, with the order item's name and product
+	public static function items($db, $refund_id){
+		return $db->rawQuery('SELECT ri.quantity, ri.order_item_id, i.name, i.variant_name, i.sku, i.product_id, i.variant_id
+			FROM refund_items ri JOIN order_items i ON i.id = ri.order_item_id WHERE ri.refund_id = ? ORDER BY ri.id', array((int)$refund_id));
+	}
+
+	//An order's refunds that count, oldest first, each with its items and admin name
+	public static function forOrder($db, $order_id){
+		$db->join('admin_users a', 'a.id = r.admin_user_id', 'LEFT');
+		$db->where('r.order_id', (int)$order_id);
+		$db->where('r.status', self::COUNTED, 'IN');
+		$db->orderBy('r.id', 'asc');
+		$refunds = $db->get('refunds r', null, array('r.*', 'a.name AS admin_name'));
+		foreach($refunds as &$refund){
+			$refund['items'] = self::items($db, $refund['id']);
+		}
+		return $refunds;
+	}
+
+	//"Refunded" or "Partly refunded", or null
+	public static function label(array $order){
+		if((int)$order['refunded_cents'] <= 0){
+			return null;
+		}
+		return (int)$order['refunded_cents'] >= (int)$order['total_cents'] ? 'Refunded' : 'Partly refunded';
+	}
+}
+?>

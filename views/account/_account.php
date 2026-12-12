@@ -34,7 +34,7 @@ $regions = PouchRegions::LIST[$country] ?? null;
 					<tr>
 						<td><a href="<?php echo appUrl('/orders/'.$o['access_token']); ?>">Order <?php echo h($o['number']); ?></a></td>
 						<td><?php echo h(formatDate($o['created_at'], false)); ?></td>
-						<td><?php echo orderStatusBadge($o['status']); ?></td>
+						<td><?php echo orderStatusBadge($o['status']).refundBadge($o); ?></td>
 						<td class="num"><?php echo h(money($o['total_cents'], $o['currency'])); ?></td>
 					</tr>
 				<?php } ?>

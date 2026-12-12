@@ -210,4 +210,37 @@ document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('[data-select-on-focus]').forEach(function (field) {
     field.addEventListener('focus', function () { field.select(); });
   });
+
+  // Refund form: suggest what the customer paid for the items being returned
+  // (plus shipping when ticked), until the amount is typed in by hand
+  document.querySelectorAll('form[data-refund-form]').forEach(function (form) {
+    var amount = form.querySelector('[name=amount]');
+    var shipping = form.querySelector('[data-include-shipping]');
+    var remaining = Number(form.getAttribute('data-remaining'));
+    var typed = amount.value !== '';
+    amount.addEventListener('input', function () { typed = amount.value !== ''; });
+    function suggest() {
+      if (typed) {
+        return;
+      }
+      var cents = 0;
+      form.querySelectorAll('input[data-unit]').forEach(function (input) {
+        cents += Number(input.getAttribute('data-unit')) * Math.max(0, parseInt(input.value, 10) || 0);
+      });
+      if (shipping && shipping.checked) {
+        cents += Number(form.getAttribute('data-shipping'));
+      }
+      cents = Math.min(Math.round(cents), remaining);
+      amount.value = cents > 0 ? (cents / 100).toFixed(2) : '';
+    }
+    form.querySelectorAll('input[data-unit]').forEach(function (input) {
+      input.addEventListener('input', suggest);
+    });
+    if (shipping) {
+      shipping.addEventListener('change', function () {
+        typed = false;
+        suggest();
+      });
+    }
+  });
 });

@@ -51,8 +51,18 @@ Build order: reports, staff roles, themes, then the API and webhooks (API keys b
 - ~~Public API and webhooks for integrations (decision 10).~~ Done: a JSON API for products, stock, orders and
   customers with read-only or read-and-write keys, and signed webhooks for order and stock events with retries.
 
+### Phase 4 — Selling with less friction
+Decided December 2026. Build order: refunds and returns, image resizing, then tax classes and weight-based shipping.
+The bigger open decisions (more currencies, another payment provider, a hosted multi-store version) stay open.
+- ~~Refunds and returns~~ Done: full and partial refunds from the order page (through Stripe, or recorded for
+  manual payments), returned items back in stock, a refund email, Stripe dashboard refunds recorded, refunds in
+  reports, the API and an `order.refunded` webhook.
+- Image resizing: resized copies and thumbnails of product images, so storefront pages load quickly.
+- Tax classes (tax-exempt and reduced-rate products) and shipping rates by order weight as well as by zone.
+
 ## Known limitations in 0.1.0
-- Stripe is the only online payment provider so far. Refunds are made in Stripe's dashboard, not in Pouch.
+- Stripe is the only online payment provider so far. Returns are recorded by the merchant; customers can't request
+  them from their order page, and there's no store credit or exchange flow.
 - Renaming an option's choice (say "Sm" to "Small") replaces that variant, so its price, SKU and stock need entering
   again. Past orders keep the variant's name.
 - Product images aren't resized or cropped; merchants should upload reasonably sized images.
@@ -60,7 +70,7 @@ Build order: reports, staff roles, themes, then the API and webhooks (API keys b
 - Tax is one combined rate per place (rates don't stack, so a Canadian province's rate should include GST), and every
   product is taxed alike: there are no tax-exempt products or tax classes yet. Shipping is by zone, not weight.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
-- The API doesn't cover categories, discounts, creating orders, refunds, or editing variants and images, and has no
+- The API doesn't cover categories, discounts, creating orders, making refunds, or editing variants and images, and has no
   built-in rate limit.
 - Developer themes override storefront views by copying them, so a theme's copies don't pick up later changes to
   Pouch's views. Emails and the admin aren't themed.

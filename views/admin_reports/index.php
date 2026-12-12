@@ -90,6 +90,10 @@ $to_display = (new DateTimeImmutable($r['to']))->modify('-1 day');
 					<tr><th scope="row">Tax added</th><td class="num"><?php echo h(money($s['tax_added_cents'])); ?></td></tr>
 					<tr><th scope="row">Total collected</th><td class="num"><strong><?php echo h(money($s['total_cents'])); ?></strong></td></tr>
 					<?php if($s['tax_included_cents'] > 0){ ?><tr><th scope="row" class="muted">Tax included in prices</th><td class="num muted"><?php echo h(money($s['tax_included_cents'])); ?></td></tr><?php } ?>
+					<?php if($s['refunds_cents'] > 0){ ?>
+						<tr><th scope="row">Refunds made in this period</th><td class="num">−<?php echo h(money($s['refunds_cents'])); ?></td></tr>
+						<tr><th scope="row">Collected after refunds</th><td class="num"><strong><?php echo h(money($s['kept_cents'])); ?></strong></td></tr>
+					<?php } ?>
 				</tbody>
 			</table>
 		</div>

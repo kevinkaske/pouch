@@ -78,7 +78,7 @@ table.data tr:last-child td { border-bottom: 0; }
 .badge-pending { background: var(--pouch-warning-soft); color: #6B4510; }
 .badge-paid { background: var(--pouch-accent-soft); color: #253C50; }
 .badge-fulfilled { background: var(--pouch-success-soft); color: #1E4A35; }
-.badge-cancelled, .badge-product-archived { background: #ECEEEC; color: #4A524D; }
+.badge-cancelled, .badge-refunded, .badge-product-archived { background: #ECEEEC; color: #4A524D; }
 .badge-product-active { background: var(--pouch-success-soft); color: #1E4A35; }
 .badge-product-draft { background: var(--pouch-warning-soft); color: #6B4510; }
 .badge-sample { background: #F6E7E1; color: #7E3A25; }

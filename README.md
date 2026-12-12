@@ -105,6 +105,8 @@ management — together in one small, approachable application you host yourself
   so card details never reach your server, and orders are marked paid automatically from Stripe's signed webhooks.
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
+- Full and partial refunds from the order page: through Stripe for online payments, or recorded for manual ones.
+  Mark items as returned and put them back in stock, and email the customer.
 
 
 ## Requirements
@@ -191,7 +193,8 @@ To take card payments online with **Stripe Checkout**:
 1. In the [Stripe dashboard](https://dashboard.stripe.com), copy your secret key (start with a test key, `sk_test_…`).
 2. Add a webhook endpoint at `https://your-store.example/payments/webhook/stripe` that sends these events:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`
-   and `checkout.session.expired`. Copy its signing secret (`whsec_…`).
+   and `checkout.session.expired`, plus `charge.refunded` so refunds made in Stripe's dashboard show up in Pouch.
+   Copy its signing secret (`whsec_…`).
 3. Set both on the server and choose **Online with Stripe** in **Settings → Payment**:
 
    ```shell
@@ -202,7 +205,8 @@ To take card payments online with **Stripe Checkout**:
 At checkout, Pouch saves the order (holding its stock), then sends the shopper to Stripe to pay. When Stripe reports
 the payment, Pouch checks the amount, marks the order paid and sends the order emails. If the shopper leaves without
 paying, they can pay later from their order page. Once Stripe expires the checkout (after 24 hours), the order is
-cancelled and its stock returned. Refunds are made in Stripe; cancelling an order in Pouch doesn't refund it.
+cancelled and its stock returned. Refund from the order page in Pouch (or in Stripe's dashboard, which Pouch then
+records); cancelling an order doesn't refund it.
 
 To try it locally, forward webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli) and use the signing
 secret it prints:

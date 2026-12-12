@@ -133,7 +133,9 @@ Stock can't go below 0, and the product must track stock. Each change appears in
   "discount": {"code": "WELCOME10", "amount_cents": 480},
   "shipping": {"name": "Standard", "amount_cents": 500},
   "tax": {"name": "Illinois", "rate_bps": 625, "amount_cents": 270, "included_in_prices": false},
-  "total_cents": 5090,
+  "total_cents": 5090, "refunded_cents": 1000,
+  "refunds": [{"id": 1, "amount_cents": 1000, "method": "stripe", "status": "succeeded", "reference": "re_…",
+    "reason": "Chipped", "restocked": true, "items": [{"order_item_id": 3, "quantity": 1}], "created_at": "…"}],
   "payment": {"method": "stripe", "reference": "pi_…"},
   "tracking": null,
   "items": [{"id": 3, "product_id": 2, "variant_id": null, "name": "Zip Pouch", "variant_name": null,
@@ -167,6 +169,7 @@ Add an endpoint in **Admin → API → Add endpoint**: an `https://` URL on your
 | `order.paid` | An order is paid, online or marked paid in the admin | The order |
 | `order.fulfilled` | An order is fulfilled | The order |
 | `order.cancelled` | An order is cancelled, by an admin or because online payment wasn't finished | The order |
+| `order.refunded` | A refund is made or items are returned, from the admin or in the payment provider's dashboard | The order |
 | `inventory.updated` | Stock changes for any reason: an order, a cancellation, an edit, an import or the API | A stock row, plus `change`, `reason` and `order_id` |
 | `inventory.low` | A change takes stock from above the low-stock level (Settings → Inventory) to it or below | The same, plus `low_stock_threshold` |
 | `ping` | You press **Send test event** | `{"webhook_id": 1}` |
@@ -234,5 +237,5 @@ that off.
 
 ## Not yet
 
-The API doesn't yet cover categories, discounts, creating orders, refunds, or editing variants and images. There's no
+The API doesn't yet cover categories, discounts, creating orders, making refunds (it shows them), or editing variants and images. There's no
 rate limit built in; put one in front of `/api/` at your web server or proxy if your store is public.

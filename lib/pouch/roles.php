@@ -31,6 +31,9 @@ final class PouchRoles{
 	//Actions that need a different role from the rest of their page
 	const ACTIONS = array(
 		'admin_dashboard/delete_sample_data' => array('owner', 'manager'),
+		//Refunds give money back, so staff can't make them
+		'admin_orders/refund' => array('owner', 'manager'),
+		'admin_orders/create_refund' => array('owner', 'manager'),
 	);
 
 	public static function label($role){
