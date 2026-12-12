@@ -18,9 +18,9 @@ These shape the architecture and should be settled before the related work start
 | 6 | **Taxes** | **Decided and done:** merchant-entered rates per country and state or province, whether shipping is taxed, and whether prices include tax. | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
 | 7 | **Shipping** | **Decided and done:** zones of countries (or US states, Canadian provinces and Australian states), each with named rates and an optional free-over amount, chosen at checkout. | Zones, weight-based rates, or carrier rates. |
 | 8 | **Currencies** | One currency per store; 2-decimal currencies only | Zero-decimal currencies (JPY) and multi-currency need formatting and storage changes. |
-| 9 | **Storefront theming** | Accent color setting; storefront CSS uses separate `--store-*` tokens | Options range from more settings to overridable view templates per store. |
-| 10 | **Headless/API** | HTML only | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
-| 11 | **Admin roles** | Any number of admins, all with full access | Staff accounts with limited permissions. |
+| 9 | **Storefront theming** | **Decided:** theme settings (a few built-in themes, colors, logo, homepage hero, footer text), plus developers can override storefront views and CSS from a `themes/` folder. In progress. | Options range from more settings to overridable view templates per store. |
+| 10 | **Headless/API** | **Decided:** a JSON REST API with admin-created keys (read-only or read-write) for products, inventory, orders and customers, plus signed outgoing webhooks for order and stock events. In progress. | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
+| 11 | **Admin roles** | **Decided:** fixed roles: Owner (everything), Manager (everything except admins, payments and settings), Staff (orders and products). In progress. | Staff accounts with limited permissions. |
 | 12 | **Licensing and naming** | MIT, copyright "Cedar + Code"; Composer name `cedar-and-code/pouch` | Confirm the license, copyright holder, and that the name and package name are available. |
 
 ## Proposed phases
@@ -43,9 +43,10 @@ These shape the architecture and should be settled before the related work start
   history, a saved address for checkout, and account deletion.
 
 ### Phase 3 — Growing
-- Storefront themes (decision 9).
-- Reporting: sales over time, best sellers.
+Build order: reports, staff roles, themes, then the API and webhooks (API keys build on roles).
+- ~~Reporting: sales over time, best sellers.~~ Done: sales, orders, average order and items sold against the previous period, a sales chart by day or month, best sellers, a breakdown, and CSV export.
 - Staff roles (decision 11).
+- Storefront themes (decision 9).
 - Public API and webhooks for integrations (decision 10).
 
 ## Known limitations in 0.1.0

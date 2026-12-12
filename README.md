@@ -53,6 +53,12 @@ management — together in one small, approachable application you host yourself
 - Order confirmations to shoppers, new-order alerts to the store, shipping emails with tracking, and admin password
   resets. Sent over SMTP with any email service.
 
+**Reports**
+- Sales, orders, average order and items sold for the last 7, 30 or 90 days or 12 months, compared with the period
+  before.
+- A sales chart by day or month (with a table view), best sellers, a breakdown of discounts, shipping and tax, and a
+  CSV export.
+
 **Customer accounts**
 - Optional: shoppers sign in with a one-time link sent by email, with no password to remember. Guest checkout stays.
 - Order history, and a saved address that fills in checkout. Orders placed with the same email join the account.
@@ -86,7 +92,7 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): storefront themes, reports and staff roles.
+**Not yet** — on the [roadmap](ROADMAP.md): storefront themes, staff roles, and an API with webhooks.
 
 ## Requirements
 - PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions

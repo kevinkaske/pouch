@@ -113,3 +113,37 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .rate-table input { width: 100%; min-width: 0; }
 .rate-table .field-error { margin-top: var(--space-1); }
 .filter-note { margin: 0 0 var(--space-4); }
+
+/* Reports */
+.stat-delta { margin: var(--space-1) 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.stat-delta-up { color: var(--pouch-success); }
+.stat-delta-down { color: var(--pouch-danger); }
+.stat-delta .muted, .stat-delta:not(.stat-delta-up):not(.stat-delta-down) { color: var(--pouch-text-muted); }
+.card-title { padding: 20px 24px 0; margin-bottom: var(--space-3); }
+.card-body { padding: var(--space-3) 24px 20px; margin: 0; font-size: 14px; }
+.reports-grid { grid-template-columns: minmax(0, 3fr) minmax(260px, 2fr); margin-top: var(--space-6); }
+.chart-caveat { font-size: 14px; margin-top: calc(-1 * var(--space-2)); }
+.chart { position: relative; margin: var(--space-4) 0 0; }
+.chart-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-grid { stroke: var(--pouch-border); stroke-width: 1; }
+.chart-baseline { stroke: var(--pouch-control-border); stroke-width: 1; }
+.chart-axis { fill: var(--pouch-text-muted); font-size: 13px; font-family: var(--pouch-font); font-variant-numeric: tabular-nums; }
+.chart-bar { fill: var(--pouch-primary); }
+.chart-hit { fill: transparent; }
+.chart-slot { outline: none; cursor: default; }
+.chart-slot:hover .chart-hit, .chart-slot:focus-visible .chart-hit { fill: var(--pouch-accent-soft); }
+.chart-slot:hover .chart-bar, .chart-slot:focus-visible .chart-bar { fill: var(--pouch-primary-hover); }
+.chart-tooltip { position: absolute; pointer-events: none; transform: translate(-50%, calc(-100% - 10px)); background: var(--pouch-surface); border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-sm); box-shadow: 0 4px 12px rgba(32, 43, 38, 0.12); padding: var(--space-2) var(--space-3); white-space: nowrap; font-size: 14px; z-index: 2; }
+.chart-tooltip strong { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+.chart-tooltip span { color: var(--pouch-text-muted); }
+.chart-table { margin-top: var(--space-4); }
+.chart-table summary { cursor: pointer; color: var(--pouch-primary); font-weight: 600; font-size: 14px; }
+.chart-table .table-wrap { max-height: 360px; overflow: auto; margin-top: var(--space-3); }
+@media (forced-colors: active) { .chart-bar { fill: CanvasText; } }
+@media (max-width: 900px) {
+  .reports-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  /* The chart scales down with the screen; keep its labels readable */
+  .chart-axis { font-size: 26px; }
+}

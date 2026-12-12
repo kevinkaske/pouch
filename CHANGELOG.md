@@ -55,6 +55,9 @@ each release says how to upgrade.
   hour), confirmed with a button so email link scanners can't use it up. Accounts show order history and keep an
   address that fills in checkout; orders placed with the same email join the account. Shoppers can delete their
   account. A Customers page in the admin lists accounts with order counts and paid totals, and links to their orders.
+- Reports: sales, orders, average order and items sold for the last 7, 30 or 90 days or 12 months, compared with the
+  previous period; a sales chart by day or month with hover details and a table view; best sellers; a breakdown of
+  discounts, shipping and tax; and a CSV export. Reports count paid and fulfilled orders in the store's currency.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

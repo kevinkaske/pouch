@@ -36,6 +36,8 @@ $config['routes'] = array(
 
 	array('/admin/products', 'admin_products', 'index'),
 	array('/admin/customers', 'admin_customers', 'index'),
+	array('/admin/reports', 'admin_reports', 'index'),
+	array('/admin/reports/export', 'admin_reports', 'export'),
 	array('/admin/products/new', 'admin_products', 'new'),
 	array('/admin/products/export', 'admin_products', 'export'),
 	array('/admin/products/import', 'admin_products', 'import'),

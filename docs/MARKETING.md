@@ -41,6 +41,8 @@ site doesn't promise more than that.
 - Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
 - Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), payment instructions, and the
   storefront's accent color.
+- Reports: sales, orders, average order and items sold for the last 7, 30 or 90 days or 12 months, each compared with
+  the period before; a sales chart by day or month; best sellers; a breakdown of discounts, shipping and tax; CSV export.
 - Optional customer accounts: shoppers sign in with a one-time email link (no passwords), see their order history,
   and save an address that fills in checkout. Guest checkout stays. Past orders with the same email join the account.
   Shoppers can delete their account. Admins see a customer list with order counts and totals.
@@ -79,7 +81,8 @@ site doesn't promise more than that.
   shipping rates.
 - Customer passwords or social sign-in (accounts use email sign-in links only).
 - Staff roles with limited permissions.
-- Themes, reports, an API, a hosted version, apps or integrations.
+- Themes, an API, a hosted version, apps or integrations. Reports beyond sales and best sellers (for example
+  customer cohorts or traffic analytics).
 
 These are on the proposed [roadmap](../ROADMAP.md), which isn't a commitment. If the site mentions them at all,
 call them *planned* and don't give dates.

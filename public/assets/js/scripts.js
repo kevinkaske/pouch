@@ -159,6 +159,32 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  // Report charts: a tooltip for the column under the pointer or keyboard focus.
+  // Every value is also in the table under the chart.
+  document.querySelectorAll('.chart').forEach(function (chart) {
+    var tip = chart.querySelector('.chart-tooltip');
+    if (!tip) { return; }
+    var show = function (slot, x, y) {
+      var box = chart.getBoundingClientRect();
+      tip.querySelector('strong').textContent = slot.getAttribute('data-tip-value');
+      tip.querySelector('span').textContent = slot.getAttribute('data-tip-label');
+      tip.hidden = false;
+      var half = tip.offsetWidth / 2;
+      tip.style.left = Math.min(Math.max(x - box.left, half), box.width - half) + 'px';
+      tip.style.top = (y - box.top) + 'px';
+    };
+    chart.querySelectorAll('.chart-slot').forEach(function (slot) {
+      var bar = function () {
+        var r = (slot.querySelector('.chart-bar') || slot.querySelector('.chart-hit')).getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: slot.querySelector('.chart-bar') ? r.top : r.bottom };
+      };
+      slot.addEventListener('pointerenter', function () { var p = bar(); show(slot, p.x, p.y); });
+      slot.addEventListener('focus', function () { var p = bar(); show(slot, p.x, p.y); });
+      slot.addEventListener('pointerleave', function () { tip.hidden = true; });
+      slot.addEventListener('blur', function () { tip.hidden = true; });
+    });
+  });
+
   // Submit status filters as soon as one is chosen
   document.querySelectorAll('select[data-autosubmit]').forEach(function (select) {
     select.addEventListener('change', function () {
