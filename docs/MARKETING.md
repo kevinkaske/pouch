@@ -1,0 +1,96 @@
+# Pouch marketing site handoff
+
+A brief for whoever builds Pouch's marketing site. Read it with [BRANDING.md](BRANDING.md), which is the source of
+truth for names, copy, colors and logo use. This file covers what the product **actually does today**, so the
+site doesn't promise more than that.
+
+## Status to communicate
+
+- Pouch is **in development**. The current version is **0.1.0**, which hasn't been released yet.
+- It's **open source under the MIT license**. The license and its "Cedar + Code" copyright holder still need final
+  confirmation from the owner.
+- It's **self-hosted**: a merchant installs it on their own PHP server. There's no hosted or SaaS offering, so don't
+  suggest signing up, pricing plans or free trials.
+- Calls to action that have a real destination today: **View on GitHub** / **Get started** (the README's install
+  steps) at `https://github.com/kevinkaske/pouch`, and **Read the documentation** (the README). Don't add links
+  to destinations that don't exist, such as a demo store or a pricing page.
+
+## What Pouch does today (safe to claim)
+
+**Running the store (admin)**
+- Guided first-run setup: create the admin account and name the store in one screen, with optional sample products.
+- Products: price, optional "compare-at" sale price, SKU, an image, and draft / active / archived status.
+- Inventory tracking. The storefront never sells more than you have in stock, even when two shoppers check out at
+  the same moment.
+- Categories to organize the storefront.
+- Orders with a simple workflow: awaiting payment → paid → fulfilled, or cancelled, which returns stock automatically.
+- Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
+- Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), flat-rate shipping with an optional
+  free-shipping threshold, one tax rate, payment instructions, and the storefront's accent color.
+- Sign-in with protection against password guessing.
+
+**Shopping (storefront)**
+- Home page, product listing with search and categories, and product pages.
+- A cart that keeps up with stock.
+- Guest checkout. No account needed.
+- A private order page for each order.
+- Responsive on phones, and keyboard accessible.
+- The storefront carries the **merchant's** brand (store name and accent color), not Pouch's. "Powered by Pouch" in
+  the footer is optional.
+
+**Under the hood**
+- Built on [Pooch](https://github.com/kevinkaske/pooch), a small PHP framework. Requires PHP 8.3+ and MySQL.
+- Money is stored as whole cents, never floating point.
+- Tested with automated unit and database tests.
+
+## Not available yet (don't claim)
+
+- **Online payments.** Customers place an order, and the merchant collects payment their own way and marks the order
+  paid. Never imply card processing or name a payment provider.
+- Email (order confirmations, notifications).
+- Product variants (sizes and colors), multiple images per product.
+- Customer accounts, discount codes, shipping zones, regional or automatic tax.
+- Themes, reports, staff roles, an API, a hosted version, apps or integrations.
+
+These are on the proposed [roadmap](../ROADMAP.md), which isn't a commitment. If the site mentions them at all,
+call them *planned* and don't give dates.
+
+Fair angles: small, simple and self-hosted; you own the code and the data; quick to set up; honest about being early.
+Use "Own your store. Own your code." only with the license and self-hosting points above.
+
+## Assets
+
+| What | Where |
+| --- | --- |
+| Default logo (icon + wordmark) | `public/assets/img/brand/pouch-logo.svg` |
+| Full lockup with "Powered by Pooch" (marketing) | `public/assets/img/brand/pouch-logo-full.svg` |
+| Icon only | `public/assets/img/brand/pouch-icon.svg` |
+| Monochrome dark / light versions | `public/assets/img/brand/*-mono-dark.svg`, `*-mono-light.svg` |
+| Favicon | `public/favicon.svg` |
+| Design tokens (CSS custom properties) | `public/assets/css/tokens.css` (`--pouch-*` are the brand tokens) |
+
+The logo SVGs use live Inter text for the wordmark. For a final site, consider converting the text to paths so it
+renders the same everywhere (see BRANDING.md).
+
+## Screenshots
+
+`docs/screenshots/` holds real screenshots of Pouch 0.1.0, taken at 1440px wide (desktop) and 390px (mobile).
+They show **sample data**: "Sample Store", products named "Sample …", customers named "… Sample" with
+`example.com` addresses. If you caption them, say they show sample data.
+
+| File | Shows |
+| --- | --- |
+| `admin-dashboard.png` | Admin dashboard |
+| `admin-orders.png`, `admin-order.png` | Order list and one order |
+| `admin-products.png`, `admin-product-edit.png` | Product list and the product editor |
+| `admin-settings.png` | Store settings |
+| `admin-sign-in.png` | Sign-in screen (Pouch branded, with the tagline) |
+| `store-home.png`, `store-product.png`, `store-cart.png`, `store-checkout.png` | Storefront, desktop |
+| `store-*-mobile.png` | Storefront on a phone |
+
+## Working in this repository
+
+The app lives in this repository. Please:
+- Keep the marketing site in its own top-level folder (for example `site/`), and don't change app files outside it.
+  If something in the app needs to change, ask.
+- Stage and commit only your own files, and leave `.env`, `vendor/` and uploads out of commits.

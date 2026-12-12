@@ -174,7 +174,8 @@ Configure your web server never to run scripts from `public/uploads/` (an `.htac
 Pouch's brand guidelines live in [docs/BRANDING.md](docs/BRANDING.md). Logo files are in
 `public/assets/img/brand/`: the default logo (`pouch-logo.svg`), the full lockup with “Powered by Pooch”
 (`pouch-logo-full.svg`), the standalone icon (`pouch-icon.svg`), and monochrome dark and light versions of each.
-Design tokens are in `public/assets/css/tokens.css`.
+Design tokens are in `public/assets/css/tokens.css`. [docs/MARKETING.md](docs/MARKETING.md) summarizes what Pouch does
+today for the marketing site, and `docs/screenshots/` has screenshots taken with sample data.
 
 The Pouch brand appears in the admin, setup and sign-in screens. Storefronts belong to merchants: they show the
 store's own name and accent color, and the “Powered by Pouch” footer note can be turned off.
