@@ -24,6 +24,14 @@ class AdminOrdersController extends AdminController{
 		$this->title('Orders');
 	}
 
+	//GET /admin/orders/export, with optional ?status=: orders as CSV
+	function export(){
+		$status = PouchText::input($this->query_string['status'] ?? '');
+		header('Content-Type: text/csv; charset=utf-8');
+		header('Content-Disposition: attachment; filename="pouch-orders'.(isset(PouchOrders::STATUSES[$status]) ? '-'.$status : '').'-'.date('Y-m-d').'.csv"');
+		$this->halt(200, PouchCsv::build(PouchOrderCsv::HEADER, PouchOrderCsv::rows($this->db, $status)));
+	}
+
 	//GET /admin/orders/{number}
 	function show(){
 		$order = $this->findOrder();

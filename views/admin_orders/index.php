@@ -1,4 +1,7 @@
-<div class="page-header"><h1>Orders</h1></div>
+<div class="page-header">
+	<h1>Orders</h1>
+	<a class="button button-secondary" href="<?php echo appUrl('/admin/orders/export'.($view_data['status'] !== '' ? '?status='.urlencode($view_data['status']) : '')); ?>">Export<?php echo $view_data['status'] !== '' ? ' '.h(strtolower(PouchOrders::label($view_data['status']))) : ''; ?> orders</a>
+</div>
 <form class="filters" method="get" action="<?php echo appUrl('/admin/orders'); ?>" role="search">
 	<div class="field">
 		<label for="q">Search</label>

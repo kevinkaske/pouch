@@ -38,6 +38,10 @@ each release says how to upgrade.
   stock afterwards and who made it, and shown on the product's admin page.
 - Low-stock alerts: a low-stock level in Settings → Inventory (default 3) drives the dashboard list, and an email
   goes to the store when an order brings a product or variant down to it. It can be turned off.
+- CSV export for products (one row per variant) and orders (all, or one status), with formula-safe cells.
+- CSV import for products: matched by handle, adds and updates products, variants and categories, and records
+  stock changes in the history. Rows are all checked first and nothing is saved if any has a problem. Reads
+  Excel's semicolon and Windows-1252 files.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

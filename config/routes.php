@@ -28,6 +28,9 @@ $config['routes'] = array(
 
 	array('/admin/products', 'admin_products', 'index'),
 	array('/admin/products/new', 'admin_products', 'new'),
+	array('/admin/products/export', 'admin_products', 'export'),
+	array('/admin/products/import', 'admin_products', 'import'),
+	array('/admin/products/import/upload', 'admin_products', 'import_upload'),
 	array('/admin/products/create', 'admin_products', 'create'),
 	array('/admin/products/edit/:id', 'admin_products', 'edit'),
 	array('/admin/products/update/:id', 'admin_products', 'update'),
@@ -49,6 +52,7 @@ $config['routes'] = array(
 	array('/admin/categories/delete/:id', 'admin_categories', 'delete'),
 
 	array('/admin/orders', 'admin_orders', 'index'),
+	array('/admin/orders/export', 'admin_orders', 'export'),
 	array('/admin/orders/:id', 'admin_orders', 'show'),
 	array('/admin/orders/status/:id', 'admin_orders', 'status'),
 	array('/admin/orders/tracking/:id', 'admin_orders', 'tracking'),

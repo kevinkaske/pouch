@@ -59,6 +59,11 @@ management — together in one small, approachable application you host yourself
 - A low-stock level (Settings → Inventory) for the dashboard, and an email when an order brings a product or variant
   down to it.
 
+**CSV import and export**
+- Export every product, or orders (all or by status), as a CSV that opens cleanly in Excel and Google Sheets.
+- Import products from a CSV: add new ones and update existing ones by handle, including variants and categories.
+  Every row is checked first, and nothing changes if any row has a problem.
+
 **Discounts**
 - Discount codes for a percentage or amount off, or free shipping. Optional minimum subtotal, start and end dates,
   total usage limit, and once per customer. Shoppers enter codes in their cart.

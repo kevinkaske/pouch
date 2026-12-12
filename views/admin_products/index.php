@@ -1,6 +1,10 @@
 <div class="page-header">
 	<h1>Products</h1>
-	<a class="button" href="<?php echo appUrl('/admin/products/new'); ?>">Add product</a>
+	<div class="header-actions">
+		<a class="button button-secondary" href="<?php echo appUrl('/admin/products/import'); ?>">Import</a>
+		<a class="button button-secondary" href="<?php echo appUrl('/admin/products/export'); ?>">Export</a>
+		<a class="button" href="<?php echo appUrl('/admin/products/new'); ?>">Add product</a>
+	</div>
 </div>
 <form class="filters" method="get" action="<?php echo appUrl('/admin/products'); ?>" role="search">
 	<div class="field">

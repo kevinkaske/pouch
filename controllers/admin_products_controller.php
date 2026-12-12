@@ -1,6 +1,6 @@
 <?php
 class AdminProductsController extends AdminController{
-	public $post_only_actions = array('create', 'update', 'delete', 'remove_image', 'move_image');
+	public $post_only_actions = array('create', 'update', 'delete', 'remove_image', 'move_image', 'import_upload');
 
 	//GET /admin/products, with optional ?status= and ?q=
 	function index(){
@@ -116,6 +116,52 @@ class AdminProductsController extends AdminController{
 		}
 		$this->discard($images);
 		$this->form(array_merge($existing, $product), $errors, $existing['name'], $_POST);
+	}
+
+	//GET /admin/products/export: every product as CSV
+	function export(){
+		$this->download('products', PouchProductCsv::HEADER, PouchProductCsv::rows($this->db));
+	}
+
+	//GET /admin/products/import
+	function import(){
+		$this->values['errors'] = array();
+		$this->title('Import products');
+	}
+
+	//POST /admin/products/import/upload with a CSV file
+	function import_upload(){
+		$file = $_FILES['file'] ?? null;
+		$errors = array();
+		if(!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE){
+			$errors[] = 'Choose a CSV file to import.';
+		}elseif($file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])){
+			$errors[] = $file['error'] === UPLOAD_ERR_INI_SIZE || $file['error'] === UPLOAD_ERR_FORM_SIZE ? 'The file is too large.' : 'The file didn\'t upload. Please try again.';
+		}else{
+			try{
+				list($header, $rows) = PouchCsv::read($file['tmp_name']);
+				list($summary, $errors) = PouchProductCsv::import($this->db, $header, $rows, $this->admin);
+			}catch(PouchCsvException $e){
+				$errors[] = $e->getMessage();
+			}
+		}
+		if(count($errors) === 0){
+			$parts = array();
+			if($summary['created'] > 0){ $parts[] = $summary['created'].' '.($summary['created'] === 1 ? 'product' : 'products').' added'; }
+			if($summary['updated'] > 0){ $parts[] = $summary['updated'].' updated'; }
+			flash('notice', 'Import finished: '.implode(', ', $parts).'.');
+			$this->redirect('/admin/products');
+		}
+		http_response_code(422);
+		$this->values['errors'] = $errors;
+		$this->title('Import products');
+	}
+
+	//Sends rows as a CSV download, named like pouch-products-2026-12-13.csv
+	private function download($name, array $header, array $rows){
+		header('Content-Type: text/csv; charset=utf-8');
+		header('Content-Disposition: attachment; filename="pouch-'.$name.'-'.date('Y-m-d').'.csv"');
+		$this->halt(200, PouchCsv::build($header, $rows));
 	}
 
 	//POST /admin/products/remove-image/{image id}

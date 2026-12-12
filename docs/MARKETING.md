@@ -25,6 +25,8 @@ site doesn't promise more than that.
   tracked per variant.
 - Stock history for every product (orders, cancellations and edits, and who made them), plus low-stock email alerts
   at a level the merchant chooses.
+- CSV import and export: bring a catalog in (or bulk-edit it) from a spreadsheet, and export products and orders.
+  Imports are all-or-nothing, with row-by-row error messages.
 - Discount codes: a percentage or amount off, or free shipping, with optional minimum spend, start and end dates,
   usage limits, and once-per-customer codes.
 - Inventory tracking. The storefront never sells more than you have in stock, even when two shoppers check out at
