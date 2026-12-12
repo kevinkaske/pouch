@@ -11,6 +11,9 @@ each release says how to upgrade.
   showing which admin did it, plus internal notes that only admins see.
 - Admins: add and remove admins under **Admins**, and change your own name, email and password under **Your account**.
   Changing your password signs you out everywhere else, and removing an admin signs them out at once.
+- SEO: storefront pages have meta descriptions, canonical links and Open Graph tags for link previews, and product
+  pages include structured data (price and availability). `/sitemap.xml` and `/robots.txt` are generated, and cart,
+  checkout, order and search pages aren't indexed. A new **Store description** setting is used for the home page.
 - Run `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

@@ -9,6 +9,8 @@ $config['routes'] = array(
 	array('/products/:id', 'products', 'show'),
 	array('/category/:id', 'products', 'category'),
 	array('/orders/:id', 'orders', 'show'),
+	array('/sitemap.xml', 'seo', 'sitemap'),
+	array('/robots.txt', 'seo', 'robots'),
 
 	//Admin
 	array('/admin', 'admin_dashboard', 'index'),

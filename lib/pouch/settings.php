@@ -5,6 +5,7 @@ final class PouchSettings{
 	const DEFAULTS = array(
 		'store_name' => 'My Pouch Store',
 		'store_tagline' => '',
+		'store_description' => '',
 		'contact_email' => '',
 		'currency' => 'USD',
 		'shipping_flat_cents' => '500',
@@ -61,6 +62,11 @@ final class PouchSettings{
 		$clean['store_tagline'] = PouchText::input($input['store_tagline'] ?? '');
 		if(PouchText::length($clean['store_tagline']) > 140){
 			$errors['store_tagline'] = 'Keep the tagline to 140 characters or fewer.';
+		}
+
+		$clean['store_description'] = PouchText::input($input['store_description'] ?? '');
+		if(PouchText::length($clean['store_description']) > 300){
+			$errors['store_description'] = 'Keep the description to 300 characters or fewer. Search engines show about 160.';
 		}
 
 		$clean['contact_email'] = PouchText::input($input['contact_email'] ?? '');

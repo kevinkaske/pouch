@@ -3,7 +3,9 @@
 //and optional "Powered by Pouch" footer link all come from Settings.
 $settings = $application_data['settings'];
 $page_title = isset($view_data['page_title']) ? $view_data['page_title'].' · '.$settings['store_name'] : $settings['store_name'];
-$categories_nav = $view_data['categories'] ?? null;
+$seo = $view_data['seo'] ?? array();
+$seo_description = isset($seo['description']) && $seo['description'] !== '' ? PouchText::excerpt($seo['description']) : '';
+$seo_canonical = isset($seo['canonical']) ? appUrl($seo['canonical']) : null;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -11,6 +13,23 @@ $categories_nav = $view_data['categories'] ?? null;
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title><?php echo h($page_title); ?></title>
+	<?php if(!empty($seo['noindex'])){ ?>
+		<meta name="robots" content="noindex">
+	<?php }else{ ?>
+		<?php if($seo_description !== ''){ ?><meta name="description" content="<?php echo h($seo_description); ?>"><?php } ?>
+		<?php if($seo_canonical){ ?><link rel="canonical" href="<?php echo h($seo_canonical); ?>"><?php } ?>
+		<meta property="og:site_name" content="<?php echo h($settings['store_name']); ?>">
+		<meta property="og:title" content="<?php echo h($view_data['page_title'] ?? $settings['store_name']); ?>">
+		<meta property="og:type" content="<?php echo h($seo['type'] ?? 'website'); ?>">
+		<?php if($seo_canonical){ ?><meta property="og:url" content="<?php echo h($seo_canonical); ?>"><?php } ?>
+		<?php if($seo_description !== ''){ ?><meta property="og:description" content="<?php echo h($seo_description); ?>"><?php } ?>
+		<?php if(!empty($seo['image'])){ ?>
+			<meta property="og:image" content="<?php echo h($seo['image']); ?>">
+			<meta name="twitter:card" content="summary_large_image">
+		<?php }else{ ?>
+			<meta name="twitter:card" content="summary">
+		<?php } ?>
+	<?php } ?>
 	<link rel="icon" href="<?php echo appUrl('/favicon.svg'); ?>" type="image/svg+xml">
 	<?php echo csrfMetaTag(); ?>
 	<?php echo cssTags(); ?>

@@ -36,6 +36,7 @@ site doesn't promise more than that.
 - A cart that keeps up with stock.
 - Guest checkout. No account needed.
 - A private order page for each order, showing its status and tracking once it ships.
+- Search-engine friendly: meta descriptions, Open Graph link previews, product structured data (price and stock), a generated sitemap and robots.txt.
 - Responsive on phones, and keyboard accessible.
 - The storefront carries the **merchant's** brand (store name and accent color), not Pouch's. "Powered by Pouch" in
   the footer is optional.

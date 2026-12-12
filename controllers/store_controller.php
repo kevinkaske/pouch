@@ -11,6 +11,10 @@ class StoreController extends ApplicationController{
 		$this->db->orderBy('created_at', 'desc');
 		$this->values['products'] = $this->db->get('products', 8);
 		$this->values['categories'] = PouchCatalog::categories($this->db);
+		$this->seo(array(
+			'description' => $this->settings['store_description'] !== '' ? $this->settings['store_description'] : $this->settings['store_tagline'],
+			'canonical' => '/',
+		));
 	}
 }
 ?>

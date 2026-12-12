@@ -9,6 +9,12 @@ class ProductsController extends ApplicationController{
 		$this->values['q'] = $q;
 		$this->values['heading'] = $q === '' ? 'All products' : 'Results for “'.$q.'”';
 		$this->title($q === '' ? 'Shop' : 'Search');
+		$this->seo(array(
+			'description' => 'Shop all products from '.$this->settings['store_name'].'.',
+			'canonical' => $this->pagedPath('/products'),
+			//Search results are endless and thin, so keep them out of search engines
+			'noindex' => $q !== '',
+		));
 	}
 
 	//GET /category/{slug}
@@ -23,6 +29,10 @@ class ProductsController extends ApplicationController{
 		$this->values['heading'] = $category['name'];
 		$this->values['q'] = '';
 		$this->title($category['name']);
+		$this->seo(array(
+			'description' => $category['description'] !== null && $category['description'] !== '' ? PouchText::excerpt($category['description']) : 'Shop '.$category['name'].' at '.$this->settings['store_name'].'.',
+			'canonical' => $this->pagedPath('/category/'.$category['slug']),
+		));
 	}
 
 	//GET /products/{slug}
@@ -41,6 +51,19 @@ class ProductsController extends ApplicationController{
 		$this->values['product'] = $product;
 		$this->values['category'] = $category;
 		$this->title($product['name']);
+		$image = productImageUrl($product);
+		$this->seo(array(
+			'description' => PouchText::excerpt($product['description'] !== null && $product['description'] !== '' ? $product['description'] : $product['name'].' from '.$this->settings['store_name'].'.'),
+			'canonical' => '/products/'.$product['slug'],
+			'image' => $image,
+			'type' => 'product',
+		));
+	}
+
+	//The listing's path, with ?page= after the first page
+	private function pagedPath($path){
+		$page = max(1, (int)($this->query_string['page'] ?? 1));
+		return $page > 1 ? $path.'?page='.$page : $path;
 	}
 
 	private function listProducts($category, $q){

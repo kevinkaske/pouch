@@ -16,6 +16,12 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 		<h2 id="store-heading">Store</h2>
 		<?php echo $text('store_name', 'Store name'); ?>
 		<?php echo $text('store_tagline', 'Tagline', 'Shown on your store\'s home page. Optional.'); ?>
+		<div class="field">
+			<label for="field-store_description">Store description</label>
+			<span class="hint">A sentence or two about your store, shown by search engines and when your store's link is shared. Optional.</span>
+			<textarea id="field-store_description" class="short" name="store_description" rows="2"<?php echo fieldErrorAttrs($e, 'store_description'); ?>><?php echo h($f['store_description']); ?></textarea>
+			<?php echo fieldError($e, 'store_description'); ?>
+		</div>
 		<?php echo $text('contact_email', 'Contact email', 'Shown in your store\'s footer. Optional.', 'email'); ?>
 	</section>
 	<section class="card" aria-labelledby="money-heading">

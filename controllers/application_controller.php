@@ -34,6 +34,12 @@ class ApplicationController extends Controller{
 	protected function title($title){
 		$this->values['page_title'] = $title;
 	}
+
+	//Search engine and link-sharing details for storefront pages. Keys:
+	//description, canonical (a path), image (a full URL), type (og:type), noindex (bool)
+	protected function seo(array $seo){
+		$this->values['seo'] = array_merge($this->values['seo'] ?? array(), $seo);
+	}
 }
 
 //Base class for every admin controller: requires a signed-in admin and uses the

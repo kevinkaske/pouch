@@ -40,3 +40,23 @@ $max = $p['track_inventory'] ? min(PouchCart::MAX_QUANTITY, max(1, (int)$p['inve
 		<?php if($p['sku']){ ?><p class="stock-note">SKU <?php echo h($p['sku']); ?></p><?php } ?>
 	</div>
 </article>
+<?php
+//Structured data so search engines can show price and availability
+$structured = array(
+	'@context' => 'https://schema.org',
+	'@type' => 'Product',
+	'name' => $p['name'],
+	'url' => appUrl('/products/'.$p['slug']),
+	'offers' => array(
+		'@type' => 'Offer',
+		'price' => PouchMoney::toDecimalString($p['price_cents']),
+		'priceCurrency' => $application_data['settings']['currency'],
+		'availability' => $sold_out ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+		'url' => appUrl('/products/'.$p['slug']),
+	),
+);
+if($p['description']){ $structured['description'] = PouchText::excerpt($p['description'], 5000); }
+if($p['sku']){ $structured['sku'] = $p['sku']; }
+if($image){ $structured['image'] = $image; }
+?>
+<script type="application/ld+json"><?php echo json_encode($structured, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>

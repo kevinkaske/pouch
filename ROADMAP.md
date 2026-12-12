@@ -31,7 +31,7 @@ These shape the architecture and should be settled before the related work start
 - ~~Admin account management: add admins, change password~~ Done. Password reset by email waits on decision 3 (email).
 - ~~Order notes and fulfillment details (tracking number) in the admin.~~ Done: tracking details, an order timeline and internal notes.
 - Product variants (decision 5) and multiple images per product.
-- Basic SEO: meta descriptions, Open Graph tags, sitemap.
+- ~~Basic SEO: meta descriptions, Open Graph tags, sitemap.~~ Done, plus product structured data and robots.txt.
 
 ### Phase 2 — Running a store day to day
 - Discount codes.

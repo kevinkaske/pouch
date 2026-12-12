@@ -101,4 +101,13 @@ final class ValidationTest extends TestCase{
 		list(, $errors) = PouchOrders::validateTracking(array('tracking_carrier' => 'UPS'));
 		$this->assertArrayHasKey('tracking_number', $errors, 'a carrier needs a tracking number');
 	}
+
+	public function testExcerptCutsAtAWordAndCollapsesWhitespace(): void{
+		$this->assertSame('Short and sweet.', PouchText::excerpt("  Short\n\n and   sweet. "));
+		$long = str_repeat('word ', 60);
+		$excerpt = PouchText::excerpt($long, 160);
+		$this->assertLessThanOrEqual(160, PouchText::length($excerpt));
+		$this->assertStringEndsWith('word…', $excerpt);
+		$this->assertSame('Crème…', PouchText::excerpt('Crème brûlée', 8));
+	}
 }

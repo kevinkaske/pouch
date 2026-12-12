@@ -11,6 +11,7 @@ class CartController extends ApplicationController{
 		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings);
 		$this->addToApplicationData('cart_count', $cart->count());
 		$this->title('Your cart');
+		$this->seo(array('noindex' => true));
 	}
 
 	//POST /cart/add with product_id and quantity

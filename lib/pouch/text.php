@@ -29,6 +29,20 @@ final class PouchText{
 		return is_string($value) ? trim($value) : '';
 	}
 
+	//Plain-text summary of up to $max characters, cut at a word, for meta descriptions
+	public static function excerpt($text, $max = 160){
+		$text = trim(preg_replace('/\s+/u', ' ', (string)$text));
+		if(self::length($text) <= $max){
+			return $text;
+		}
+		$cut = function_exists('mb_substr') ? mb_substr($text, 0, $max - 1, 'UTF-8') : substr($text, 0, $max - 1);
+		$space = strrpos($cut, ' ');
+		if($space !== false && $space > $max / 2){
+			$cut = substr($cut, 0, $space);
+		}
+		return rtrim($cut, " ,.;:-").'…';
+	}
+
 	public static function length($value){
 		return function_exists('mb_strlen') ? mb_strlen((string)$value, 'UTF-8') : strlen((string)$value);
 	}

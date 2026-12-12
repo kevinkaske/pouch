@@ -44,6 +44,7 @@ management — together in one small, approachable application you host yourself
 
 **For shoppers (the storefront)**
 - Home page, product listing with search and categories, and product pages.
+- Search-engine friendly: page descriptions, link previews when shared, product structured data, and a generated sitemap.
 - A cart that keeps up with stock: sold-out or removed products are taken out, and quantities are capped at what's available.
 - Guest checkout. Each order gets a private page showing its status and, once shipped, its tracking details.
 

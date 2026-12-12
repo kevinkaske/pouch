@@ -42,6 +42,7 @@ class CheckoutController extends ApplicationController{
 		$this->values['customer'] = $customer;
 		$this->values['errors'] = $errors;
 		$this->title('Checkout');
+		$this->seo(array('noindex' => true));
 	}
 }
 ?>

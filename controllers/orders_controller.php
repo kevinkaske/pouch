@@ -21,6 +21,7 @@ class OrdersController extends ApplicationController{
 		header('Cache-Control: no-store');
 		header('Referrer-Policy: no-referrer');
 		$this->title('Order '.$order['number']);
+		$this->seo(array('noindex' => true));
 	}
 }
 ?>
