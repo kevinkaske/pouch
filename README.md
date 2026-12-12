@@ -41,7 +41,9 @@ management — together in one small, approachable application you host yourself
   Add tracking details when you fulfill, and keep internal notes on each order's timeline.
 - Dashboard with orders to act on, recent sales, and low-stock products.
 - Settings for store name, currency, payment instructions and the storefront's accent color.
-- Multiple admins: add and remove admins, and change your own details and password. Sign-in has a limit on failed attempts.
+- Multiple admins with roles: Owner (everything), Manager (everything except admins, payments and store settings) and
+  Staff (orders, products and categories). Admins change their own details and password. Sign-in has a limit on failed
+  attempts.
 
 **For shoppers (the storefront)**
 - Home page, product listing with search and categories, and product pages.
@@ -92,7 +94,7 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): storefront themes, staff roles, and an API with webhooks.
+**Not yet** — on the [roadmap](ROADMAP.md): storefront themes, and an API with webhooks.
 
 ## Requirements
 - PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions

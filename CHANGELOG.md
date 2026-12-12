@@ -58,6 +58,10 @@ each release says how to upgrade.
 - Reports: sales, orders, average order and items sold for the last 7, 30 or 90 days or 12 months, compared with the
   previous period; a sales chart by day or month with hover details and a table view; best sellers; a breakdown of
   discounts, shipping and tax; and a CSV export. Reports count paid and fulfilled orders in the store's currency.
+- Staff roles: Owner (everything), Manager (everything except admins, payments and store settings) and Staff
+  (orders, products and categories). Owners choose a role when adding an admin and can change it from the Admins
+  page; a store always keeps at least one owner. The admin menu shows only the pages a role can open, and every
+  page and action checks the role. Existing admins become owners on upgrade.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

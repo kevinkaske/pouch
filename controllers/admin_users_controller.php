@@ -1,23 +1,28 @@
 <?php
-//Admin accounts: everyone listed here can manage the whole store
+//Admin accounts and their roles. Only owners reach this page (PouchRoles).
 class AdminUsersController extends AdminController{
-	public $post_only_actions = array('create', 'delete');
+	public $post_only_actions = array('create', 'delete', 'role');
 
 	//GET /admin/admins
 	function index(){
 		$this->db->orderBy('name', 'asc');
-		$this->values['admins'] = $this->db->get('admin_users', null, array('id', 'name', 'email', 'last_login_at', 'created_at'));
+		$this->values['admins'] = $this->db->get('admin_users', null, array('id', 'name', 'email', 'role', 'last_login_at', 'created_at'));
 		$this->title('Admins');
 	}
 
 	//GET /admin/admins/new
 	function new(){
-		$this->form(array('name' => '', 'email' => ''), array());
+		$this->form(array('name' => '', 'email' => '', 'role' => PouchRoles::DEFAULT_ROLE), array());
 	}
 
 	//POST /admin/admins/create
 	function create(){
 		list($admin, $errors) = PouchAuth::validateProfile($this->db, $_POST);
+		$admin['role'] = PouchText::input($_POST['role'] ?? '');
+		if(!isset(PouchRoles::ROLES[$admin['role']])){
+			$errors['role'] = 'Choose a role.';
+			$admin['role'] = PouchRoles::DEFAULT_ROLE;
+		}
 		$password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
 		if(($error = PouchAuth::passwordError($password)) !== null){
 			$errors['password'] = $error;
@@ -29,7 +34,7 @@ class AdminUsersController extends AdminController{
 				'created_at' => $now,
 				'updated_at' => $now,
 			)));
-			flash('notice', $admin['name'].' can now sign in at '.appUrl('/admin').'. Share their password with them privately, and ask them to change it under Your account.');
+			flash('notice', $admin['name'].' ('.PouchRoles::label($admin['role']).') can now sign in at '.appUrl('/admin').'. Share their password with them privately, and ask them to change it under Your account.');
 			$this->redirect('/admin/admins');
 		}
 		$this->form($admin, $errors);
@@ -42,9 +47,28 @@ class AdminUsersController extends AdminController{
 			flash('error', 'You can\'t remove your own account. Ask another admin to do it.');
 			$this->redirect('/admin/admins');
 		}
+		if($admin['role'] === 'owner' && PouchRoles::owners($this->db) <= 1){
+			flash('error', 'A store needs at least one owner.');
+			$this->redirect('/admin/admins');
+		}
 		$this->db->where('id', $admin['id']);
 		$this->db->delete('admin_users');
 		flash('notice', $admin['name'].' was removed and can no longer sign in.');
+		$this->redirect('/admin/admins');
+	}
+
+	//POST /admin/admins/role/{id} with role. Takes effect on their next page.
+	function role(){
+		$target = $this->findOr404('admin_users');
+		$role = PouchText::input($_POST['role'] ?? '');
+		$error = PouchRoles::changeError($this->db, $this->admin, $target, $role);
+		if($error !== null){
+			flash('error', $error);
+		}elseif($role !== $target['role']){
+			$this->db->where('id', $target['id']);
+			$this->db->update('admin_users', array('role' => $role, 'updated_at' => date('Y-m-d H:i:s')));
+			flash('notice', $target['name'].' is now '.(PouchRoles::label($role) === 'Owner' ? 'an' : 'a').' '.PouchRoles::label($role).'.');
+		}
 		$this->redirect('/admin/admins');
 	}
 

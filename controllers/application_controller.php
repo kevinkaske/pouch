@@ -103,6 +103,11 @@ class AdminController extends ApplicationController{
 		}
 		$this->addToApplicationData('admin', $this->admin);
 		header('Cache-Control: no-store');
+
+		if(!PouchRoles::can($this->admin['role'], $controller, $action)){
+			flash('error', 'Your role ('.PouchRoles::label($this->admin['role']).') doesn\'t include that page. Ask a store owner if you need it.');
+			$this->redirect('/admin');
+		}
 	}
 
 	//A whole number id from the URL, or a 404

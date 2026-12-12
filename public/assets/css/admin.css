@@ -147,3 +147,9 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
   /* The chart scales down with the screen; keep its labels readable */
   .chart-axis { font-size: 26px; }
 }
+
+/* Admin roles */
+.role-list { list-style: none; padding: 0; margin: 0 0 var(--space-6); max-width: 820px; }
+.role-list li + li { margin-top: var(--space-1); }
+.inline-role { margin: 0; }
+.inline-role select { min-width: 130px; }

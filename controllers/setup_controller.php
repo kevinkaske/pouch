@@ -39,6 +39,7 @@ class SetupController extends ApplicationController{
 				$id = $db->insert('admin_users', array(
 					'name' => $admin['name'],
 					'email' => $admin['email'],
+					'role' => 'owner',
 					'password_hash' => password_hash($admin['password'], PASSWORD_DEFAULT, $this->config['password_options']),
 					'created_at' => $now,
 					'updated_at' => $now,

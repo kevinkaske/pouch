@@ -11,7 +11,7 @@ $e = $view_data['errors'];
 <form class="card" method="post" action="<?php echo appUrl('/admin/admins/create'); ?>" novalidate style="max-width: 640px">
 	<?php echo csrfField(); ?>
 	<?php echo errorSummary($e); ?>
-	<p class="muted">They'll be able to manage the whole store. Pouch doesn't send email yet, so share the password with them yourself, privately, and ask them to change it after signing in.</p>
+	<p class="muted">Share the starting password with them yourself, privately, and ask them to change it after signing in. If they lose it, they can reset it from the sign-in page.</p>
 	<div class="field">
 		<label for="field-name">Name</label>
 		<input id="field-name" type="text" name="name" value="<?php echo h($a['name']); ?>" autocomplete="off" required<?php echo fieldErrorAttrs($e, 'name'); ?>>
@@ -22,6 +22,16 @@ $e = $view_data['errors'];
 		<input id="field-email" type="email" name="email" value="<?php echo h($a['email']); ?>" autocomplete="off" required<?php echo fieldErrorAttrs($e, 'email'); ?>>
 		<?php echo fieldError($e, 'email'); ?>
 	</div>
+	<fieldset class="field">
+		<legend>Role</legend>
+		<?php echo fieldError($e, 'role'); ?>
+		<?php foreach(PouchRoles::ROLES as $id => list($label, $description)){ ?>
+			<div class="check">
+				<input id="field-role-<?php echo h($id); ?>" type="radio" name="role" value="<?php echo h($id); ?>"<?php echo $a['role'] === $id ? ' checked' : ''; ?>>
+				<div><label for="field-role-<?php echo h($id); ?>"><?php echo h($label); ?></label> <span class="hint"><?php echo h($description); ?></span></div>
+			</div>
+		<?php } ?>
+	</fieldset>
 	<div class="field">
 		<label for="field-password">Starting password</label>
 		<span class="hint">At least 12 characters.</span>

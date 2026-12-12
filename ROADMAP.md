@@ -20,7 +20,7 @@ These shape the architecture and should be settled before the related work start
 | 8 | **Currencies** | One currency per store; 2-decimal currencies only | Zero-decimal currencies (JPY) and multi-currency need formatting and storage changes. |
 | 9 | **Storefront theming** | **Decided:** theme settings (a few built-in themes, colors, logo, homepage hero, footer text), plus developers can override storefront views and CSS from a `themes/` folder. In progress. | Options range from more settings to overridable view templates per store. |
 | 10 | **Headless/API** | **Decided:** a JSON REST API with admin-created keys (read-only or read-write) for products, inventory, orders and customers, plus signed outgoing webhooks for order and stock events. In progress. | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
-| 11 | **Admin roles** | **Decided:** fixed roles: Owner (everything), Manager (everything except admins, payments and settings), Staff (orders and products). In progress. | Staff accounts with limited permissions. |
+| 11 | **Admin roles** | **Decided and done:** fixed roles: Owner (everything), Manager (everything except admins, payments and settings), Staff (orders, products and categories). | Staff accounts with limited permissions. |
 | 12 | **Licensing and naming** | MIT, copyright "Cedar + Code"; Composer name `cedar-and-code/pouch` | Confirm the license, copyright holder, and that the name and package name are available. |
 
 ## Proposed phases
@@ -45,7 +45,7 @@ These shape the architecture and should be settled before the related work start
 ### Phase 3 — Growing
 Build order: reports, staff roles, themes, then the API and webhooks (API keys build on roles).
 - ~~Reporting: sales over time, best sellers.~~ Done: sales, orders, average order and items sold against the previous period, a sales chart by day or month, best sellers, a breakdown, and CSV export.
-- Staff roles (decision 11).
+- ~~Staff roles (decision 11).~~ Done: Owner, Manager and Staff roles, checked on every admin page and action.
 - Storefront themes (decision 9).
 - Public API and webhooks for integrations (decision 10).
 

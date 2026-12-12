@@ -50,7 +50,8 @@ site doesn't promise more than that.
   Express, each with an optional free-shipping amount. Shoppers choose at checkout.
 - Tax rates by country and by state or province, optional tax on shipping, and tax-inclusive pricing for VAT and GST
   stores. Pouch applies the rates the merchant enters; it isn't a tax-compliance service.
-- Multiple admins, all with full access. Admins can change their own details and password. Sign-in has protection against password guessing.
+- Multiple admins with staff roles: Owner (everything), Manager (everything except admins, payments and store
+  settings) and Staff (orders, products and categories). Admins can change their own details and password. Sign-in has protection against password guessing.
 
 **Shopping (storefront)**
 - Home page, product listing with search and categories, and product pages with an image gallery.
@@ -80,7 +81,7 @@ site doesn't promise more than that.
 - Automatic tax calculation (rates are entered by the merchant), per-product tax classes, weight-based or carrier
   shipping rates.
 - Customer passwords or social sign-in (accounts use email sign-in links only).
-- Staff roles with limited permissions.
+- Custom roles or per-person permissions (the three roles are fixed).
 - Themes, an API, a hosted version, apps or integrations. Reports beyond sales and best sellers (for example
   customer cohorts or traffic analytics).
 

@@ -6,7 +6,7 @@
 	<a class="button" href="<?php echo appUrl('/admin/products/new'); ?>">Add product</a>
 </div>
 
-<?php if($view_data['has_sample_data']){ ?>
+<?php if($view_data['has_sample_data'] && PouchRoles::can($application_data['admin']['role'], 'admin_dashboard', 'delete_sample_data')){ ?>
 	<div class="notice-box">
 		<p><strong>Your store includes sample data.</strong> Sample products and categories are labelled “Sample” in your store. Delete them when you're ready to add your own.</p>
 		<form method="post" action="<?php echo appUrl('/admin/sample-data/delete'); ?>" data-confirm="Delete all sample products and categories? Sample products that appear on orders will be archived instead.">

@@ -58,7 +58,7 @@ $icon = function($name) use ($icons){
 			<a href="<?php echo appUrl('/admin'); ?>" aria-label="Pouch admin home"><?php echo pouchLogo(); ?></a>
 			<nav class="admin-nav" aria-label="Admin">
 				<ul>
-					<?php foreach($nav as list($key, $path, $label)){ ?>
+					<?php foreach($nav as list($key, $path, $label)){ if(!PouchRoles::can($admin['role'], 'admin_'.$key)){ continue; } ?>
 						<li><a href="<?php echo appUrl($path); ?>"<?php echo currentAttr($section === $key); ?>><?php echo $icon($key); ?><?php echo h($label); ?></a></li>
 					<?php } ?>
 					<li><a href="<?php echo appUrl('/'); ?>"><?php echo $icon('store'); ?>View store</a></li>

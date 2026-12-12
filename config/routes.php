@@ -85,6 +85,7 @@ $config['routes'] = array(
 	array('/admin/admins/new', 'admin_users', 'new'),
 	array('/admin/admins/create', 'admin_users', 'create'),
 	array('/admin/admins/delete/:id', 'admin_users', 'delete'),
+	array('/admin/admins/role/:id', 'admin_users', 'role'),
 
 	array('/admin/settings', 'admin_settings', 'index'),
 	array('/admin/settings/update', 'admin_settings', 'update'),
