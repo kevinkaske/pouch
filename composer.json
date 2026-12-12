@@ -37,14 +37,5 @@
     },
     "config": {
         "sort-packages": true
-    },
-    "repositories": [{
-        "name": "pooch_images",
-        "type": "vcs",
-        "url": "https://github.com/kevinkaske/pooch_images"
-    },{
-        "name": "pooch_mail",
-        "type": "vcs",
-        "url": "https://github.com/kevinkaske/pooch_mail"
-    }]
+    }
 }
