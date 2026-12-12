@@ -33,7 +33,7 @@ management — together in one small, approachable application you host yourself
 
 **For merchants (the admin, at `/admin`)**
 - First-run setup that creates your admin account and names your store, with optional sample products to try things out.
-- Products with a price, optional compare-at price, SKU, one image, inventory tracking and a draft / active / archived status.
+- Products with a price, optional compare-at price, SKU, up to 10 images (with alt text), inventory tracking and a draft / active / archived status.
 - Categories for organizing the storefront.
 - Orders, with a simple workflow: *awaiting payment → paid → fulfilled*, or *cancelled* (which returns tracked stock).
   Add tracking details when you fulfill, and keep internal notes on each order's timeline.

@@ -25,6 +25,7 @@ $config['routes'] = array(
 	array('/admin/products/update/:id', 'admin_products', 'update'),
 	array('/admin/products/delete/:id', 'admin_products', 'delete'),
 	array('/admin/products/remove-image/:id', 'admin_products', 'remove_image'),
+	array('/admin/products/move-image/:id', 'admin_products', 'move_image'),
 
 	array('/admin/categories', 'admin_categories', 'index'),
 	array('/admin/categories/new', 'admin_categories', 'new'),

@@ -6,7 +6,7 @@ $is_new = $p['id'] === null;
 $action = $is_new ? appUrl('/admin/products/create') : appUrl('/admin/products/update/'.$p['id']);
 $currency = $application_data['settings']['currency'];
 $symbol = PouchMoney::CURRENCIES[$currency]['symbol'] ?? $currency;
-$image = productImageUrl($p);
+$images = $view_data['images'];
 ?>
 <div class="page-header">
 	<div>
@@ -19,6 +19,8 @@ $image = productImageUrl($p);
 
 <form method="post" action="<?php echo h($action); ?>" enctype="multipart/form-data" novalidate>
 	<?php echo csrfField(); ?>
+	<?php //Pressing Enter in a field uses the form's first submit button, so make that Save rather than an image button ?>
+	<button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Save</button>
 	<?php echo errorSummary($e); ?>
 	<div class="grid-2">
 		<div>
@@ -99,16 +101,37 @@ $image = productImageUrl($p);
 					<?php echo fieldError($e, 'slug'); ?>
 				</div>
 			</section>
-			<section class="card" aria-labelledby="image-heading">
-				<h2 id="image-heading">Image</h2>
-				<?php if($image){ ?><img class="image-preview" src="<?php echo h($image); ?>" alt="Current image"><?php } ?>
-				<div class="field">
-					<label for="field-image"><?php echo $image ? 'Replace image' : 'Upload image'; ?></label>
-					<span class="hint">JPEG, PNG, WebP or GIF, up to <?php echo (int)round($config['pouch_upload_max_bytes'] / 1048576); ?> MB. Square images look best.</span>
-					<input id="field-image" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif"<?php echo fieldErrorAttrs($e, 'image'); ?>>
-					<?php echo fieldError($e, 'image'); ?>
-				</div>
-				<?php if($image){ ?><button class="button-link danger" type="submit" form="remove-image">Remove image</button><?php } ?>
+			<section class="card" id="images" aria-labelledby="image-heading">
+				<h2 id="image-heading">Images</h2>
+				<?php if(count($images) > 0){ ?>
+					<p class="hint">The first image is the one shown in listings. Alt text describes an image for people who can't see it.</p>
+					<ol class="image-list">
+						<?php foreach($images as $i => $img){ ?>
+							<li>
+								<img class="thumb thumb-lg" src="<?php echo h(appUrl('/'.$img['path'])); ?>" alt="">
+								<div class="image-list-body">
+									<label class="visually-hidden" for="alt-<?php echo (int)$img['id']; ?>">Alt text for image <?php echo $i + 1; ?></label>
+									<input id="alt-<?php echo (int)$img['id']; ?>" type="text" name="image_alt[<?php echo (int)$img['id']; ?>]" value="<?php echo h($view_data['image_alt'][$img['id']] ?? $img['alt_text']); ?>" placeholder="Alt text" maxlength="255">
+									<div class="image-list-actions">
+										<?php if($i > 0){ ?><button class="button-link" type="submit" formaction="<?php echo appUrl('/admin/products/move-image/'.$img['id']); ?>" formnovalidate name="direction" value="up">Move up<span class="visually-hidden"> image <?php echo $i + 1; ?></span></button><?php } ?>
+										<?php if($i < count($images) - 1){ ?><button class="button-link" type="submit" formaction="<?php echo appUrl('/admin/products/move-image/'.$img['id']); ?>" formnovalidate name="direction" value="down">Move down<span class="visually-hidden"> image <?php echo $i + 1; ?></span></button><?php } ?>
+										<button class="button-link danger" type="submit" formaction="<?php echo appUrl('/admin/products/remove-image/'.$img['id']); ?>" formnovalidate data-confirm="Remove this image?">Remove<span class="visually-hidden"> image <?php echo $i + 1; ?></span></button>
+									</div>
+								</div>
+							</li>
+						<?php } ?>
+					</ol>
+				<?php } ?>
+				<?php if(count($images) < PouchImages::MAX_PER_PRODUCT){ ?>
+					<div class="field">
+						<label for="field-images"><?php echo count($images) > 0 ? 'Add images' : 'Upload images'; ?></label>
+						<span class="hint">JPEG, PNG, WebP or GIF, up to <?php echo (int)round($config['pouch_upload_max_bytes'] / 1048576); ?> MB each, <?php echo PouchImages::MAX_PER_PRODUCT; ?> per product. Square images look best.<?php if(count($images) > 0){ ?> Moving or removing an image doesn't save your other changes.<?php } ?></span>
+						<input id="field-images" type="file" name="images[]" multiple accept="image/jpeg,image/png,image/webp,image/gif"<?php echo fieldErrorAttrs($e, 'images'); ?>>
+						<?php echo fieldError($e, 'images'); ?>
+					</div>
+				<?php }else{ ?>
+					<p class="muted">This product has the most images it can have (<?php echo PouchImages::MAX_PER_PRODUCT; ?>).</p>
+				<?php } ?>
 			</section>
 		</div>
 	</div>
@@ -119,11 +142,6 @@ $image = productImageUrl($p);
 </form>
 
 <?php if(!$is_new){ ?>
-	<?php if($image){ ?>
-		<form id="remove-image" method="post" action="<?php echo appUrl('/admin/products/remove-image/'.$p['id']); ?>" data-confirm="Remove this product's image?">
-			<?php echo csrfField(); ?>
-		</form>
-	<?php } ?>
 	<section class="card danger-zone" style="margin-top: 48px" aria-labelledby="delete-heading">
 		<h2 id="delete-heading">Delete product</h2>
 		<p class="muted">Products that appear on orders are archived instead, so your order history stays complete.</p>

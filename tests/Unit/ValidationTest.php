@@ -110,4 +110,18 @@ final class ValidationTest extends TestCase{
 		$this->assertStringEndsWith('word…', $excerpt);
 		$this->assertSame('Crème…', PouchText::excerpt('Crème brûlée', 8));
 	}
+
+	public function testNormalizesMultipleFileUploads(): void{
+		$files = array(
+			'name' => array('a.png', '', 'c.jpg'),
+			'type' => array('image/png', '', 'image/jpeg'),
+			'tmp_name' => array('/tmp/1', '', '/tmp/3'),
+			'error' => array(UPLOAD_ERR_OK, UPLOAD_ERR_NO_FILE, UPLOAD_ERR_OK),
+			'size' => array(10, 0, 30),
+		);
+		$list = PouchImages::normalizeFiles($files);
+		$this->assertSame(array('a.png', 'c.jpg'), array_column($list, 'name'), 'empty slots are dropped');
+		$this->assertSame(array(), PouchImages::normalizeFiles(null));
+		$this->assertCount(1, PouchImages::normalizeFiles(array('name' => 'x.png', 'type' => '', 'tmp_name' => '', 'error' => 0, 'size' => 1)));
+	}
 }

@@ -50,6 +50,7 @@ class ProductsController extends ApplicationController{
 		}
 		$this->values['product'] = $product;
 		$this->values['category'] = $category;
+		$this->values['images'] = PouchImages::forProduct($this->db, $product['id']);
 		$this->title($product['name']);
 		$image = productImageUrl($product);
 		$this->seo(array(

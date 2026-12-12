@@ -81,3 +81,8 @@ legend { font-weight: 700; font-size: 15px; padding: 0; margin-bottom: var(--spa
 .timeline p { margin: 0; }
 .timeline-meta { font-size: 13px; color: var(--pouch-text-muted); margin-bottom: 2px; }
 details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 600; }
+.image-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-3); }
+.image-list li { display: flex; gap: var(--space-3); align-items: flex-start; padding-bottom: var(--space-3); border-bottom: 1px solid var(--pouch-border); }
+.image-list-body { flex: 1; min-width: 0; }
+.image-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); font-size: 14px; }
+.thumb-lg { width: 64px; height: 64px; flex: none; }

@@ -14,6 +14,8 @@ each release says how to upgrade.
 - SEO: storefront pages have meta descriptions, canonical links and Open Graph tags for link previews, and product
   pages include structured data (price and availability). `/sitemap.xml` and `/robots.txt` are generated, and cart,
   checkout, order and search pages aren't indexed. A new **Store description** setting is used for the home page.
+- Products: up to 10 images each, uploaded several at a time, with alt text and a choice of order. The first image
+  is used in listings. Product pages show a gallery. Existing images move over automatically.
 - Run `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

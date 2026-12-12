@@ -1,6 +1,6 @@
 <?php
 class AdminProductsController extends AdminController{
-	public $post_only_actions = array('create', 'update', 'delete', 'remove_image');
+	public $post_only_actions = array('create', 'update', 'delete', 'remove_image', 'move_image');
 
 	//GET /admin/products, with optional ?status= and ?q=
 	function index(){
@@ -37,20 +37,20 @@ class AdminProductsController extends AdminController{
 	//POST /admin/products/create
 	function create(){
 		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST);
-		list($image, $image_error) = $this->upload();
+		list($images, $image_error) = $this->upload(PouchImages::MAX_PER_PRODUCT);
 		if($image_error){
-			$errors['image'] = $image_error;
+			$errors['images'] = $image_error;
 		}
 		if(count($errors) === 0){
 			$now = date('Y-m-d H:i:s');
-			$product['image_path'] = $image;
 			$product['created_at'] = $now;
 			$product['updated_at'] = $now;
 			$id = $this->db->insert('products', $product);
+			PouchImages::attach($this->db, $id, $images);
 			flash('notice', $product['name'].' was created.');
 			$this->redirect('/admin/products/edit/'.$id);
 		}
-		PouchImages::delete($image, $this->config['pouch_upload_dir']);
+		$this->discard($images);
 		$this->form(array_merge($product, array('id' => null, 'image_path' => null)), $errors, 'New product', $_POST);
 	}
 
@@ -64,35 +64,36 @@ class AdminProductsController extends AdminController{
 	function update(){
 		$existing = $this->findOr404('products');
 		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST, $existing['id']);
-		list($image, $image_error) = $this->upload();
+		list($images, $image_error) = $this->upload(PouchImages::MAX_PER_PRODUCT - PouchImages::count($this->db, $existing['id']));
 		if($image_error){
-			$errors['image'] = $image_error;
+			$errors['images'] = $image_error;
 		}
 		if(count($errors) === 0){
 			$product['updated_at'] = date('Y-m-d H:i:s');
-			if($image !== null){
-				$product['image_path'] = $image;
-			}
 			$this->db->where('id', $existing['id']);
 			$this->db->update('products', $product);
-			if($image !== null){
-				PouchImages::delete($existing['image_path'], $this->config['pouch_upload_dir']);
-			}
+			PouchImages::saveAltText($this->db, $existing['id'], isset($_POST['image_alt']) && is_array($_POST['image_alt']) ? $_POST['image_alt'] : array());
+			PouchImages::attach($this->db, $existing['id'], $images);
 			flash('notice', $product['name'].' was saved.');
 			$this->redirect('/admin/products/edit/'.$existing['id']);
 		}
-		PouchImages::delete($image, $this->config['pouch_upload_dir']);
+		$this->discard($images);
 		$this->form(array_merge($existing, $product), $errors, $existing['name'], $_POST);
 	}
 
-	//POST /admin/products/remove-image/{id}
+	//POST /admin/products/remove-image/{image id}
 	function remove_image(){
-		$product = $this->findOr404('products');
-		$this->db->where('id', $product['id']);
-		$this->db->update('products', array('image_path' => null, 'updated_at' => date('Y-m-d H:i:s')));
-		PouchImages::delete($product['image_path'], $this->config['pouch_upload_dir']);
+		$image = $this->findOr404('product_images');
+		PouchImages::remove($this->db, $image, $this->config['pouch_upload_dir']);
 		flash('notice', 'The image was removed.');
-		$this->redirect('/admin/products/edit/'.$product['id']);
+		$this->redirect('/admin/products/edit/'.$image['product_id'].'#images');
+	}
+
+	//POST /admin/products/move-image/{image id} with direction=up or down
+	function move_image(){
+		$image = $this->findOr404('product_images');
+		PouchImages::move($this->db, $image, ($_POST['direction'] ?? '') === 'up' ? -1 : 1);
+		$this->redirect('/admin/products/edit/'.$image['product_id'].'#images');
 	}
 
 	//POST /admin/products/delete/{id}
@@ -105,9 +106,9 @@ class AdminProductsController extends AdminController{
 			$this->db->update('products', array('status' => 'archived', 'updated_at' => date('Y-m-d H:i:s')));
 			flash('notice', $product['name'].' appears on orders, so it was archived instead of deleted.');
 		}else{
+			PouchImages::deleteFilesFor($this->db, array($product['id']), $this->config['pouch_upload_dir']);
 			$this->db->where('id', $product['id']);
 			$this->db->delete('products');
-			PouchImages::delete($product['image_path'], $this->config['pouch_upload_dir']);
 			flash('notice', $product['name'].' was deleted.');
 		}
 		$this->redirect('/admin/products');
@@ -123,11 +124,22 @@ class AdminProductsController extends AdminController{
 		);
 		$this->values['errors'] = $errors;
 		$this->values['categories'] = PouchCatalog::categories($this->db);
+		$this->values['images'] = $product['id'] ? PouchImages::forProduct($this->db, $product['id']) : array();
+		//Alt text as typed, when the form is shown again with errors
+		$this->values['image_alt'] = $raw !== null && isset($raw['image_alt']) && is_array($raw['image_alt']) ? $raw['image_alt'] : array();
 		$this->title($title);
 	}
 
-	private function upload(){
-		return PouchImages::saveUpload($_FILES['image'] ?? null, $this->config['pouch_upload_dir'], $this->config['pouch_upload_max_bytes']);
+	//Saves the images chosen in the form, up to $room of them. Returns array($paths, $error).
+	private function upload($room){
+		return PouchImages::saveUploads(PouchImages::normalizeFiles($_FILES['images'] ?? null), $this->config['pouch_upload_dir'], $this->config['pouch_upload_max_bytes'], $room);
+	}
+
+	//Deletes files saved for a form that then had errors
+	private function discard(array $paths){
+		foreach($paths as $path){
+			PouchImages::delete($path, $this->config['pouch_upload_dir']);
+		}
 	}
 }
 ?>

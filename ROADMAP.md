@@ -30,7 +30,7 @@ These shape the architecture and should be settled before the related work start
 - Order confirmation and "new order" emails (decision 3).
 - ~~Admin account management: add admins, change password~~ Done. Password reset by email waits on decision 3 (email).
 - ~~Order notes and fulfillment details (tracking number) in the admin.~~ Done: tracking details, an order timeline and internal notes.
-- Product variants (decision 5) and multiple images per product.
+- Product variants (decision 5). ~~Multiple images per product~~ Done: up to 10, with alt text and ordering.
 - ~~Basic SEO: meta descriptions, Open Graph tags, sitemap.~~ Done, plus product structured data and robots.txt.
 
 ### Phase 2 — Running a store day to day
@@ -49,7 +49,7 @@ These shape the architecture and should be settled before the related work start
 ## Known limitations in 0.1.0
 - No online payments or email (see above).
 - The admin shows a "Customer's order page" link to share by hand, since there's no confirmation email.
-- Product images aren't resized; merchants should upload reasonably sized images.
+- Product images aren't resized or cropped; merchants should upload reasonably sized images.
 - Changing the store currency doesn't convert existing prices.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
   Bundling it (as Pooch's site does with its fonts) is a small follow-up.

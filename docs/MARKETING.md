@@ -19,7 +19,7 @@ site doesn't promise more than that.
 
 **Running the store (admin)**
 - Guided first-run setup: create the admin account and name the store in one screen, with optional sample products.
-- Products: price, optional "compare-at" sale price, SKU, an image, and draft / active / archived status.
+- Products: price, optional "compare-at" sale price, SKU, up to 10 images with alt text, and draft / active / archived status.
 - Inventory tracking. The storefront never sells more than you have in stock, even when two shoppers check out at
   the same moment.
 - Categories to organize the storefront.
@@ -32,7 +32,7 @@ site doesn't promise more than that.
 - Multiple admins, all with full access. Admins can change their own details and password. Sign-in has protection against password guessing.
 
 **Shopping (storefront)**
-- Home page, product listing with search and categories, and product pages.
+- Home page, product listing with search and categories, and product pages with an image gallery.
 - A cart that keeps up with stock.
 - Guest checkout. No account needed.
 - A private order page for each order, showing its status and tracking once it ships.
@@ -51,7 +51,7 @@ site doesn't promise more than that.
 - **Online payments.** Customers place an order, and the merchant collects payment their own way and marks the order
   paid. Never imply card processing or name a payment provider.
 - Email (order confirmations, notifications).
-- Product variants (sizes and colors), multiple images per product.
+- Product variants (sizes and colors). Image resizing.
 - Customer accounts, discount codes, shipping zones, regional or automatic tax.
 - Password reset by email, staff roles with limited permissions.
 - Themes, reports, an API, a hosted version, apps or integrations.
