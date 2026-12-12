@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a7adda80cf8cdcb6acdfd611d097ffd9",
+    "content-hash": "13ee767aba2472f3842fef7c61ffb5af",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -639,16 +639,16 @@
         },
         {
             "name": "kevinkaske/pooch",
-            "version": "v1.6.0",
+            "version": "v1.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/pooch.git",
-                "reference": "a14d3a815be55f3475f51c8b1119808bc7528f43"
+                "reference": "cb8d991c924f4df4a723476513e4c82a0bd9e6f0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/pooch/zipball/a14d3a815be55f3475f51c8b1119808bc7528f43",
-                "reference": "a14d3a815be55f3475f51c8b1119808bc7528f43",
+                "url": "https://api.github.com/repos/kevinkaske/pooch/zipball/cb8d991c924f4df4a723476513e4c82a0bd9e6f0",
+                "reference": "cb8d991c924f4df4a723476513e4c82a0bd9e6f0",
                 "shasum": ""
             },
             "require": {
@@ -688,10 +688,10 @@
             "description": "A simple lightweight MVC PHP framework",
             "support": {
                 "issues": "https://github.com/kevinkaske/pooch/issues",
-                "source": "https://github.com/kevinkaske/pooch/tree/v1.6.0"
+                "source": "https://github.com/kevinkaske/pooch/tree/v1.7.0"
             },
-            "time": "2026-12-09T04:11:03+00:00",
-            "published-time": "2026-12-09T04:11:08+00:00"
+            "time": "2026-12-12T22:40:25+00:00",
+            "published-time": "2026-12-12T22:40:29+00:00"
         },
         {
             "name": "kevinkaske/pooch_images",

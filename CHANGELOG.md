@@ -102,6 +102,8 @@ each release says how to upgrade.
   upright, and images over 40 megapixels are refused. Paths and resized copies are unchanged. PHP's `gd` extension is
   now required. In `config/config.php`, `pouch_upload_dir`, `pouch_store_upload_dir` and `pouch_upload_max_bytes`
   became `$config['images']` (`max_bytes` and `sizes`).
+- Pouch now needs Pooch 1.7, which provides the form error helpers (`errorSummary()`, `fieldError()` and
+  `fieldErrorAttrs()`) Pouch used to define itself.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

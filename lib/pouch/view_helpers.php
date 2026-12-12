@@ -27,39 +27,6 @@ function pouchLogo(){
 	return '<span class="pouch-logo">'.pouchIcon('pouch-logo-icon').'<span class="pouch-wordmark">pouch<span class="pouch-wordmark-dot">.</span></span></span>';
 }
 
-//Pooch (after 1.6.0) has these three form helpers with the same output; these
-//stand in until it's installed, then can be deleted
-if(!function_exists('fieldError')){
-	//Error message for a form field, if there is one
-	function fieldError(array $errors, $name){
-		if(!isset($errors[$name])){
-			return '';
-		}
-		return '<p class="field-error" id="'.h($name).'-error">'.h($errors[$name]).'</p>';
-	}
-}
-
-if(!function_exists('fieldErrorAttrs')){
-	//aria attributes that tie a field to its error message
-	function fieldErrorAttrs(array $errors, $name){
-		return isset($errors[$name]) ? ' aria-invalid="true" aria-describedby="'.h($name).'-error"' : '';
-	}
-}
-
-if(!function_exists('errorSummary')){
-	//Summary at the top of a form with errors
-	function errorSummary(array $errors){
-		if(count($errors) === 0){
-			return '';
-		}
-		$html = '<div class="error-summary" role="alert" tabindex="-1"><p><strong>Please fix '.(count($errors) === 1 ? 'this problem' : 'these '.count($errors).' problems').':</strong></p><ul>';
-		foreach($errors as $name => $message){
-			$html .= '<li><a href="#field-'.h($name).'">'.h($message).'</a></li>';
-		}
-		return $html.'</ul></div>';
-	}
-}
-
 function orderStatusBadge($status){
 	return '<span class="badge badge-'.h($status).'">'.h(PouchOrders::label($status)).'</span>';
 }
