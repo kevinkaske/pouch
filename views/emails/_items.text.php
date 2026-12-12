@@ -1,5 +1,5 @@
 <?php foreach($items as $item){ ?>
-- <?php echo $item['name']; ?> x <?php echo (int)$item['quantity']; ?>: <?php echo PouchMoney::format($item['line_total_cents'], $order['currency']); ?> 
+- <?php echo $item['name']; ?><?php echo $item['variant_name'] ? ' ('.$item['variant_name'].')' : ''; ?> x <?php echo (int)$item['quantity']; ?>: <?php echo PouchMoney::format($item['line_total_cents'], $order['currency']); ?> 
 <?php } ?>
 
 Subtotal: <?php echo PouchMoney::format($order['subtotal_cents'], $order['currency']); ?> 

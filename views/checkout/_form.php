@@ -65,7 +65,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 		<h2>Summary</h2>
 		<table>
 			<?php foreach($view_data['lines'] as $line){ ?>
-				<tr><td><?php echo h($line['product']['name']); ?> × <?php echo (int)$line['quantity']; ?></td><td><?php echo h(money($line['line_total_cents'])); ?></td></tr>
+				<tr><td><?php echo h($line['product']['name']); ?><?php if($line['variant_name']){ ?> <span class="variant-name"><?php echo h($line['variant_name']); ?></span><?php } ?> × <?php echo (int)$line['quantity']; ?></td><td><?php echo h(money($line['line_total_cents'])); ?></td></tr>
 			<?php } ?>
 		</table>
 		<hr>

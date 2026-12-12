@@ -2,9 +2,19 @@
 $p = $view_data['product'];
 $category = $view_data['category'];
 $images = $view_data['images'];
-$image = productImageUrl($p);
-$sold_out = $p['track_inventory'] && (int)$p['inventory'] <= 0;
-$max = $p['track_inventory'] ? min(PouchCart::MAX_QUANTITY, max(1, (int)$p['inventory'])) : PouchCart::MAX_QUANTITY;
+$options = $view_data['options'];
+$variants = $view_data['variants'];
+$v = $view_data['selected'];
+$has_options = count($options) > 0;
+//What's for sale: the selected variant, or the product itself
+$current = $v ?? $p;
+$stock = (int)$current['inventory'];
+$sold_out = $has_options ? ($v === null || ($p['track_inventory'] && $stock <= 0)) : ($p['track_inventory'] && $stock <= 0);
+$max = $p['track_inventory'] ? min(PouchCart::MAX_QUANTITY, max(1, $stock)) : PouchCart::MAX_QUANTITY;
+$stock_note = function($inventory) use ($p){
+	return $p['track_inventory'] && $inventory > 0 && $inventory <= 5 ? 'Only '.$inventory.' left' : '';
+};
+$main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_text' => $v['image_alt']) : ($images[0] ?? null);
 ?>
 <nav class="breadcrumb" aria-label="Breadcrumb">
 	<a href="<?php echo appUrl('/products'); ?>">Shop</a>
@@ -12,8 +22,8 @@ $max = $p['track_inventory'] ? min(PouchCart::MAX_QUANTITY, max(1, (int)$p['inve
 </nav>
 <article class="product-detail">
 	<div class="gallery">
-		<?php if(count($images) > 0){ $first = $images[0]; ?>
-			<img class="product-image" id="gallery-main" src="<?php echo h(appUrl('/'.$first['path'])); ?>" alt="<?php echo h($first['alt_text'] ?: $p['name']); ?>">
+		<?php if($main_image !== null){ ?>
+			<img class="product-image" id="gallery-main" src="<?php echo h(appUrl('/'.$main_image['path'])); ?>" alt="<?php echo h($main_image['alt_text'] ?: $p['name']); ?>">
 			<?php if(count($images) > 1){ ?>
 				<ul class="gallery-thumbs" aria-label="More images">
 					<?php foreach($images as $i => $img){ $alt = $img['alt_text'] ?: $p['name'].', image '.($i + 1); ?>
@@ -28,26 +38,59 @@ $max = $p['track_inventory'] ? min(PouchCart::MAX_QUANTITY, max(1, (int)$p['inve
 	<div>
 		<?php if($p['is_sample']){ ?><p><span class="tag">Sample data</span></p><?php } ?>
 		<h1><?php echo h($p['name']); ?></h1>
-		<p class="price">
-			<?php echo h(money($p['price_cents'])); ?>
-			<?php if($p['compare_at_cents']){ ?><s><span class="visually-hidden">was </span><?php echo h(money($p['compare_at_cents'])); ?></s><?php } ?>
+		<p class="price" aria-live="polite">
+			<span data-variant-price><?php echo h(money($current['price_cents'])); ?></span>
+			<s data-variant-compare<?php echo $current['compare_at_cents'] ? '' : ' hidden'; ?>><span class="visually-hidden">was </span><span><?php echo $current['compare_at_cents'] ? h(money($current['compare_at_cents'])) : ''; ?></span></s>
 		</p>
-		<?php if($sold_out){ ?>
+		<?php if(!$has_options && $sold_out){ ?>
 			<p class="notice-box">Sold out</p>
 		<?php }else{ ?>
-			<form class="add-to-cart" method="post" action="<?php echo appUrl('/cart/add'); ?>">
+			<?php
+			$variant_data = array_map(function($variant) use ($p, $stock_note){
+				$in_stock = !$p['track_inventory'] || (int)$variant['inventory'] > 0;
+				return array(
+					'id' => (int)$variant['id'],
+					'options' => array_values(array_filter(array($variant['option1'], $variant['option2'], $variant['option3']), function($o){ return $o !== null; })),
+					'price' => money($variant['price_cents']),
+					'compare' => $variant['compare_at_cents'] ? money($variant['compare_at_cents']) : '',
+					'soldOut' => !$in_stock,
+					'max' => $p['track_inventory'] ? min(PouchCart::MAX_QUANTITY, max(1, (int)$variant['inventory'])) : PouchCart::MAX_QUANTITY,
+					'note' => $stock_note((int)$variant['inventory']),
+					'sku' => (string)$variant['sku'],
+					'image' => $variant['image_path'] ? appUrl('/'.$variant['image_path']) : '',
+					'imageAlt' => $variant['image_alt'] ?: $p['name'],
+				);
+			}, $variants);
+			?>
+			<form class="add-to-cart" method="post" action="<?php echo appUrl('/cart/add'); ?>"<?php if($has_options){ ?> data-variants="<?php echo h(json_encode($variant_data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)); ?>"<?php } ?>>
 				<?php echo csrfField(); ?>
 				<input type="hidden" name="product_id" value="<?php echo (int)$p['id']; ?>">
-				<div class="field">
-					<label for="quantity">Quantity</label>
-					<input id="quantity" type="number" name="quantity" value="1" min="1" max="<?php echo (int)$max; ?>" inputmode="numeric">
+				<?php if($has_options){ ?>
+					<div class="product-options">
+						<?php foreach($options as $i => $option){ $chosen = $v ? $v['option'.($i + 1)] : null; ?>
+							<div class="field">
+								<label for="option-<?php echo (int)$i; ?>"><?php echo h($option['name']); ?></label>
+								<select id="option-<?php echo (int)$i; ?>" name="option[]">
+									<?php foreach($option['values'] as $value){ ?>
+										<option value="<?php echo h($value); ?>"<?php echo $chosen === $value ? ' selected' : ''; ?>><?php echo h($value); ?></option>
+									<?php } ?>
+								</select>
+							</div>
+						<?php } ?>
+					</div>
+				<?php } ?>
+				<div class="add-to-cart-row">
+					<div class="field">
+						<label for="quantity">Quantity</label>
+						<input id="quantity" type="number" name="quantity" value="1" min="1" max="<?php echo (int)$max; ?>" inputmode="numeric">
+					</div>
+					<button class="button" type="submit" data-variant-button<?php echo $sold_out ? ' disabled' : ''; ?>><?php echo $sold_out ? ($v === null ? 'Unavailable' : 'Sold out') : 'Add to cart'; ?></button>
 				</div>
-				<button class="button" type="submit">Add to cart</button>
 			</form>
-			<?php if($p['track_inventory'] && (int)$p['inventory'] <= 5){ ?><p class="stock-note">Only <?php echo (int)$p['inventory']; ?> left</p><?php } ?>
+			<p class="stock-note" data-variant-note role="status"><?php echo h($sold_out ? '' : $stock_note($stock)); ?></p>
 		<?php } ?>
 		<div class="description"><?php echo paragraphs($p['description']); ?></div>
-		<?php if($p['sku']){ ?><p class="stock-note">SKU <?php echo h($p['sku']); ?></p><?php } ?>
+		<p class="stock-note" data-variant-sku<?php echo $current['sku'] ? '' : ' hidden'; ?>>SKU <span><?php echo h((string)$current['sku']); ?></span></p>
 	</div>
 </article>
 <?php
@@ -65,6 +108,19 @@ $structured = array(
 		'url' => appUrl('/products/'.$p['slug']),
 	),
 );
+if($has_options){
+	//A price range across the variants; in stock when any variant is
+	$any_in_stock = !$p['track_inventory'] || (int)$p['inventory'] > 0;
+	$structured['offers'] = array(
+		'@type' => 'AggregateOffer',
+		'lowPrice' => PouchMoney::toDecimalString($p['price_cents']),
+		'highPrice' => PouchMoney::toDecimalString($p['max_price_cents'] ?? $p['price_cents']),
+		'offerCount' => count($variants),
+		'priceCurrency' => $application_data['settings']['currency'],
+		'availability' => $any_in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+		'url' => appUrl('/products/'.$p['slug']),
+	);
+}
 if($p['description']){ $structured['description'] = PouchText::excerpt($p['description'], 5000); }
 if($p['sku']){ $structured['sku'] = $p['sku']; }
 if(count($images) > 0){ $structured['image'] = array_map(function($img){ return appUrl('/'.$img['path']); }, $images); }

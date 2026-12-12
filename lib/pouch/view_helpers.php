@@ -65,7 +65,11 @@ function currentAttr($is_current){
 	return $is_current ? ' aria-current="page"' : '';
 }
 
-function productImageUrl($product){
+//A variant's own image (its image_path, when loaded) wins over the product's
+function productImageUrl($product, $variant = null){
+	if(!empty($variant['image_path'])){
+		return appUrl('/'.$variant['image_path']);
+	}
 	return empty($product['image_path']) ? null : appUrl('/'.$product['image_path']);
 }
 

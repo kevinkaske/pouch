@@ -48,7 +48,7 @@ $button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfill
 					<tbody>
 						<?php foreach($view_data['items'] as $item){ ?>
 							<tr>
-								<td><?php if($item['product_id']){ ?><a href="<?php echo appUrl('/admin/products/edit/'.$item['product_id']); ?>"><?php echo h($item['name']); ?></a><?php }else{ echo h($item['name']); } ?></td>
+								<td><?php if($item['product_id']){ ?><a href="<?php echo appUrl('/admin/products/edit/'.$item['product_id']); ?>"><?php echo h($item['name']); ?></a><?php }else{ echo h($item['name']); } ?><?php if($item['variant_name']){ ?><div class="muted"><?php echo h($item['variant_name']); ?></div><?php } ?></td>
 								<td><?php echo $item['sku'] ? '<code>'.h($item['sku']).'</code>' : ''; ?></td>
 								<td class="num"><?php echo h(money($item['unit_price_cents'], $o['currency'])); ?></td>
 								<td class="num"><?php echo (int)$item['quantity']; ?></td>

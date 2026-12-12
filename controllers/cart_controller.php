@@ -14,7 +14,8 @@ class CartController extends ApplicationController{
 		$this->seo(array('noindex' => true));
 	}
 
-	//POST /cart/add with product_id and quantity
+	//POST /cart/add with product_id and quantity, plus option[] values for a
+	//product with options
 	function add(){
 		$product_id = (int)($_POST['product_id'] ?? 0);
 		$quantity = max(1, (int)($_POST['quantity'] ?? 1));
@@ -27,33 +28,47 @@ class CartController extends ApplicationController{
 			$this->redirect('/products');
 		}
 
-		$cart = PouchCart::fromSession();
-		if($product['track_inventory'] && (int)$product['inventory'] <= 0){
-			flash('error', $product['name'].' is sold out.');
-			$this->redirect('/products/'.$product['slug']);
+		$variant = null;
+		$name = $product['name'];
+		if(PouchVariants::hasOptions($product)){
+			$chosen = isset($_POST['option']) && is_array($_POST['option']) ? array_map(function($v){
+				return PouchText::input(is_string($v) ? $v : '');
+			}, array_values($_POST['option'])) : array();
+			$variant = count($chosen) === count(PouchVariants::options($product)) ? PouchVariants::find($this->db, $product['id'], $chosen) : null;
+			if($variant === null){
+				flash('error', 'Choose '.implode(' and ', array_map(function($o){ return strtolower($o['name']); }, PouchVariants::options($product))).' first.');
+				$this->redirect('/products/'.$product['slug']);
+			}
+			$name .= ' ('.PouchVariants::label($variant).')';
 		}
-		if(!$cart->add($product_id, $quantity)){
+
+		$cart = PouchCart::fromSession();
+		if($product['track_inventory'] && (int)($variant ? $variant['inventory'] : $product['inventory']) <= 0){
+			flash('error', $name.' is sold out.');
+			$this->redirect('/products/'.$product['slug'].($variant ? '?variant='.$variant['id'] : ''));
+		}
+		if(!$cart->add($product_id, $quantity, $variant ? $variant['id'] : null)){
 			flash('error', 'Your cart is full. Check out or remove something first.');
 			$this->redirect('/cart');
 		}
-		flash('notice', $product['name'].' was added to your cart.');
+		flash('notice', $name.' was added to your cart.');
 		$this->redirect('/cart');
 	}
 
-	//POST /cart/update with quantities[product_id] = quantity
+	//POST /cart/update with quantities[line key] = quantity
 	function update(){
 		$cart = PouchCart::fromSession();
 		$quantities = isset($_POST['quantities']) && is_array($_POST['quantities']) ? $_POST['quantities'] : array();
-		foreach($quantities as $product_id => $quantity){
-			$cart->set($product_id, is_string($quantity) && ctype_digit($quantity) ? (int)$quantity : 0);
+		foreach($quantities as $key => $quantity){
+			$cart->set($key, is_string($quantity) && ctype_digit($quantity) ? (int)$quantity : 0);
 		}
 		flash('notice', 'Your cart was updated.');
 		$this->redirect('/cart');
 	}
 
-	//POST /cart/remove with product_id
+	//POST /cart/remove with key (a line key from the cart page)
 	function remove(){
-		PouchCart::fromSession()->remove((int)($_POST['product_id'] ?? 0));
+		PouchCart::fromSession()->remove(is_string($_POST['key'] ?? null) ? $_POST['key'] : '');
 		flash('notice', 'The item was removed from your cart.');
 		$this->redirect('/cart');
 	}

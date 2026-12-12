@@ -1,5 +1,6 @@
 <?php
-//The shopping cart lives in the visitor's session as product id => quantity.
+//The shopping cart lives in the visitor's session as key => quantity, where the
+//key is a product id, or "product id:variant id" for a product with options.
 //Prices are always read fresh from the database, never from the session.
 final class PouchCart{
 	const MAX_QUANTITY = 99;
@@ -31,36 +32,50 @@ final class PouchCart{
 		return count($this->items) === 0;
 	}
 
-	public function add($product_id, $quantity){
+	//The session key for a product, or for one of its variants: "12" or "12:5"
+	public static function key($product_id, $variant_id = null){
+		return $variant_id === null ? (string)(int)$product_id : (int)$product_id.':'.(int)$variant_id;
+	}
+
+	//array($product_id, $variant_id or null), or null for a malformed key
+	public static function parseKey($key){
+		if(preg_match('/^([1-9]\d{0,9})(?::([1-9]\d{0,9}))?$/', (string)$key, $m) !== 1){
+			return null;
+		}
+		return array((int)$m[1], isset($m[2]) ? (int)$m[2] : null);
+	}
+
+	public function add($product_id, $quantity, $variant_id = null){
 		$product_id = (int)$product_id;
 		$quantity = (int)$quantity;
-		if($product_id <= 0 || $quantity <= 0){
+		if($product_id <= 0 || $quantity <= 0 || ($variant_id !== null && (int)$variant_id <= 0)){
 			return false;
 		}
-		if(!isset($this->items[$product_id]) && count($this->items) >= self::MAX_LINES){
+		$key = self::key($product_id, $variant_id);
+		if(!isset($this->items[$key]) && count($this->items) >= self::MAX_LINES){
 			return false;
 		}
-		$current = $this->items[$product_id] ?? 0;
-		$this->items[$product_id] = min(self::MAX_QUANTITY, $current + $quantity);
+		$current = $this->items[$key] ?? 0;
+		$this->items[$key] = min(self::MAX_QUANTITY, $current + $quantity);
 		return true;
 	}
 
-	//Quantity 0 removes the line
-	public function set($product_id, $quantity){
-		$product_id = (int)$product_id;
+	//Quantity 0 removes the line. $key is from key() (a product id works too).
+	public function set($key, $quantity){
+		$key = (string)$key;
 		$quantity = (int)$quantity;
-		if(!isset($this->items[$product_id])){
+		if(!isset($this->items[$key])){
 			return;
 		}
 		if($quantity <= 0){
-			unset($this->items[$product_id]);
+			unset($this->items[$key]);
 		}else{
-			$this->items[$product_id] = min(self::MAX_QUANTITY, $quantity);
+			$this->items[$key] = min(self::MAX_QUANTITY, $quantity);
 		}
 	}
 
-	public function remove($product_id){
-		unset($this->items[(int)$product_id]);
+	public function remove($key){
+		unset($this->items[(string)$key]);
 	}
 
 	public function clear(){
@@ -69,9 +84,11 @@ final class PouchCart{
 		}
 	}
 
-	//Lines with current product data. Products that are gone or no longer for sale
-	//are dropped, and quantities are reduced to what's in stock. Returns
-	//array($lines, $subtotal_cents, $notices) where notices explain any changes.
+	//Lines with current product data. Products or variants that are gone or no
+	//longer for sale are dropped, and quantities are reduced to what's in stock.
+	//Returns array($lines, $subtotal_cents, $notices) where notices explain any
+	//changes. Each line has key, product, variant (or null), variant_name,
+	//unit_price_cents, quantity and line_total_cents.
 	public function lines($db){
 		$lines = array();
 		$notices = array();
@@ -80,37 +97,71 @@ final class PouchCart{
 			return array($lines, 0, $notices);
 		}
 
-		$db->where('id', array_keys($this->items), 'IN');
+		$parsed = array();
+		foreach(array_keys($this->items) as $key){
+			$ids = self::parseKey($key);
+			if($ids === null){
+				unset($this->items[$key]);
+				continue;
+			}
+			$parsed[(string)$key] = $ids;
+		}
+		if(count($parsed) === 0){
+			return array($lines, 0, $notices);
+		}
+
+		$db->where('id', array_unique(array_column($parsed, 0)), 'IN');
 		$db->where('status', 'active');
 		$products = array();
 		foreach($db->get('products') as $product){
 			$products[(int)$product['id']] = $product;
 		}
+		$variants = array();
+		$variant_ids = array_values(array_filter(array_column($parsed, 1)));
+		if(count($variant_ids) > 0){
+			$db->where('v.id', $variant_ids, 'IN');
+			$db->join('product_images i', 'i.id = v.image_id', 'LEFT');
+			foreach($db->get('product_variants v', null, array('v.*', 'i.path AS image_path')) as $variant){
+				$variants[(int)$variant['id']] = $variant;
+			}
+		}
 
-		foreach($this->items as $product_id => $quantity){
-			if(!isset($products[$product_id])){
-				unset($this->items[$product_id]);
+		foreach($parsed as $key => list($product_id, $variant_id)){
+			$quantity = (int)$this->items[$key];
+			$product = $products[$product_id] ?? null;
+			$variant = $variant_id !== null ? ($variants[$variant_id] ?? null) : null;
+			$has_options = $product !== null && PouchVariants::hasOptions($product);
+			$valid = $product !== null && ($variant_id === null
+				? !$has_options
+				: $variant !== null && (int)$variant['product_id'] === $product_id && $has_options);
+			if(!$valid){
+				unset($this->items[$key]);
 				$notices[] = 'An item in your cart is no longer available and was removed.';
 				continue;
 			}
-			$product = $products[$product_id];
+			$name = $product['name'].($variant ? ' ('.PouchVariants::label($variant).')' : '');
 			if($product['track_inventory']){
-				$stock = max(0, (int)$product['inventory']);
+				$stock = max(0, (int)($variant ? $variant['inventory'] : $product['inventory']));
 				if($stock === 0){
-					unset($this->items[$product_id]);
-					$notices[] = $product['name'].' is sold out and was removed from your cart.';
+					unset($this->items[$key]);
+					$notices[] = $name.' is sold out and was removed from your cart.';
 					continue;
 				}
 				if($quantity > $stock){
 					$quantity = $stock;
-					$this->items[$product_id] = $stock;
-					$notices[] = 'Only '.$stock.' of '.$product['name'].' left, so your cart was updated.';
+					$this->items[$key] = $stock;
+					$notices[] = 'Only '.$stock.' of '.$name.' left, so your cart was updated.';
 				}
 			}
-			$line_total = (int)$product['price_cents'] * $quantity;
+			$unit = (int)($variant ? $variant['price_cents'] : $product['price_cents']);
+			$line_total = $unit * $quantity;
 			$subtotal += $line_total;
 			$lines[] = array(
+				'key' => (string)$key,
 				'product' => $product,
+				'variant' => $variant,
+				'variant_name' => $variant ? PouchVariants::label($variant) : null,
+				'unit_price_cents' => $unit,
 				'quantity' => $quantity,
 				'line_total_cents' => $line_total,
 			);

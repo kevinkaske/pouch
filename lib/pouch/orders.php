@@ -104,25 +104,36 @@ final class PouchOrders{
 			$db->where('id', $order_id);
 			$db->update('orders', array('number' => $number));
 
+			$variant_products = array();
 			foreach($lines as $line){
 				$product = $line['product'];
+				$variant = $line['variant'];
 				if($product['track_inventory']){
-					$db->where('id', $product['id']);
+					//Only take stock that's still there, even if another order got in first
+					$db->where('id', $variant ? $variant['id'] : $product['id']);
 					$db->where('inventory', $line['quantity'], '>=');
-					$db->update('products', array('inventory' => $db->dec($line['quantity'])));
+					$db->update($variant ? 'product_variants' : 'products', array('inventory' => $db->dec($line['quantity'])));
 					if($db->count !== 1){
-						throw new PouchCheckoutException($product['name'].' just sold out. Please review your cart.');
+						throw new PouchCheckoutException($product['name'].($variant ? ' ('.$line['variant_name'].')' : '').' just sold out. Please review your cart.');
 					}
+				}
+				if($variant){
+					$variant_products[(int)$product['id']] = true;
 				}
 				$db->insert('order_items', array(
 					'order_id' => $order_id,
 					'product_id' => $product['id'],
+					'variant_id' => $variant ? $variant['id'] : null,
 					'name' => $product['name'],
-					'sku' => $product['sku'],
-					'unit_price_cents' => $product['price_cents'],
+					'variant_name' => $line['variant_name'],
+					'sku' => $variant ? $variant['sku'] : $product['sku'],
+					'unit_price_cents' => $line['unit_price_cents'],
 					'quantity' => $line['quantity'],
 					'line_total_cents' => $line['line_total_cents'],
 				));
+			}
+			foreach(array_keys($variant_products) as $product_id){
+				PouchVariants::syncProduct($db, $product_id);
 			}
 			self::addEvent($db, $order_id, 'placed', 'Order placed by the customer.');
 			$db->commit();
@@ -164,9 +175,17 @@ final class PouchOrders{
 					if($item['product_id'] === null){
 						continue;
 					}
-					$db->where('id', $item['product_id']);
-					$db->where('track_inventory', 1);
-					$db->update('products', array('inventory' => $db->inc((int)$item['quantity'])));
+					if($item['variant_id'] !== null){
+						$db->rawQuery('UPDATE product_variants v JOIN products p ON p.id = v.product_id
+							SET v.inventory = v.inventory + ? WHERE v.id = ? AND p.track_inventory = 1',
+							array((int)$item['quantity'], (int)$item['variant_id']));
+						PouchVariants::syncProduct($db, $item['product_id']);
+						continue;
+					}
+					//A product that has variants now keeps its stock on them
+					$db->rawQuery('UPDATE products SET inventory = inventory + ? WHERE id = ? AND track_inventory = 1
+						AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id)',
+						array((int)$item['quantity'], (int)$item['product_id']));
 				}
 			}
 			$messages = array(

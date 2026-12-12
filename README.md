@@ -34,6 +34,8 @@ management — together in one small, approachable application you host yourself
 **For merchants (the admin, at `/admin`)**
 - First-run setup that creates your admin account and names your store, with optional sample products to try things out.
 - Products with a price, optional compare-at price, SKU, up to 10 images (with alt text), inventory tracking and a draft / active / archived status.
+- Product options such as Size and Color (up to 3 per product). Each combination is a variant with its own price,
+  compare-at price, SKU, stock and image; shoppers choose from the options on the product page.
 - Categories for organizing the storefront.
 - Orders, with a simple workflow: *awaiting payment → paid → fulfilled*, or *cancelled* (which returns tracked stock).
   Add tracking details when you fulfill, and keep internal notes on each order's timeline.
@@ -58,7 +60,7 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): product variants, customer accounts, discounts, shipping and
+**Not yet** — on the [roadmap](ROADMAP.md): customer accounts, discounts, shipping and
 tax rules beyond a flat rate, and storefront themes.
 
 ## Requirements

@@ -31,12 +31,15 @@ class AdminProductsController extends AdminController{
 		$this->form(array(
 			'id' => null, 'name' => '', 'slug' => '', 'description' => '', 'price_cents' => '', 'compare_at_cents' => null,
 			'sku' => '', 'track_inventory' => 1, 'inventory' => 0, 'status' => 'draft', 'category_id' => null, 'image_path' => null,
+			'options_json' => null,
 		), array(), 'New product');
 	}
 
 	//POST /admin/products/create
 	function create(){
 		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST);
+		list($options, $option_errors) = PouchVariants::validateOptions($_POST);
+		$errors = array_merge($errors, $option_errors);
 		list($images, $image_error) = $this->upload(PouchImages::MAX_PER_PRODUCT);
 		if($image_error){
 			$errors['images'] = $image_error;
@@ -45,13 +48,17 @@ class AdminProductsController extends AdminController{
 			$now = date('Y-m-d H:i:s');
 			$product['created_at'] = $now;
 			$product['updated_at'] = $now;
+			$product['options_json'] = count($options) > 0 ? json_encode($options, JSON_UNESCAPED_UNICODE) : null;
 			$id = $this->db->insert('products', $product);
 			PouchImages::attach($this->db, $id, $images);
-			flash('notice', $product['name'].' was created.');
+			if(count($options) > 0){
+				PouchVariants::sync($this->db, $id, $options, array(), array('price_cents' => $product['price_cents'], 'compare_at_cents' => $product['compare_at_cents'], 'inventory' => 0));
+			}
+			flash('notice', $product['name'].' was created.'.(count($options) > 0 ? ' Set the price and stock of each variant below.' : ''));
 			$this->redirect('/admin/products/edit/'.$id);
 		}
 		$this->discard($images);
-		$this->form(array_merge($product, array('id' => null, 'image_path' => null)), $errors, 'New product', $_POST);
+		$this->form(array_merge($product, array('id' => null, 'image_path' => null, 'options_json' => null)), $errors, 'New product', $_POST);
 	}
 
 	//GET /admin/products/edit/{id}
@@ -63,18 +70,36 @@ class AdminProductsController extends AdminController{
 	//POST /admin/products/update/{id}
 	function update(){
 		$existing = $this->findOr404('products');
-		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST, $existing['id']);
+		$variants = PouchVariants::forProduct($this->db, $existing['id']);
+		$has_variants = count($variants) > 0;
+		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST, $existing['id'], $has_variants);
+		list($edits, $variant_errors) = PouchVariants::validateVariants($this->db, $variants, $_POST, $existing['id']);
+		list($options, $option_errors) = PouchVariants::validateOptions($_POST);
+		$errors = array_merge($errors, $variant_errors, $option_errors);
 		list($images, $image_error) = $this->upload(PouchImages::MAX_PER_PRODUCT - PouchImages::count($this->db, $existing['id']));
 		if($image_error){
 			$errors['images'] = $image_error;
 		}
 		if(count($errors) === 0){
 			$product['updated_at'] = date('Y-m-d H:i:s');
+			$product['options_json'] = count($options) > 0 ? json_encode($options, JSON_UNESCAPED_UNICODE) : null;
 			$this->db->where('id', $existing['id']);
 			$this->db->update('products', $product);
 			PouchImages::saveAltText($this->db, $existing['id'], isset($_POST['image_alt']) && is_array($_POST['image_alt']) ? $_POST['image_alt'] : array());
 			PouchImages::attach($this->db, $existing['id'], $images);
-			flash('notice', $product['name'].' was saved.');
+			$message = $product['name'].' was saved.';
+			if(count($options) > 0 || $has_variants){
+				//New variants start at the lowest current price, with no stock
+				$prices = array_column($edits, 'price_cents');
+				$default_price = count($prices) > 0 ? min($prices) : (int)($product['price_cents'] ?? $existing['price_cents']);
+				$added = PouchVariants::sync($this->db, $existing['id'], $options, $edits, array('price_cents' => $default_price, 'inventory' => 0));
+				if($added > 0){
+					$message .= ' '.$added.' new '.($added === 1 ? 'variant was' : 'variants were').' added with no stock. Set '.($added === 1 ? 'its' : 'their').' price and stock below.';
+				}elseif(count($options) === 0){
+					$message .= ' It no longer has options. Check its price and stock.';
+				}
+			}
+			flash('notice', $message);
 			$this->redirect('/admin/products/edit/'.$existing['id']);
 		}
 		$this->discard($images);
@@ -123,6 +148,29 @@ class AdminProductsController extends AdminController{
 			'inventory' => $raw !== null ? PouchText::input($raw['inventory'] ?? '') : (string)$product['inventory'],
 		);
 		$this->values['errors'] = $errors;
+		//Options as saved, or as typed when the form has errors
+		$options = PouchVariants::options($product);
+		$this->values['option_fields'] = array();
+		for($i = 0; $i < PouchVariants::MAX_OPTIONS; $i++){
+			$this->values['option_fields'][] = $raw !== null
+				? array('name' => PouchText::input(is_string($raw['option_name'][$i] ?? null) ? $raw['option_name'][$i] : ''), 'values' => PouchText::input(is_string($raw['option_values'][$i] ?? null) ? $raw['option_values'][$i] : ''))
+				: array('name' => $options[$i]['name'] ?? '', 'values' => isset($options[$i]) ? implode(', ', $options[$i]['values']) : '');
+		}
+		$this->values['variants'] = $product['id'] ? PouchVariants::forProduct($this->db, $product['id']) : array();
+		$this->values['variant_fields'] = array();
+		foreach($this->values['variants'] as $variant){
+			$posted = $raw !== null && isset($raw['variants'][$variant['id']]) && is_array($raw['variants'][$variant['id']]) ? $raw['variants'][$variant['id']] : null;
+			$value = function($name, $saved) use ($posted){
+				return $posted !== null ? PouchText::input(is_string($posted[$name] ?? null) ? $posted[$name] : '') : $saved;
+			};
+			$this->values['variant_fields'][$variant['id']] = array(
+				'price' => $value('price', PouchMoney::toDecimalString($variant['price_cents'])),
+				'compare_at' => $value('compare_at', PouchMoney::toDecimalString($variant['compare_at_cents'])),
+				'sku' => $value('sku', (string)$variant['sku']),
+				'inventory' => $value('inventory', (string)$variant['inventory']),
+				'image_id' => $value('image_id', (string)$variant['image_id']),
+			);
+		}
 		$this->values['categories'] = PouchCatalog::categories($this->db);
 		$this->values['images'] = $product['id'] ? PouchImages::forProduct($this->db, $product['id']) : array();
 		//Alt text as typed, when the form is shown again with errors

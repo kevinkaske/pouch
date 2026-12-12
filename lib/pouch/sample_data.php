@@ -50,7 +50,49 @@ final class PouchSampleData{
 			));
 			$added++;
 		}
+		if(self::loadApron($db, $category_ids['sample-bags'], $now)){
+			$added++;
+		}
 		return $added;
+	}
+
+	//A product with options, to show variants: two colors in two sizes
+	private static function loadApron($db, $category_id, $now){
+		$db->where('slug', 'sample-linen-apron');
+		if($db->has('products')){
+			return false;
+		}
+		$options = array(
+			array('name' => 'Color', 'values' => array('Natural', 'Slate')),
+			array('name' => 'Size', 'values' => array('S/M', 'L/XL')),
+		);
+		$id = $db->insert('products', array(
+			'category_id' => $category_id,
+			'name' => 'Sample Linen Apron',
+			'slug' => 'sample-linen-apron',
+			'description' => 'A linen apron in two colors and two sizes, to show product options. One combination is sold out. This is sample data.',
+			'options_json' => json_encode($options),
+			'price_cents' => 3200,
+			'inventory' => 0,
+			'track_inventory' => 1,
+			'status' => 'active',
+			'is_sample' => 1,
+			'created_at' => $now,
+			'updated_at' => $now,
+		));
+		PouchVariants::sync($db, $id, $options, array(), array('price_cents' => 3200, 'inventory' => 0));
+		$stock = array('Natural S/M' => 8, 'Natural L/XL' => 5, 'Slate S/M' => 2, 'Slate L/XL' => 0);
+		foreach(PouchVariants::forProduct($db, $id) as $variant){
+			$large = $variant['option2'] === 'L/XL';
+			$db->where('id', $variant['id']);
+			$db->update('product_variants', array(
+				'price_cents' => $large ? 3600 : 3200,
+				'inventory' => $stock[$variant['option1'].' '.$variant['option2']],
+				'sku' => 'SAMPLE-APRON-'.strtoupper(substr($variant['option1'], 0, 3)).'-'.($large ? 'LXL' : 'SM'),
+			));
+		}
+		PouchVariants::syncProduct($db, $id);
+		return true;
 	}
 
 	public static function exists($db){

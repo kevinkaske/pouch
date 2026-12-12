@@ -20,27 +20,28 @@
 					<tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col" class="num">Total</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr>
 				</thead>
 				<tbody>
-					<?php foreach($view_data['lines'] as $line){ $p = $line['product']; $image = productImageUrl($p); ?>
+					<?php foreach($view_data['lines'] as $n => $line){ $p = $line['product']; $image = productImageUrl($p, $line['variant']); $label = $p['name'].($line['variant_name'] ? ', '.$line['variant_name'] : ''); ?>
 						<tr>
 							<td class="item">
 								<div class="cart-item">
 									<?php if($image){ ?><img class="product-image" src="<?php echo h($image); ?>" alt=""><?php }else{ ?><div class="product-image product-image-empty"><?php echo bagIcon(); ?></div><?php } ?>
 									<div>
-										<a href="<?php echo appUrl('/products/'.$p['slug']); ?>"><?php echo h($p['name']); ?></a>
-										<div class="stock-note tabular"><?php echo h(money($p['price_cents'])); ?> each</div>
+										<a href="<?php echo appUrl('/products/'.$p['slug'].($line['variant'] ? '?variant='.(int)$line['variant']['id'] : '')); ?>"><?php echo h($p['name']); ?></a>
+										<?php if($line['variant_name']){ ?><div class="variant-name"><?php echo h($line['variant_name']); ?></div><?php } ?>
+										<div class="stock-note tabular"><?php echo h(money($line['unit_price_cents'])); ?> each</div>
 									</div>
 								</div>
 							</td>
 							<td>
-								<label class="visually-hidden" for="qty-<?php echo (int)$p['id']; ?>">Quantity of <?php echo h($p['name']); ?></label>
-								<input form="cart-update" id="qty-<?php echo (int)$p['id']; ?>" type="number" name="quantities[<?php echo (int)$p['id']; ?>]" value="<?php echo (int)$line['quantity']; ?>" min="0" max="<?php echo PouchCart::MAX_QUANTITY; ?>" inputmode="numeric">
+								<label class="visually-hidden" for="qty-<?php echo (int)$n; ?>">Quantity of <?php echo h($label); ?></label>
+								<input form="cart-update" id="qty-<?php echo (int)$n; ?>" type="number" name="quantities[<?php echo h($line['key']); ?>]" value="<?php echo (int)$line['quantity']; ?>" min="0" max="<?php echo PouchCart::MAX_QUANTITY; ?>" inputmode="numeric">
 							</td>
 							<td class="num"><?php echo h(money($line['line_total_cents'])); ?></td>
 							<td>
 								<form method="post" action="<?php echo appUrl('/cart/remove'); ?>">
 									<?php echo csrfField(); ?>
-									<input type="hidden" name="product_id" value="<?php echo (int)$p['id']; ?>">
-									<button class="button-link" type="submit">Remove<span class="visually-hidden"> <?php echo h($p['name']); ?></span></button>
+									<input type="hidden" name="key" value="<?php echo h($line['key']); ?>">
+									<button class="button-link" type="submit">Remove<span class="visually-hidden"> <?php echo h($label); ?></span></button>
 								</form>
 							</td>
 						</tr>

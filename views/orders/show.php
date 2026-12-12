@@ -51,7 +51,7 @@ $settings = $application_data['settings'];
 			<tbody>
 				<?php foreach($view_data['items'] as $item){ ?>
 					<tr>
-						<td class="item"><?php echo h($item['name']); ?> <span class="stock-note tabular"><?php echo h(money($item['unit_price_cents'], $o['currency'])); ?> each</span></td>
+						<td class="item"><?php echo h($item['name']); ?><?php if($item['variant_name']){ ?> <span class="variant-name"><?php echo h($item['variant_name']); ?></span><?php } ?> <span class="stock-note tabular"><?php echo h(money($item['unit_price_cents'], $o['currency'])); ?> each</span></td>
 						<td class="num"><?php echo (int)$item['quantity']; ?></td>
 						<td class="num"><?php echo h(money($item['line_total_cents'], $o['currency'])); ?></td>
 					</tr>

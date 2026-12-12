@@ -20,6 +20,9 @@ site doesn't promise more than that.
 **Running the store (admin)**
 - Guided first-run setup: create the admin account and name the store in one screen, with optional sample products.
 - Products: price, optional "compare-at" sale price, SKU, up to 10 images with alt text, and draft / active / archived status.
+- Product options and variants: up to 3 options (such as Size and Color) per product, and each combination has its
+  own price, sale price, SKU, stock and image. Shoppers pick their options on the product page, and stock is
+  tracked per variant.
 - Inventory tracking. The storefront never sells more than you have in stock, even when two shoppers check out at
   the same moment.
 - Categories to organize the storefront.
@@ -58,7 +61,7 @@ site doesn't promise more than that.
 ## Not available yet (don't claim)
 
 - Payment providers other than Stripe (PayPal and others). Refunds from inside Pouch (they're made in Stripe).
-- Product variants (sizes and colors). Image resizing.
+- Image resizing.
 - Customer accounts, discount codes, shipping zones, regional or automatic tax.
 - Staff roles with limited permissions.
 - Themes, reports, an API, a hosted version, apps or integrations.
@@ -98,6 +101,7 @@ They show **sample data**: "Sample Store", products named "Sample …", customer
 | `admin-sign-in.png` | Sign-in screen (Pouch branded, with the tagline) |
 | `store-home.png`, `store-product.png`, `store-cart.png`, `store-checkout.png` | Storefront, desktop |
 | `store-*-mobile.png` | Storefront on a phone |
+| `store-product-options.png`, `admin-product-variants.png` | A product with options (Color and Size) in the store, and its variants in the admin |
 
 ## Working in this repository
 

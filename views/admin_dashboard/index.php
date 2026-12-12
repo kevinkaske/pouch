@@ -49,11 +49,11 @@
 	<section class="card" aria-labelledby="low-stock">
 		<h2 id="low-stock">Low stock</h2>
 		<?php if(count($view_data['low_stock']) === 0){ ?>
-			<p class="muted">Every active product has more than 3 in stock.</p>
+			<p class="muted">Every active product and variant has more than 3 in stock.</p>
 		<?php }else{ ?>
 			<ul>
 				<?php foreach($view_data['low_stock'] as $p){ ?>
-					<li><a href="<?php echo appUrl('/admin/products/edit/'.$p['id']); ?>"><?php echo h($p['name']); ?></a> — <span class="tabular"><?php echo (int)$p['inventory'] <= 0 ? 'Sold out' : (int)$p['inventory'].' left'; ?></span></li>
+					<li><a href="<?php echo appUrl('/admin/products/edit/'.$p['id']); ?>"><?php echo h($p['name']); ?></a><?php if($p['variant_name'] !== null){ ?> <span class="muted">(<?php echo h($p['variant_name']); ?>)</span><?php } ?> — <span class="tabular"><?php echo (int)$p['inventory'] <= 0 ? 'Sold out' : (int)$p['inventory'].' left'; ?></span></li>
 				<?php } ?>
 			</ul>
 		<?php } ?>

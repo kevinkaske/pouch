@@ -25,6 +25,11 @@ each release says how to upgrade.
   checkout expired. Shoppers can pay later from their order page. With online payment, order emails are sent once
   the payment is confirmed. Choose it in **Settings → Payment** once `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
   are set. Manual payment is still the default.
+- Product options and variants. A product can have up to 3 options (such as Size and Color); every combination is
+  a variant with its own price, compare-at price, SKU, stock and image. The product page has a picker for each
+  option that updates the price, stock and image, and works without JavaScript too. The cart, checkout, orders,
+  emails and low-stock list show the variant, stock is taken from and returned to the variant, and listings show
+  "From" the lowest price. Sample data includes a product with options. Products without options are unchanged.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

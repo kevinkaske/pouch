@@ -86,3 +86,16 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .image-list-body { flex: 1; min-width: 0; }
 .image-list-actions { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-top: var(--space-2); font-size: 14px; }
 .thumb-lg { width: 64px; height: 64px; flex: none; }
+
+/* Product options and variants */
+#options summary { cursor: pointer; font-weight: 600; margin-bottom: var(--space-3); }
+#options .option-row { margin-top: var(--space-3); }
+.variant-table th[scope="row"] { font-weight: 600; white-space: nowrap; }
+.variant-table td { vertical-align: top; min-width: 110px; }
+.variant-table input, .variant-table select { width: 100%; }
+.variant-table .field-error { white-space: normal; max-width: 200px; }
+#variants .check { margin-top: var(--space-4); }
+#variants { margin-top: var(--space-6); }
+.variant-table td:nth-child(2), .variant-table td:nth-child(3) { width: 150px; }
+.variant-table td:nth-child(4) { min-width: 240px; }
+.variant-table td:nth-child(5) { width: 110px; }

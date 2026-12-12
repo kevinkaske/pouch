@@ -7,6 +7,14 @@ $action = $is_new ? appUrl('/admin/products/create') : appUrl('/admin/products/u
 $currency = $application_data['settings']['currency'];
 $symbol = PouchMoney::CURRENCIES[$currency]['symbol'] ?? $currency;
 $images = $view_data['images'];
+$variants = $view_data['variants'];
+$has_variants = count($variants) > 0;
+$track_inventory_field = function() use ($p){ ?>
+	<div class="field check">
+		<input id="field-track_inventory" type="checkbox" name="track_inventory" value="1"<?php echo $p['track_inventory'] ? ' checked' : ''; ?>>
+		<label for="field-track_inventory">Track inventory <span class="hint">When on, customers can't buy more than you have in stock.</span></label>
+	</div>
+<?php };
 ?>
 <div class="page-header">
 	<div>
@@ -37,6 +45,7 @@ $images = $view_data['images'];
 					<?php echo fieldError($e, 'description'); ?>
 				</div>
 			</section>
+			<?php if(!$has_variants){ ?>
 			<section class="card" aria-labelledby="pricing-heading">
 				<h2 id="pricing-heading">Pricing</h2>
 				<div class="field-row">
@@ -66,10 +75,29 @@ $images = $view_data['images'];
 						<?php echo fieldError($e, 'inventory'); ?>
 					</div>
 				</div>
-				<div class="field check">
-					<input id="field-track_inventory" type="checkbox" name="track_inventory" value="1"<?php echo $p['track_inventory'] ? ' checked' : ''; ?>>
-					<label for="field-track_inventory">Track inventory <span class="hint">When on, customers can't buy more than you have in stock.</span></label>
-				</div>
+				<?php $track_inventory_field(); ?>
+			</section>
+			<?php } ?>
+			<?php $open = $has_variants || count(array_filter(array_column($view_data['option_fields'], 'name'))) > 0 || count(array_filter(array_keys($e), function($k){ return strpos($k, 'option_') === 0; })) > 0; ?>
+			<section class="card" id="options" aria-labelledby="options-heading">
+				<h2 id="options-heading">Options</h2>
+				<details<?php echo $open ? ' open' : ''; ?>>
+					<summary><?php echo $open ? 'Options such as size or color' : 'Add options such as size or color'; ?></summary>
+					<p class="hint">If this product comes in different versions, list them here. Each combination becomes a variant with its own price, SKU, stock and image. Renaming or removing a choice removes its variant.<?php if($is_new){ ?> New variants start with this product's price and no stock.<?php } ?></p>
+					<?php foreach($view_data['option_fields'] as $i => $option){ $key = 'option_'.$i; ?>
+						<div class="field-row option-row">
+							<div class="field">
+								<label for="field-<?php echo h($key); ?>">Option <?php echo $i + 1; ?> name</label>
+								<input id="field-<?php echo h($key); ?>" type="text" name="option_name[<?php echo (int)$i; ?>]" value="<?php echo h($option['name']); ?>" placeholder="<?php echo h(array('Size', 'Color', 'Material')[$i]); ?>" maxlength="40"<?php echo fieldErrorAttrs($e, $key); ?>>
+							</div>
+							<div class="field">
+								<label for="field-<?php echo h($key); ?>-values">Choices <span class="muted">(separated by commas)</span></label>
+								<input id="field-<?php echo h($key); ?>-values" type="text" name="option_values[<?php echo (int)$i; ?>]" value="<?php echo h($option['values']); ?>" placeholder="<?php echo h(array('Small, Medium, Large', 'Natural, Black', 'Cotton, Linen')[$i]); ?>">
+							</div>
+						</div>
+						<?php echo fieldError($e, $key); ?>
+					<?php } ?>
+				</details>
 			</section>
 		</div>
 		<div>
@@ -135,6 +163,51 @@ $images = $view_data['images'];
 			</section>
 		</div>
 	</div>
+	<?php if($has_variants){ ?>
+		<section class="card" id="variants" aria-labelledby="variants-heading">
+			<h2 id="variants-heading">Variants</h2>
+			<p class="hint">Listings show the lowest price. Stock is per variant.</p>
+			<div class="table-wrap">
+				<table class="data variant-table">
+					<thead><tr><th scope="col">Variant</th><th scope="col">Price</th><th scope="col">Compare-at</th><th scope="col">SKU</th><th scope="col">Stock</th><?php if(count($images) > 0){ ?><th scope="col">Image</th><?php } ?></tr></thead>
+					<tbody>
+						<?php foreach($variants as $variant){ $id = (int)$variant['id']; $vf = $view_data['variant_fields'][$id]; $label = PouchVariants::label($variant); $k = 'variant_'.$id.'_'; ?>
+							<tr>
+								<th scope="row"><?php echo h($label); ?></th>
+								<td>
+									<div class="input-prefix"><span aria-hidden="true"><?php echo h($symbol); ?></span><input id="field-<?php echo $k; ?>price" type="text" inputmode="decimal" name="variants[<?php echo $id; ?>][price]" value="<?php echo h($vf['price']); ?>" aria-label="Price of <?php echo h($label); ?>"<?php echo fieldErrorAttrs($e, $k.'price'); ?>></div>
+									<?php echo fieldError($e, $k.'price'); ?>
+								</td>
+								<td>
+									<div class="input-prefix"><span aria-hidden="true"><?php echo h($symbol); ?></span><input id="field-<?php echo $k; ?>compare_at" type="text" inputmode="decimal" name="variants[<?php echo $id; ?>][compare_at]" value="<?php echo h($vf['compare_at']); ?>" aria-label="Compare-at price of <?php echo h($label); ?>"<?php echo fieldErrorAttrs($e, $k.'compare_at'); ?>></div>
+									<?php echo fieldError($e, $k.'compare_at'); ?>
+								</td>
+								<td>
+									<input id="field-<?php echo $k; ?>sku" type="text" name="variants[<?php echo $id; ?>][sku]" value="<?php echo h($vf['sku']); ?>" aria-label="SKU of <?php echo h($label); ?>"<?php echo fieldErrorAttrs($e, $k.'sku'); ?>>
+									<?php echo fieldError($e, $k.'sku'); ?>
+								</td>
+								<td>
+									<input id="field-<?php echo $k; ?>inventory" type="number" min="0" inputmode="numeric" name="variants[<?php echo $id; ?>][inventory]" value="<?php echo h($vf['inventory']); ?>" aria-label="Stock of <?php echo h($label); ?>"<?php echo fieldErrorAttrs($e, $k.'inventory'); ?>>
+									<?php echo fieldError($e, $k.'inventory'); ?>
+								</td>
+								<?php if(count($images) > 0){ ?>
+									<td>
+										<select name="variants[<?php echo $id; ?>][image_id]" aria-label="Image for <?php echo h($label); ?>">
+											<option value="">Product image</option>
+											<?php foreach($images as $i => $img){ ?>
+												<option value="<?php echo (int)$img['id']; ?>"<?php echo $vf['image_id'] === (string)$img['id'] ? ' selected' : ''; ?>>Image <?php echo $i + 1; ?><?php echo $img['alt_text'] ? ': '.h(PouchText::excerpt($img['alt_text'], 30)) : ''; ?></option>
+											<?php } ?>
+										</select>
+									</td>
+								<?php } ?>
+							</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div>
+			<?php $track_inventory_field(); ?>
+		</section>
+	<?php } ?>
 	<div class="actions">
 		<button class="button" type="submit"><?php echo $is_new ? 'Create product' : 'Save product'; ?></button>
 		<a href="<?php echo appUrl('/admin/products'); ?>">Cancel</a>

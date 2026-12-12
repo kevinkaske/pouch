@@ -44,7 +44,7 @@
 							<td><?php echo $p['category_name'] !== null ? h($p['category_name']) : '<span class="muted">None</span>'; ?></td>
 							<td><?php echo productStatusBadge($p['status']); ?></td>
 							<td class="num"><?php echo $p['track_inventory'] ? (int)$p['inventory'] : '<span class="muted">Not tracked</span>'; ?></td>
-							<td class="num"><?php echo h(money($p['price_cents'])); ?></td>
+							<td class="num"><?php echo $p['max_price_cents'] !== null && (int)$p['max_price_cents'] > (int)$p['price_cents'] ? 'From ' : ''; ?><?php echo h(money($p['price_cents'])); ?></td>
 						</tr>
 					<?php } ?>
 				</tbody>

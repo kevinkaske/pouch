@@ -2,8 +2,10 @@
 final class PouchCatalog{
 	const PRODUCT_STATUSES = array('draft' => 'Draft', 'active' => 'Active', 'archived' => 'Archived');
 
-	//Validates the product form. Returns array($clean, $errors).
-	public static function validateProduct($db, array $input, $existing_id = null){
+	//Validates the product form. Returns array($clean, $errors). With
+	//$has_variants, price, SKU and stock belong to the variants, so they're
+	//neither read nor returned.
+	public static function validateProduct($db, array $input, $existing_id = null, $has_variants = false){
 		$errors = array();
 		$clean = array();
 
@@ -30,6 +32,12 @@ final class PouchCatalog{
 			$errors['description'] = 'Keep the description under 20,000 characters.';
 		}
 
+		if($has_variants){
+			$clean['track_inventory'] = !empty($input['track_inventory']) ? 1 : 0;
+			self::validateStatusAndCategory($db, $input, $clean, $errors);
+			return array($clean, $errors);
+		}
+
 		$price = PouchMoney::parse($input['price'] ?? '');
 		if($price === null){
 			$errors['price'] = 'Enter a price, such as 24.00.';
@@ -53,8 +61,8 @@ final class PouchCatalog{
 		$clean['sku'] = $sku === '' ? null : $sku;
 		if($sku !== '' && preg_match('/^[A-Za-z0-9._\-]{1,64}$/', $sku) !== 1){
 			$errors['sku'] = 'Use up to 64 letters, numbers, dots, dashes or underscores.';
-		}elseif($sku !== '' && self::taken($db, 'products', 'sku', $sku, $existing_id)){
-			$errors['sku'] = 'Another product already uses this SKU.';
+		}elseif($sku !== '' && self::skuTaken($db, $sku, $existing_id)){
+			$errors['sku'] = 'Another product or variant already uses this SKU.';
 		}
 
 		$clean['track_inventory'] = !empty($input['track_inventory']) ? 1 : 0;
@@ -64,21 +72,7 @@ final class PouchCatalog{
 		}
 		$clean['inventory'] = (int)$inventory;
 
-		$clean['status'] = PouchText::input($input['status'] ?? '');
-		if(!isset(self::PRODUCT_STATUSES[$clean['status']])){
-			$errors['status'] = 'Choose a status.';
-		}
-
-		$category = PouchText::input($input['category_id'] ?? '');
-		$clean['category_id'] = null;
-		if($category !== ''){
-			$db->where('id', (int)$category);
-			if(!$db->has('categories')){
-				$errors['category_id'] = 'Choose a category from the list.';
-			}else{
-				$clean['category_id'] = (int)$category;
-			}
-		}
+		self::validateStatusAndCategory($db, $input, $clean, $errors);
 
 		return array($clean, $errors);
 	}
@@ -114,6 +108,40 @@ final class PouchCatalog{
 		$clean['position'] = (int)$position;
 
 		return array($clean, $errors);
+	}
+
+	private static function validateStatusAndCategory($db, array $input, array &$clean, array &$errors){
+		$clean['status'] = PouchText::input($input['status'] ?? '');
+		if(!isset(self::PRODUCT_STATUSES[$clean['status']])){
+			$errors['status'] = 'Choose a status.';
+		}
+
+		$category = PouchText::input($input['category_id'] ?? '');
+		$clean['category_id'] = null;
+		if($category !== ''){
+			$db->where('id', (int)$category);
+			if(!$db->has('categories')){
+				$errors['category_id'] = 'Choose a category from the list.';
+			}else{
+				$clean['category_id'] = (int)$category;
+			}
+		}
+	}
+
+	//True when a product other than $product_id, or a variant of one, uses this SKU
+	public static function skuTaken($db, $sku, $product_id = null){
+		$db->where('sku', $sku);
+		if($product_id !== null){
+			$db->where('id', (int)$product_id, '!=');
+		}
+		if($db->has('products')){
+			return true;
+		}
+		$db->where('sku', $sku);
+		if($product_id !== null){
+			$db->where('product_id', (int)$product_id, '!=');
+		}
+		return $db->has('product_variants');
 	}
 
 	private static function taken($db, $table, $column, $value, $existing_id){

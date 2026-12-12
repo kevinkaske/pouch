@@ -51,6 +51,34 @@ class ProductsController extends ApplicationController{
 		$this->values['product'] = $product;
 		$this->values['category'] = $category;
 		$this->values['images'] = PouchImages::forProduct($this->db, $product['id']);
+		$this->values['options'] = PouchVariants::options($product);
+		$this->values['variants'] = array();
+		$selected = null;
+		if(count($this->values['options']) > 0){
+			$this->db->join('product_images i', 'i.id = v.image_id', 'LEFT');
+			$this->db->where('v.product_id', $product['id']);
+			$this->db->orderBy('v.position', 'asc');
+			$variants = $this->db->get('product_variants v', null, array('v.*', 'i.path AS image_path', 'i.alt_text AS image_alt'));
+			$this->values['variants'] = $variants;
+			//?variant= picks one (links from the cart use it); otherwise the first in stock
+			$wanted = (int)($this->query_string['variant'] ?? 0);
+			foreach($variants as $variant){
+				if((int)$variant['id'] === $wanted){
+					$selected = $variant;
+					break;
+				}
+			}
+			if($selected === null){
+				foreach($variants as $variant){
+					if(!$product['track_inventory'] || (int)$variant['inventory'] > 0){
+						$selected = $variant;
+						break;
+					}
+				}
+			}
+			$selected = $selected ?? ($variants[0] ?? null);
+		}
+		$this->values['selected'] = $selected;
 		$this->title($product['name']);
 		$image = productImageUrl($product);
 		$this->seo(array(

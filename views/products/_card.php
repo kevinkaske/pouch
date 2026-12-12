@@ -14,7 +14,7 @@ $sold_out = $p['track_inventory'] && (int)$p['inventory'] <= 0;
 		<?php } ?>
 		<p class="product-card-name"><?php echo h($p['name']); ?></p>
 		<p class="price">
-			<?php echo h(money($p['price_cents'])); ?>
+			<?php echo $p['max_price_cents'] !== null && (int)$p['max_price_cents'] > (int)$p['price_cents'] ? 'From ' : ''; ?><?php echo h(money($p['price_cents'])); ?>
 			<?php if($p['compare_at_cents']){ ?><s><span class="visually-hidden">was </span><?php echo h(money($p['compare_at_cents'])); ?></s><?php } ?>
 		</p>
 		<?php if($sold_out){ ?><p class="stock-note">Sold out</p><?php } ?>
