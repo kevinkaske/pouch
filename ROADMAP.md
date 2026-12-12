@@ -37,7 +37,7 @@ These shape the architecture and should be settled before the related work start
 ### Phase 2 — Running a store day to day
 - ~~Discount codes.~~ Done: percentage, amount or free shipping, with optional minimum, dates, usage limit and once per customer.
 - Shipping zones and rates; regional tax rates (decisions 6 and 7).
-- Inventory history (why stock changed) and low-stock email alerts.
+- ~~Inventory history (why stock changed) and low-stock email alerts.~~ Done: stock history on each product, a low-stock level setting, and an email when an order reaches it.
 - CSV import and export for products and orders.
 - Customer accounts with order history (decision 4).
 

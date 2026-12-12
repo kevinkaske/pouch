@@ -13,6 +13,8 @@ final class PouchSettings{
 		'tax_rate_bps' => '0',
 		'payment_provider' => 'manual',
 		'payment_instructions' => 'Thanks for your order! We will contact you by email with payment details before we ship.',
+		'low_stock_threshold' => '3',
+		'low_stock_alerts' => '1',
 		'store_accent' => '#3E607B',
 		'show_powered_by' => '1',
 	);
@@ -116,6 +118,15 @@ final class PouchSettings{
 		if($clean['payment_instructions'] === '' || PouchText::length($clean['payment_instructions']) > 1000){
 			$errors['payment_instructions'] = 'Tell customers how they will pay, in up to 1,000 characters.';
 		}
+
+		$clean['low_stock_threshold'] = PouchText::input($input['low_stock_threshold'] ?? '3');
+		if(preg_match('/^\d{1,4}$/', $clean['low_stock_threshold']) !== 1){
+			$errors['low_stock_threshold'] = 'Enter a whole number from 0 to 9999.';
+			$clean['low_stock_threshold'] = '3';
+		}else{
+			$clean['low_stock_threshold'] = (string)(int)$clean['low_stock_threshold'];
+		}
+		$clean['low_stock_alerts'] = !empty($input['low_stock_alerts']) ? '1' : '0';
 
 		$clean['store_accent'] = strtoupper(PouchText::input($input['store_accent'] ?? ''));
 		if(preg_match('/^#[0-9A-F]{6}$/', $clean['store_accent']) !== 1){

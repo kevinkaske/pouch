@@ -19,6 +19,19 @@ final class PouchNotifications{
 			array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token'])), $settings, $config);
 	}
 
+	//After an order took stock down to the low-stock level. $items come from
+	//PouchOrders::place()['low_stock'].
+	public static function lowStock($db, array $items, array $settings, array $config){
+		if(count($items) === 0 || ($settings['low_stock_alerts'] ?? '1') !== '1'){
+			return;
+		}
+		$first = $items[0]['name'].($items[0]['variant_name'] ? ' ('.$items[0]['variant_name'].')' : '');
+		$subject = count($items) === 1 ? 'Low stock: '.$first : 'Low stock: '.$first.' and '.(count($items) - 1).' more';
+		foreach(self::storeRecipients($db, $settings) as $to){
+			PouchMail::send($db, $to, $subject, 'low_stock', array('items' => $items, 'threshold' => (int)$settings['low_stock_threshold']), $settings, $config);
+		}
+	}
+
 	public static function passwordReset($db, array $admin, $reset_url, array $settings, array $config){
 		PouchMail::send($db, $admin['email'], 'Reset your '.$settings['store_name'].' admin password', 'password_reset',
 			array('admin' => $admin, 'reset_url' => $reset_url, 'minutes' => PouchPasswordResets::LIFETIME_MINUTES), $settings, $config);

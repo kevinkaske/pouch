@@ -75,6 +75,14 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			<?php echo fieldError($e, 'payment_instructions'); ?>
 		</div>
 	</section>
+	<section class="card" aria-labelledby="inventory-heading">
+		<h2 id="inventory-heading">Inventory</h2>
+		<?php echo $text('low_stock_threshold', 'Low stock at', 'Products and variants with this many or fewer left are listed on the dashboard.', 'number', ' min="0" max="9999" inputmode="numeric" style="max-width: 160px"'); ?>
+		<div class="field check">
+			<input id="field-low_stock_alerts" type="checkbox" name="low_stock_alerts" value="1"<?php echo $f['low_stock_alerts'] === '1' ? ' checked' : ''; ?>>
+			<label for="field-low_stock_alerts">Email me when an order brings stock down to this level <span class="hint">Sent to the contact email, or to every admin if there isn't one.</span></label>
+		</div>
+	</section>
 	<section class="card" aria-labelledby="look-heading">
 		<h2 id="look-heading">Storefront look</h2>
 		<?php echo $text('store_accent', 'Accent color', 'Used for buttons and links in your store. Must be dark enough for white text.', 'text', ' pattern="#[0-9A-Fa-f]{6}" maxlength="7" style="max-width: 160px"'); ?>

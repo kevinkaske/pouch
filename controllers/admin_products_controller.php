@@ -50,6 +50,9 @@ class AdminProductsController extends AdminController{
 			$product['updated_at'] = $now;
 			$product['options_json'] = count($options) > 0 ? json_encode($options, JSON_UNESCAPED_UNICODE) : null;
 			$id = $this->db->insert('products', $product);
+			if(count($options) === 0 && $product['inventory'] > 0){
+				PouchInventory::record($this->db, $id, null, $product['inventory'], 'created', null, $this->admin);
+			}
 			PouchImages::attach($this->db, $id, $images);
 			if(count($options) > 0){
 				PouchVariants::sync($this->db, $id, $options, array(), array('price_cents' => $product['price_cents'], 'compare_at_cents' => $product['compare_at_cents'], 'inventory' => 0));
@@ -85,6 +88,9 @@ class AdminProductsController extends AdminController{
 			$product['options_json'] = count($options) > 0 ? json_encode($options, JSON_UNESCAPED_UNICODE) : null;
 			$this->db->where('id', $existing['id']);
 			$this->db->update('products', $product);
+			if(!$has_variants && (int)$product['inventory'] !== (int)$existing['inventory']){
+				PouchInventory::record($this->db, $existing['id'], null, (int)$product['inventory'] - (int)$existing['inventory'], 'adjusted', null, $this->admin);
+			}
 			PouchImages::saveAltText($this->db, $existing['id'], isset($_POST['image_alt']) && is_array($_POST['image_alt']) ? $_POST['image_alt'] : array());
 			PouchImages::attach($this->db, $existing['id'], $images);
 			$message = $product['name'].' was saved.';
@@ -92,6 +98,12 @@ class AdminProductsController extends AdminController{
 				//New variants start at the lowest current price, with no stock
 				$prices = array_column($edits, 'price_cents');
 				$default_price = count($prices) > 0 ? min($prices) : (int)($product['price_cents'] ?? $existing['price_cents']);
+				//Before sync(), which may delete variants whose choice was removed
+				foreach($variants as $variant){
+					if(isset($edits[$variant['id']]) && $edits[$variant['id']]['inventory'] !== (int)$variant['inventory']){
+						PouchInventory::record($this->db, $existing['id'], $variant, $edits[$variant['id']]['inventory'] - (int)$variant['inventory'], 'adjusted', null, $this->admin, $edits[$variant['id']]['inventory']);
+					}
+				}
 				$added = PouchVariants::sync($this->db, $existing['id'], $options, $edits, array('price_cents' => $default_price, 'inventory' => 0));
 				if($added > 0){
 					$message .= ' '.$added.' new '.($added === 1 ? 'variant was' : 'variants were').' added with no stock. Set '.($added === 1 ? 'its' : 'their').' price and stock below.';
@@ -172,6 +184,7 @@ class AdminProductsController extends AdminController{
 			);
 		}
 		$this->values['categories'] = PouchCatalog::categories($this->db);
+		$this->values['history'] = $product['id'] ? PouchInventory::history($this->db, $product['id'], 25) : array();
 		$this->values['images'] = $product['id'] ? PouchImages::forProduct($this->db, $product['id']) : array();
 		//Alt text as typed, when the form is shown again with errors
 		$this->values['image_alt'] = $raw !== null && isset($raw['image_alt']) && is_array($raw['image_alt']) ? $raw['image_alt'] : array();

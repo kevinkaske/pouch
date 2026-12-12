@@ -118,6 +118,9 @@ final class PouchOrders{
 				throw new PouchCheckoutException('The discount code '.$discount['code'].' was just used up. Remove it from your cart to continue.');
 			}
 			$variant_products = array();
+			$low_stock = array();
+			$threshold = (int)($settings['low_stock_threshold'] ?? 3);
+			$stock_changes = array();
 			foreach($lines as $line){
 				$product = $line['product'];
 				$variant = $line['variant'];
@@ -128,6 +131,12 @@ final class PouchOrders{
 					$db->update($variant ? 'product_variants' : 'products', array('inventory' => $db->dec($line['quantity'])));
 					if($db->count !== 1){
 						throw new PouchCheckoutException($product['name'].($variant ? ' ('.$line['variant_name'].')' : '').' just sold out. Please review your cart.');
+					}
+					$db->where('id', $variant ? $variant['id'] : $product['id']);
+					$after = (int)$db->getValue($variant ? 'product_variants' : 'products', 'inventory');
+					$stock_changes[] = array($product['id'], $variant, -(int)$line['quantity'], $after);
+					if(PouchInventory::crossedThreshold($after + (int)$line['quantity'], $after, $threshold)){
+						$low_stock[] = array('product_id' => (int)$product['id'], 'name' => $product['name'], 'variant_name' => $line['variant_name'], 'inventory' => $after);
 					}
 				}
 				if($variant){
@@ -148,6 +157,9 @@ final class PouchOrders{
 			foreach(array_keys($variant_products) as $product_id){
 				PouchVariants::syncProduct($db, $product_id);
 			}
+			foreach($stock_changes as list($product_id, $variant, $change, $after)){
+				PouchInventory::record($db, $product_id, $variant, $change, 'order', $order_id, null, $after);
+			}
 			self::addEvent($db, $order_id, 'placed', 'Order placed by the customer.');
 			$db->commit();
 		}catch(Throwable $e){
@@ -156,7 +168,8 @@ final class PouchOrders{
 		}
 
 		$cart->clear();
-		return array('id' => $order_id, 'number' => $number, 'access_token' => $access_token);
+		//low_stock lists what this order took down to the low-stock level, for alerts
+		return array('id' => $order_id, 'number' => $number, 'access_token' => $access_token, 'low_stock' => $low_stock);
 	}
 
 	//Moves an order to a new status and records it on the order's timeline.
@@ -195,6 +208,10 @@ final class PouchOrders{
 						$db->rawQuery('UPDATE product_variants v JOIN products p ON p.id = v.product_id
 							SET v.inventory = v.inventory + ? WHERE v.id = ? AND p.track_inventory = 1',
 							array((int)$item['quantity'], (int)$item['variant_id']));
+						if($db->count === 1){
+							$db->where('id', $item['variant_id']);
+							PouchInventory::record($db, $item['product_id'], $db->getOne('product_variants'), (int)$item['quantity'], 'cancelled', $order['id'], $admin);
+						}
 						PouchVariants::syncProduct($db, $item['product_id']);
 						continue;
 					}
@@ -202,6 +219,9 @@ final class PouchOrders{
 					$db->rawQuery('UPDATE products SET inventory = inventory + ? WHERE id = ? AND track_inventory = 1
 						AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id)',
 						array((int)$item['quantity'], (int)$item['product_id']));
+					if($db->count === 1){
+						PouchInventory::record($db, $item['product_id'], null, (int)$item['quantity'], 'cancelled', $order['id'], $admin);
+					}
 				}
 			}
 			$messages = array(

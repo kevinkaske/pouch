@@ -82,6 +82,22 @@ final class MailTest extends DatabaseTestCase{
 		$this->assertStringContainsString('https://example.com/t/1Z999', $email->getHtmlBody());
 	}
 
+	public function testLowStockAlertGoesToTheStoreUnlessTurnedOff(): void{
+		$items = array(array('product_id' => 7, 'name' => 'Mug', 'variant_name' => 'Blue', 'inventory' => 2), array('product_id' => 8, 'name' => 'Cup', 'variant_name' => null, 'inventory' => 0));
+		PouchNotifications::lowStock($this->db, $items, $this->settings(), $this->config);
+		$this->assertCount(1, $this->transport->sent);
+		$email = $this->transport->sent[0];
+		$this->assertSame('owner@example.com', $email->getTo()[0]->getAddress());
+		$this->assertSame('Low stock: Mug (Blue) and 1 more', $email->getSubject());
+		$this->assertStringContainsString('- Mug (Blue): 2 left', $email->getTextBody());
+		$this->assertStringContainsString('- Cup: Sold out', $email->getTextBody());
+		$this->assertStringContainsString('/admin/products/edit/7', $email->getTextBody());
+
+		PouchNotifications::lowStock($this->db, $items, $this->settings(array('low_stock_alerts' => '0')), $this->config);
+		PouchNotifications::lowStock($this->db, array(), $this->settings(), $this->config);
+		$this->assertCount(1, $this->transport->sent);
+	}
+
 	public function testFailedSendsAreKeptAndRetried(): void{
 		$this->transport->fail = true;
 		PouchMail::send($this->db, 'x@example.com', 'Hello', 'test', array('admin' => array('name' => 'X')), $this->settings(), $this->config);

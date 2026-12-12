@@ -54,6 +54,11 @@ management — together in one small, approachable application you host yourself
 - Order confirmations to shoppers, new-order alerts to the store, shipping emails with tracking, and admin password
   resets. Sent over SMTP with any email service.
 
+**Inventory**
+- Stock history on each product: every order, cancellation and edit, with who made it and the stock afterwards.
+- A low-stock level (Settings → Inventory) for the dashboard, and an email when an order brings a product or variant
+  down to it.
+
 **Discounts**
 - Discount codes for a percentage or amount off, or free shipping. Optional minimum subtotal, start and end dates,
   total usage limit, and once per customer. Shoppers enter codes in their cart.

@@ -23,6 +23,8 @@ site doesn't promise more than that.
 - Product options and variants: up to 3 options (such as Size and Color) per product, and each combination has its
   own price, sale price, SKU, stock and image. Shoppers pick their options on the product page, and stock is
   tracked per variant.
+- Stock history for every product (orders, cancellations and edits, and who made them), plus low-stock email alerts
+  at a level the merchant chooses.
 - Discount codes: a percentage or amount off, or free shipping, with optional minimum spend, start and end dates,
   usage limits, and once-per-customer codes.
 - Inventory tracking. The storefront never sells more than you have in stock, even when two shoppers check out at

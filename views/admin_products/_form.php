@@ -215,7 +215,35 @@ $track_inventory_field = function() use ($p){ ?>
 </form>
 
 <?php if(!$is_new){ ?>
-	<section class="card danger-zone" style="margin-top: 48px" aria-labelledby="delete-heading">
+	<section class="card card-flush" id="stock-history" style="margin-top: 48px" aria-labelledby="history-heading">
+		<h2 id="history-heading" style="padding: 20px 24px 0">Stock history</h2>
+		<?php if(count($view_data['history']) === 0){ ?>
+			<p class="muted" style="padding: 0 24px 20px">No stock changes yet. Orders, cancellations and edits to stock will show here.</p>
+		<?php }else{ ?>
+			<div class="table-wrap">
+				<table class="data">
+					<thead><tr><th scope="col">Date</th><?php if($has_variants || count(array_filter(array_column($view_data['history'], 'variant_name'))) > 0){ ?><th scope="col">Variant</th><?php $show_variant = true; } ?><th scope="col">Reason</th><th scope="col" class="num">Change</th><th scope="col" class="num">Stock after</th></tr></thead>
+					<tbody>
+						<?php foreach($view_data['history'] as $m){ ?>
+							<tr>
+								<td class="muted"><?php echo h(formatDate($m['created_at'])); ?></td>
+								<?php if(!empty($show_variant)){ ?><td><?php echo h((string)$m['variant_name']); ?></td><?php } ?>
+								<td>
+									<?php echo h(PouchInventory::REASONS[$m['reason']] ?? $m['reason']); ?>
+									<?php if($m['order_number'] !== null){ ?> · <a href="<?php echo appUrl('/admin/orders/'.$m['order_number']); ?>">Order <?php echo h($m['order_number']); ?></a><?php } ?>
+									<?php if($m['admin_name'] !== null){ ?> <span class="muted">by <?php echo h($m['admin_name']); ?></span><?php } ?>
+								</td>
+								<td class="num"><?php echo (int)$m['change'] > 0 ? '+'.(int)$m['change'] : '−'.abs((int)$m['change']); ?></td>
+								<td class="num"><?php echo (int)$m['quantity_after']; ?></td>
+							</tr>
+						<?php } ?>
+					</tbody>
+				</table>
+			</div>
+			<?php if(count($view_data['history']) === 25){ ?><p class="muted" style="padding: 12px 24px">Showing the latest 25 changes.</p><?php } ?>
+		<?php } ?>
+	</section>
+	<section class="card danger-zone" style="margin-top: 24px" aria-labelledby="delete-heading">
 		<h2 id="delete-heading">Delete product</h2>
 		<p class="muted">Products that appear on orders are archived instead, so your order history stays complete.</p>
 		<form method="post" action="<?php echo appUrl('/admin/products/delete/'.$p['id']); ?>" data-confirm="Delete <?php echo h($p['name']); ?>? This can't be undone.">

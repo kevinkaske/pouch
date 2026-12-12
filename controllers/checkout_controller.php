@@ -20,6 +20,7 @@ class CheckoutController extends ApplicationController{
 				unset($_SESSION[PouchDiscounts::SESSION_KEY]);
 				//This browser may see the order page without the link from the email
 				$_SESSION['pouch_last_order'] = $order['access_token'];
+				$this->notify('lowStock', $order['low_stock']);
 				$this->db->where('id', $order['id']);
 				$order = $this->db->getOne('orders');
 				if(PouchPayments::canPay($order, $this->config)){

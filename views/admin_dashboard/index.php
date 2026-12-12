@@ -49,7 +49,7 @@
 	<section class="card" aria-labelledby="low-stock">
 		<h2 id="low-stock">Low stock</h2>
 		<?php if(count($view_data['low_stock']) === 0){ ?>
-			<p class="muted">Every active product and variant has more than 3 in stock.</p>
+			<p class="muted">Every active product and variant has more than <?php echo (int)$application_data['settings']['low_stock_threshold']; ?> in stock.</p>
 		<?php }else{ ?>
 			<ul>
 				<?php foreach($view_data['low_stock'] as $p){ ?>

@@ -18,14 +18,14 @@ class AdminDashboardController extends AdminController{
 		//Products without options, and each variant of those with options
 		$this->values['low_stock'] = $this->db->rawQuery(
 			'SELECT id, name, NULL AS variant_name, inventory FROM products p
-				WHERE status = ? AND track_inventory = 1 AND inventory <= 3
+				WHERE status = ? AND track_inventory = 1 AND inventory <= ?
 				AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id)
 			UNION ALL
 			SELECT p.id, p.name, CONCAT_WS(?, v.option1, v.option2, v.option3), v.inventory FROM product_variants v
 				JOIN products p ON p.id = v.product_id
-				WHERE p.status = ? AND p.track_inventory = 1 AND v.inventory <= 3
+				WHERE p.status = ? AND p.track_inventory = 1 AND v.inventory <= ?
 			ORDER BY inventory ASC, name ASC LIMIT 5',
-			array('active', ' / ', 'active')
+			array('active', (int)$this->settings['low_stock_threshold'], ' / ', 'active', (int)$this->settings['low_stock_threshold'])
 		);
 
 		$this->db->where('status', array('paid', 'fulfilled'), 'IN');

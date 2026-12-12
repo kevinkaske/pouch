@@ -34,6 +34,10 @@ each release says how to upgrade.
   minimum subtotal, start and end dates, total usage limit, and once per customer (by email). Shoppers apply a
   code in their cart; it's checked again when the order is placed, and tax is charged on the discounted subtotal.
   Orders, emails and the admin show the code and amount, and cancelling an order gives its use back.
+- Stock history: every stock change (orders, cancellations, admin edits and new products) is recorded with the
+  stock afterwards and who made it, and shown on the product's admin page.
+- Low-stock alerts: a low-stock level in Settings → Inventory (default 3) drives the dashboard list, and an email
+  goes to the store when an order brings a product or variant down to it. It can be turned off.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)
