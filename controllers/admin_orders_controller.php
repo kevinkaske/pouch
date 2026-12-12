@@ -44,6 +44,9 @@ class AdminOrdersController extends AdminController{
 			}
 		}
 		if(PouchOrders::changeStatus($this->db, $order, $status, $this->admin, $tracking)){
+			if($status === 'fulfilled'){
+				$this->notify('orderShipped', $order['id']);
+			}
 			flash('notice', 'Order '.$order['number'].' is now '.strtolower(PouchOrders::label($status)).'.'.($status === 'cancelled' ? ' Stock was returned to inventory.' : ''));
 		}else{
 			flash('error', 'Order '.$order['number'].' can\'t move from '.strtolower(PouchOrders::label($order['status'])).' to '.strtolower(PouchOrders::label($status)).'.');

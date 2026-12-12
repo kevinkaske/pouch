@@ -1,0 +1,95 @@
+<?php
+//The emails Pouch sends, and who gets them
+final class PouchNotifications{
+	//After checkout: a confirmation to the shopper and an alert to the store
+	public static function orderPlaced($db, $order_id, array $settings, array $config){
+		list($order, $items) = self::load($db, $order_id);
+		$vars = array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token']));
+		PouchMail::send($db, $order['email'], 'Your '.$settings['store_name'].' order '.$order['number'], 'order_confirmation', $vars, $settings, $config);
+		$vars['admin_url'] = appUrl('/admin/orders/'.$order['number']);
+		foreach(self::storeRecipients($db, $settings) as $to){
+			PouchMail::send($db, $to, 'New order '.$order['number'].' ('.PouchMoney::format($order['total_cents'], $order['currency']).')', 'new_order', $vars, $settings, $config);
+		}
+	}
+
+	//When an order is marked fulfilled
+	public static function orderShipped($db, $order_id, array $settings, array $config){
+		list($order, $items) = self::load($db, $order_id);
+		PouchMail::send($db, $order['email'], 'Your '.$settings['store_name'].' order '.$order['number'].' has shipped', 'order_shipped',
+			array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token'])), $settings, $config);
+	}
+
+	public static function passwordReset($db, array $admin, $reset_url, array $settings, array $config){
+		PouchMail::send($db, $admin['email'], 'Reset your '.$settings['store_name'].' admin password', 'password_reset',
+			array('admin' => $admin, 'reset_url' => $reset_url, 'minutes' => PouchPasswordResets::LIFETIME_MINUTES), $settings, $config);
+	}
+
+	//The store's contact email, or every admin when there isn't one
+	public static function storeRecipients($db, array $settings){
+		if(($settings['contact_email'] ?? '') !== ''){
+			return array($settings['contact_email']);
+		}
+		return array_column($db->get('admin_users', null, array('email')), 'email');
+	}
+
+	private static function load($db, $order_id){
+		$db->where('id', (int)$order_id);
+		$order = $db->getOne('orders');
+		$db->where('order_id', (int)$order_id);
+		return array($order, $db->get('order_items'));
+	}
+}
+
+//One-time links for admins who forgot their password. Only a hash of the token
+//is stored, so a database leak doesn't reveal working links.
+final class PouchPasswordResets{
+	const LIFETIME_MINUTES = 60;
+	const MAX_PER_HOUR = 3;
+
+	//Creates a reset for the admin with this email. Returns array($admin, $token):
+	//$admin is null when there's no such admin, and $token is null when there were
+	//too many requests in the last hour.
+	public static function create($db, $email){
+		$db->where('email', strtolower(trim((string)$email)));
+		$admin = $db->getOne('admin_users');
+		if(!$admin){
+			return array(null, null);
+		}
+		$db->where('admin_user_id', $admin['id']);
+		$db->where('created_at', date('Y-m-d H:i:s', time() - 3600), '>=');
+		if((int)$db->getValue('password_resets', 'COUNT(*)') >= self::MAX_PER_HOUR){
+			return array($admin, null);
+		}
+		$token = bin2hex(random_bytes(32));
+		$db->insert('password_resets', array(
+			'admin_user_id' => $admin['id'],
+			'token_hash' => hash('sha256', $token),
+			'expires_at' => date('Y-m-d H:i:s', time() + 60 * self::LIFETIME_MINUTES),
+			'created_at' => date('Y-m-d H:i:s'),
+		));
+		return array($admin, $token);
+	}
+
+	//The admin a valid, unexpired token belongs to, or null
+	public static function find($db, $token){
+		if(!is_string($token) || preg_match('/^[a-f0-9]{64}$/', $token) !== 1){
+			return null;
+		}
+		$db->where('token_hash', hash('sha256', $token));
+		$db->where('expires_at', date('Y-m-d H:i:s'), '>');
+		$reset = $db->getOne('password_resets');
+		if(!$reset){
+			return null;
+		}
+		$db->where('id', $reset['admin_user_id']);
+		return $db->getOne('admin_users') ?: null;
+	}
+
+	//Sets the new password and uses up every reset link for that admin
+	public static function complete($db, array $admin, $password, array $config){
+		PouchAuth::changePassword($db, $admin, $password, $config);
+		$db->where('admin_user_id', $admin['id']);
+		$db->delete('password_resets');
+	}
+}
+?>

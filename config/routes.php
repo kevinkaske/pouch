@@ -17,6 +17,10 @@ $config['routes'] = array(
 	array('/admin/login', 'admin_sessions', 'login'),
 	array('/admin/session', 'admin_sessions', 'create'),
 	array('/admin/logout', 'admin_sessions', 'logout'),
+	array('/admin/forgot-password', 'admin_passwords', 'forgot'),
+	array('/admin/forgot-password/send', 'admin_passwords', 'send'),
+	array('/admin/reset-password/:id', 'admin_passwords', 'reset'),
+	array('/admin/reset-password/update/:id', 'admin_passwords', 'update'),
 
 	array('/admin/products', 'admin_products', 'index'),
 	array('/admin/products/new', 'admin_products', 'new'),
@@ -51,6 +55,7 @@ $config['routes'] = array(
 
 	array('/admin/settings', 'admin_settings', 'index'),
 	array('/admin/settings/update', 'admin_settings', 'update'),
+	array('/admin/settings/test-email', 'admin_settings', 'test_email'),
 	array('/admin/sample-data/delete', 'admin_dashboard', 'delete_sample_data'),
 );
 ?>

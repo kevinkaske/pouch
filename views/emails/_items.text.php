@@ -1,0 +1,10 @@
+<?php foreach($items as $item){ ?>
+- <?php echo $item['name']; ?> x <?php echo (int)$item['quantity']; ?>: <?php echo PouchMoney::format($item['line_total_cents'], $order['currency']); ?> 
+<?php } ?>
+
+Subtotal: <?php echo PouchMoney::format($order['subtotal_cents'], $order['currency']); ?> 
+Shipping: <?php echo (int)$order['shipping_cents'] === 0 ? 'Free' : PouchMoney::format($order['shipping_cents'], $order['currency']); ?> 
+<?php if((int)$order['tax_cents'] > 0){ ?>
+Tax: <?php echo PouchMoney::format($order['tax_cents'], $order['currency']); ?> 
+<?php } ?>
+Total: <?php echo PouchMoney::format($order['total_cents'], $order['currency']); ?> 

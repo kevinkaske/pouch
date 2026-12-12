@@ -14,3 +14,4 @@
 	</div>
 	<button class="button" type="submit">Sign in</button>
 </form>
+<p style="margin: 16px 0 0; text-align: center"><a href="<?php echo appUrl('/admin/forgot-password'); ?>">Forgot your password?</a></p>

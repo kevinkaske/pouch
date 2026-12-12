@@ -13,6 +13,9 @@
 /public/uploads/products/*
 !/public/uploads/products/.gitkeep
 
+# Emails saved in development (when MAIL_DSN isn't set)
+/storage/
+
 # Tooling
 /.phpunit.cache/
 .DS_Store

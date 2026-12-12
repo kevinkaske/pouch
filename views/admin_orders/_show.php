@@ -70,7 +70,7 @@ $button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfill
 		<?php if($can_fulfill){ ?>
 			<section class="card" aria-labelledby="fulfill-heading">
 				<h2 id="fulfill-heading">Fulfill order</h2>
-				<p class="muted">Ship the items, then mark the order fulfilled. Tracking details are shown to the customer on their order page.</p>
+				<p class="muted">Ship the items, then mark the order fulfilled. The customer gets a shipping email, and the tracking details also appear on their order page.</p>
 				<form method="post" action="<?php echo appUrl('/admin/orders/status/'.$o['number']); ?>" novalidate>
 					<?php echo csrfField(); ?>
 					<input type="hidden" name="status" value="fulfilled">

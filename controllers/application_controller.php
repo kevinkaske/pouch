@@ -30,6 +30,16 @@ class ApplicationController extends Controller{
 		return $admin;
 	}
 
+	//Sends an email notification without ever breaking the request: problems are
+	//logged, and unsent messages are retried by the send_email job
+	protected function notify($method, ...$args){
+		try{
+			PouchNotifications::$method($this->db, ...array_merge($args, array($this->settings, $this->config)));
+		}catch(Throwable $e){
+			error_log('Pouch: '.$method.' email failed: '.$e->getMessage());
+		}
+	}
+
 	//Pages for the browser's title bar
 	protected function title($title){
 		$this->values['page_title'] = $title;

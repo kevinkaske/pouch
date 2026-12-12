@@ -15,6 +15,7 @@
         "ext-fileinfo": "*",
         "ext-mysqli": "*",
         "kevinkaske/pooch": "^1.0",
+        "symfony/mailer": "^8.2",
         "thingengineer/mysqli-database-class": "dev-master#5db63a6888439a00b4a9bacc21cbd0e24f9ac113"
     },
     "require-dev": {

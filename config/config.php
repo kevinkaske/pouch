@@ -128,6 +128,11 @@ $config['pouch_upload_max_bytes'] = 5 * 1024 * 1024;
 $config['pouch_login_max_attempts'] = 5;
 //...within this many minutes
 $config['pouch_login_window_minutes'] = 15;
+//Email, sent over SMTP. MAIL_DSN looks like smtp://user:password@smtp.example.com:587
+//and MAIL_FROM is the address emails come from. Without them, development writes
+//emails to storage/mail/ instead of sending them.
+$config['mail_dsn'] = env('MAIL_DSN', '');
+$config['mail_from'] = env('MAIL_FROM', '');
 
 
 //---------------------------------------------

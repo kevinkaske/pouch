@@ -18,6 +18,7 @@ class CheckoutController extends ApplicationController{
 				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings);
 				//This browser may see the order page without the link from the email
 				$_SESSION['pouch_last_order'] = $order['access_token'];
+				$this->notify('orderPlaced', $order['id']);
 				$this->redirect('/orders/'.$order['access_token']);
 			}catch(PouchCheckoutException $e){
 				flash('error', $e->getMessage());

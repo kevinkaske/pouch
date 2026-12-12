@@ -41,6 +41,12 @@ site doesn't promise more than that.
 - The storefront carries the **merchant's** brand (store name and accent color), not Pouch's. "Powered by Pouch" in
   the footer is optional.
 
+**Email**
+- Order confirmation emails to shoppers, new-order alerts to the store, and shipping emails with tracking.
+- "Forgot your password?" for admins.
+- Works with any email service that offers SMTP. Emails that fail to send are retried automatically.
+- Emails carry the merchant's store name and accent color.
+
 **Under the hood**
 - Built on [Pooch](https://github.com/kevinkaske/pooch), a small PHP framework. Requires PHP 8.3+ and MySQL.
 - Money is stored as whole cents, never floating point.
@@ -50,10 +56,9 @@ site doesn't promise more than that.
 
 - **Online payments.** Customers place an order, and the merchant collects payment their own way and marks the order
   paid. Never imply card processing or name a payment provider.
-- Email (order confirmations, notifications).
 - Product variants (sizes and colors). Image resizing.
 - Customer accounts, discount codes, shipping zones, regional or automatic tax.
-- Password reset by email, staff roles with limited permissions.
+- Staff roles with limited permissions.
 - Themes, reports, an API, a hosted version, apps or integrations.
 
 These are on the proposed [roadmap](../ROADMAP.md), which isn't a commitment. If the site mentions them at all,

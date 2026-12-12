@@ -1,6 +1,6 @@
 <?php
 class AdminSettingsController extends AdminController{
-	public $post_only_actions = array('update');
+	public $post_only_actions = array('update', 'test_email');
 
 	//GET /admin/settings
 	function index(){
@@ -36,9 +36,29 @@ class AdminSettingsController extends AdminController{
 		$this->form($fields, $errors);
 	}
 
+	//POST /admin/settings/test-email: send a test to the signed-in admin
+	function test_email(){
+		$id = PouchMail::send($this->db, $this->admin['email'], 'Test email from '.$this->settings['store_name'], 'test',
+			array('admin' => $this->admin), $this->settings, $this->config);
+		$this->db->where('id', $id);
+		$message = $this->db->getOne('email_messages');
+		if($message['status'] === 'sent'){
+			flash('notice', PouchMail::isConfigured($this->config)
+				? 'A test email was sent to '.$this->admin['email'].'.'
+				: 'Email isn\'t set up, so the test email was saved in storage/mail/ instead of being sent.');
+		}else{
+			flash('error', 'The test email couldn\'t be sent: '.($message['last_error'] ?? 'unknown error'));
+		}
+		$this->redirect('/admin/settings#email');
+	}
+
 	private function form(array $fields, array $errors){
 		$this->values['fields'] = $fields;
 		$this->values['errors'] = $errors;
+		$this->values['mail_configured'] = PouchMail::isConfigured($this->config);
+		$this->values['mail_from'] = $this->config['mail_from'];
+		$this->db->where('status', array('pending', 'failed'), 'IN');
+		$this->values['unsent_emails'] = (int)$this->db->getValue('email_messages', 'COUNT(*)');
 		$this->title('Settings');
 	}
 }

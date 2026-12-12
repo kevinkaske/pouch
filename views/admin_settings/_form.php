@@ -62,3 +62,21 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 	</section>
 	<button class="button" type="submit">Save settings</button>
 </form>
+
+<section class="card" id="email" aria-labelledby="email-heading" style="max-width: 720px; margin-top: 24px">
+	<h2 id="email-heading">Email</h2>
+	<?php if($view_data['mail_configured']){ ?>
+		<p>Emails are sent from <strong><?php echo h($view_data['mail_from']); ?></strong>, with replies going to your contact email. Customers get order confirmations and shipping emails, and new orders are sent to <?php echo $application_data['settings']['contact_email'] !== '' ? h($application_data['settings']['contact_email']) : 'every admin'; ?>.</p>
+	<?php }elseif($config['env'] === 'dev'){ ?>
+		<p class="notice-box">Email isn't set up. While developing, emails are saved in <code>storage/mail/</code> instead of being sent. Set <code>MAIL_DSN</code> and <code>MAIL_FROM</code> in <code>.env</code> to send them.</p>
+	<?php }else{ ?>
+		<p class="notice-box"><strong>Email isn't set up</strong>, so customers aren't getting order emails. Set <code>MAIL_DSN</code> and <code>MAIL_FROM</code> on the server (see the README). Emails waiting to go out will be sent once it's set up, if the <code>send_email</code> job runs.</p>
+	<?php } ?>
+	<?php if($view_data['unsent_emails'] > 0){ ?>
+		<p class="muted"><?php echo (int)$view_data['unsent_emails']; ?> <?php echo $view_data['unsent_emails'] === 1 ? 'email is' : 'emails are'; ?> waiting to be sent or retried.</p>
+	<?php } ?>
+	<form method="post" action="<?php echo appUrl('/admin/settings/test-email'); ?>">
+		<?php echo csrfField(); ?>
+		<button class="button button-secondary" type="submit">Send a test email to <?php echo h($application_data['admin']['email']); ?></button>
+	</form>
+</section>

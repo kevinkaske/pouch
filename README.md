@@ -48,8 +48,12 @@ management — together in one small, approachable application you host yourself
 - A cart that keeps up with stock: sold-out or removed products are taken out, and quantities are capped at what's available.
 - Guest checkout. Each order gets a private page showing its status and, once shipped, its tracking details.
 
+**Email**
+- Order confirmations to shoppers, new-order alerts to the store, shipping emails with tracking, and admin password
+  resets. Sent over SMTP with any email service.
+
 **Not yet** — on the [roadmap](ROADMAP.md): online payments (orders are placed as *awaiting payment*, and you mark them
-paid yourself), transactional email, product variants, multiple images, customer accounts, discounts, shipping and
+paid yourself), product variants, multiple images, customer accounts, discounts, shipping and
 tax rules beyond a flat rate, and storefront themes.
 
 ## Requirements
@@ -86,6 +90,8 @@ Open <http://localhost:8000>. The first visit takes you to setup, where you crea
 **Add sample products** to get a small catalog to experiment with. Sample products and categories are labelled as
 sample data in the store and admin, and the dashboard has a button that removes them all.
 
+Until you set up email, Pouch saves the emails it would send in `storage/mail/`, so you can read them while developing.
+
 To serve Pouch on another address or port, set `APP_ADDRESS` in `.env` to match (for example
 `APP_ADDRESS=http://localhost:8080`).
 
@@ -116,7 +122,7 @@ Without `POUCH_TEST_DB`, the integration tests are skipped.
 
 | Where | What |
 | --- | --- |
-| `.env` | Environment and secrets: `APP_ENV` (`dev` or `prod`), `APP_ADDRESS`, `APP_TIMEZONE`, `JOB_KEY`, and the `DB_*` settings. See `.env.example`. |
+| `.env` | Environment and secrets: `APP_ENV` (`dev` or `prod`), `APP_ADDRESS`, `APP_TIMEZONE`, `JOB_KEY`, `MAIL_DSN`, `MAIL_FROM`, and the `DB_*` settings. See `.env.example`. |
 | Admin → Settings | Store details: name, tagline, contact email, currency, shipping, tax, payment instructions, accent color, and whether the footer says “Powered by Pouch”. Saved in the database. |
 | `config/config.php` | Platform options, using Pooch's [configuration settings](https://github.com/kevinkaske/pooch#configuration), plus Pouch's own (`pouch_*`): upload folder and size limit, and the sign-in attempt limit. |
 | `config/routes.php` | Storefront and admin URLs. |
@@ -124,10 +130,28 @@ Without `POUCH_TEST_DB`, the integration tests are skipped.
 Pouch currently supports currencies with two decimal places: USD, CAD, AUD, NZD, EUR and GBP. Amounts are stored
 as whole cents.
 
+### Email
+
+Pouch sends email over SMTP, so it works with almost any email service (Postmark, SendGrid, Mailgun, Amazon SES and
+others). Set two variables:
+
+```shell
+MAIL_DSN=smtp://username:password@smtp.example.com:587
+MAIL_FROM=orders@your-store.example
+```
+
+`MAIL_FROM` must be an address your email service lets you send from. Replies go to the contact email in Settings.
+New-order alerts go to that contact email, or to every admin if there isn't one. Use **Settings → Send a test
+email** to check it works.
+
+Each email is sent as soon as it's needed. If sending fails, the email is kept and the `send_email` job retries it
+(up to 5 times), so run that job every few minutes in production.
+
 ### Scheduled jobs
 
 | Job | What it does | Suggested schedule |
 | --- | --- | --- |
+| `send_email` | Retries emails that couldn't be sent straight away. | Every 5 minutes |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
 
@@ -168,6 +192,7 @@ vendor/bin/phinx migrate
 vendor/bin/pooch-build
 ```
 
+Set `MAIL_DSN` and `MAIL_FROM` too (see [Email](#email)), and schedule the `send_email` job.
 Make sure the web server can write to `public/uploads/products`, and back that folder up along with the database.
 Configure your web server never to run scripts from `public/uploads/` (an `.htaccess` file there does this for Apache; on Nginx, add a matching rule).
 

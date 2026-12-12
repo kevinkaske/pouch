@@ -16,7 +16,11 @@ each release says how to upgrade.
   checkout, order and search pages aren't indexed. A new **Store description** setting is used for the home page.
 - Products: up to 10 images each, uploaded several at a time, with alt text and a choice of order. The first image
   is used in listings. Product pages show a gallery. Existing images move over automatically.
-- Run `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
+- Email, sent over SMTP with Symfony Mailer (set `MAIL_DSN` and `MAIL_FROM`): order confirmations to shoppers,
+  new-order alerts to the store, shipping emails with tracking, and admin password resets ("Forgot your
+  password?"). Emails that can't be sent are retried by the new `send_email` job. In development without SMTP,
+  emails are saved in `storage/mail/`. Settings shows whether email is set up and can send a test email.
+- Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)
 

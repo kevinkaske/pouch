@@ -11,8 +11,8 @@ These shape the architecture and should be settled before the related work start
 | # | Decision | What 0.1.0 does | Why it matters |
 | --- | --- | --- | --- |
 | 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
-| 2 | **Payment provider(s)** and how payment fits checkout | Manual payment only: orders are *awaiting payment* until the merchant marks them paid | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
-| 3 | **Email delivery:** SMTP, an API provider, or pluggable | No email | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
+| 2 | **Payment provider(s)** and how payment fits checkout | **Decided:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. In progress. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
+| 3 | **Email delivery:** SMTP, an API provider, or pluggable | **Decided and done:** SMTP via Symfony Mailer, with retries by a Pooch job | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
 | 4 | **Customer accounts** or guest checkout only | Guest checkout; a private link per order | Accounts add sign-up, password reset, order history and privacy obligations. |
 | 5 | **Variants** (size, color) | One price and stock level per product | Moves price, SKU and stock to a variant table; affects cart, orders and admin. Best done before stores have much data. |
 | 6 | **Taxes** | One flat rate on the subtotal | Real tax depends on location and product type. Options: rate tables per region, or an external tax service. |
@@ -27,8 +27,8 @@ These shape the architecture and should be settled before the related work start
 
 ### Phase 1 — Ready for a real small store
 - Payment provider integration with a hosted checkout and verified webhooks (decision 2).
-- Order confirmation and "new order" emails (decision 3).
-- ~~Admin account management: add admins, change password~~ Done. Password reset by email waits on decision 3 (email).
+- ~~Order confirmation and "new order" emails (decision 3).~~ Done, plus shipping emails and admin password reset.
+- ~~Admin account management: add admins, change password~~ Done, including password reset by email.
 - ~~Order notes and fulfillment details (tracking number) in the admin.~~ Done: tracking details, an order timeline and internal notes.
 - Product variants (decision 5). ~~Multiple images per product~~ Done: up to 10, with alt text and ordering.
 - ~~Basic SEO: meta descriptions, Open Graph tags, sitemap.~~ Done, plus product structured data and robots.txt.
@@ -47,8 +47,7 @@ These shape the architecture and should be settled before the related work start
 - Public API and webhooks for integrations (decision 10).
 
 ## Known limitations in 0.1.0
-- No online payments or email (see above).
-- The admin shows a "Customer's order page" link to share by hand, since there's no confirmation email.
+- No online payments yet (see above).
 - Product images aren't resized or cropped; merchants should upload reasonably sized images.
 - Changing the store currency doesn't convert existing prices.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
