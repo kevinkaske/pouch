@@ -62,6 +62,12 @@ each release says how to upgrade.
   (orders, products and categories). Owners choose a role when adding an admin and can change it from the Admins
   page; a store always keeps at least one owner. The admin menu shows only the pages a role can open, and every
   page and action checks the role. Existing admins become owners on upgrade.
+- Storefront themes: a new **Theme** page (owners and managers) to pick a theme (Classic, Boutique or Bold), set the
+  accent color, upload a logo, write a homepage banner (heading, text, button and image), and add footer text. The
+  accent color and "Powered by Pouch" option move there from Settings. Developers can add their own themes in
+  `themes/`, with a `theme.css` and copies of any storefront views to override; see `docs/THEMES.md`. The storefront
+  layout is now split into `layouts/_store_head`, `_store_header` and `_store_footer` partials, and storefront views
+  include partials with `storePartial()` so themes can replace them.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

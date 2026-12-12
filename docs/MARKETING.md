@@ -39,8 +39,10 @@ site doesn't promise more than that.
 - Fulfillment with optional tracking details (carrier, number, link), which customers see on their order page.
 - An order timeline showing what happened and which admin did it, plus internal notes that only admins see.
 - Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
-- Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), payment instructions, and the
-  storefront's accent color.
+- Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP) and payment instructions.
+- Themes: three built-in storefront themes (Classic, Boutique and Bold), with the merchant's accent color, logo, a
+  homepage banner (heading, text, button and image) and footer text. Developers can add their own themes in a
+  `themes/` folder: their own CSS, and copies of any storefront page to change.
 - Reports: sales, orders, average order and items sold for the last 7, 30 or 90 days or 12 months, each compared with
   the period before; a sales chart by day or month; best sellers; a breakdown of discounts, shipping and tax; CSV export.
 - Optional customer accounts: shoppers sign in with a one-time email link (no passwords), see their order history,
@@ -60,7 +62,7 @@ site doesn't promise more than that.
 - A private order page for each order, showing its status and tracking once it ships.
 - Search-engine friendly: meta descriptions, Open Graph link previews, product structured data (price and stock), a generated sitemap and robots.txt.
 - Responsive on phones, and keyboard accessible.
-- The storefront carries the **merchant's** brand (store name and accent color), not Pouch's. "Powered by Pouch" in
+- The storefront carries the **merchant's** brand (store name or logo, theme and accent color), not Pouch's. "Powered by Pouch" in
   the footer is optional.
 
 **Email**
@@ -82,7 +84,9 @@ site doesn't promise more than that.
   shipping rates.
 - Customer passwords or social sign-in (accounts use email sign-in links only).
 - Custom roles or per-person permissions (the three roles are fixed).
-- Themes, an API, a hosted version, apps or integrations. Reports beyond sales and best sellers (for example
+- A theme marketplace or store, a visual drag-and-drop page builder, or themed emails (emails use the store name
+  and accent color only).
+- An API, a hosted version, apps or integrations. Reports beyond sales and best sellers (for example
   customer cohorts or traffic analytics).
 
 These are on the proposed [roadmap](../ROADMAP.md), which isn't a commitment. If the site mentions them at all,

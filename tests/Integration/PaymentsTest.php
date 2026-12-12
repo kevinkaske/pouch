@@ -76,7 +76,7 @@ final class PaymentsTest extends DatabaseTestCase{
 	}
 
 	private function validSettings(): array{
-		return array('store_name' => 'S', 'currency' => 'USD', 'payment_instructions' => 'Pay us', 'store_accent' => '#3E607B');
+		return array('store_name' => 'S', 'currency' => 'USD', 'payment_instructions' => 'Pay us');
 	}
 
 	public function testPaymentMarksTheOrderPaidOnce(): void{

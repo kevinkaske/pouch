@@ -1,7 +1,19 @@
-<?php $settings = $application_data['settings']; ?>
-<section class="store-hero">
-	<h1><?php echo h($settings['store_name']); ?></h1>
-	<?php if($settings['store_tagline'] !== ''){ ?><p><?php echo h($settings['store_tagline']); ?></p><?php } ?>
+<?php
+$settings = $application_data['settings'];
+//The Theme page's banner, or the store name and tagline
+$heading = $settings['hero_heading'] !== '' ? $settings['hero_heading'] : $settings['store_name'];
+$text = $settings['hero_text'] !== '' ? $settings['hero_text'] : $settings['store_tagline'];
+$has_image = $settings['hero_image'] !== '';
+?>
+<section class="store-hero<?php echo $has_image ? ' store-hero-with-image' : ''; ?>">
+	<div class="store-hero-text">
+		<h1><?php echo h($heading); ?></h1>
+		<?php if($text !== ''){ ?><p><?php echo h($text); ?></p><?php } ?>
+		<?php if($settings['hero_button'] !== ''){ ?><a class="button" href="<?php echo appUrl('/products'); ?>"><?php echo h($settings['hero_button']); ?></a><?php } ?>
+	</div>
+	<?php if($has_image){ ?>
+		<img class="store-hero-image" src="<?php echo h(appUrl('/'.$settings['hero_image'])); ?>" alt="">
+	<?php } ?>
 </section>
 
 <?php if(count($view_data['categories']) > 0){ ?>
@@ -24,5 +36,5 @@
 		<p>There's nothing for sale yet. Check back soon.</p>
 	</div>
 <?php }else{ ?>
-	<?php includePartial('products/_grid'); ?>
+	<?php storePartial('products/_grid'); ?>
 <?php } ?>

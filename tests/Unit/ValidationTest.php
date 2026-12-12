@@ -20,22 +20,21 @@ final class ValidationTest extends TestCase{
 	private function validSettings(): array{
 		return array(
 			'store_name' => 'Shop', 'store_tagline' => '', 'contact_email' => '', 'currency' => 'USD',
-			'payment_instructions' => 'Pay later', 'store_accent' => '#3e607b', 'show_powered_by' => '1',
+			'payment_instructions' => 'Pay later',
 		);
 	}
 
 	public function testValidSettingsAreNormalized(): void{
 		list($clean, $errors) = PouchSettings::validate($this->validSettings());
 		$this->assertSame(array(), $errors);
-		$this->assertSame('#3E607B', $clean['store_accent']);
 	}
 
 	public function testSettingsErrors(): void{
 		$input = array_merge($this->validSettings(), array(
-			'store_name' => '', 'currency' => 'BTC', 'store_accent' => '#FFFF00', 'contact_email' => 'nope',
+			'store_name' => '', 'currency' => 'BTC', 'contact_email' => 'nope',
 		));
 		list(, $errors) = PouchSettings::validate($input);
-		foreach(array('store_name', 'currency', 'store_accent', 'contact_email') as $field){
+		foreach(array('store_name', 'currency', 'contact_email') as $field){
 			$this->assertArrayHasKey($field, $errors);
 		}
 	}

@@ -61,6 +61,12 @@ management — together in one small, approachable application you host yourself
 - A sales chart by day or month (with a table view), best sellers, a breakdown of discounts, shipping and tax, and a
   CSV export.
 
+**Themes**
+- Three built-in storefront themes (Classic, Boutique and Bold), plus your accent color, logo, a homepage banner
+  with an optional image and button, and footer text, all from the admin's Theme page.
+- Developers can build their own: a folder in `themes/` with its own CSS and copies of any storefront page to change.
+  See [docs/THEMES.md](docs/THEMES.md).
+
 **Customer accounts**
 - Optional: shoppers sign in with a one-time link sent by email, with no password to remember. Guest checkout stays.
 - Order history, and a saved address that fills in checkout. Orders placed with the same email join the account.
@@ -94,7 +100,7 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): storefront themes, and an API with webhooks.
+**Not yet** — on the [roadmap](ROADMAP.md): an API with webhooks.
 
 ## Requirements
 - PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions

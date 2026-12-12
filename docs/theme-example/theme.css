@@ -1,0 +1,10 @@
+/* Loaded after Pouch's storefront styles. Use --store-* tokens so the store's
+   accent color (set on the Theme page) still applies. */
+.example-announcement {
+  background: var(--store-accent);
+  color: var(--store-accent-contrast);
+  text-align: center;
+  font-size: 14px;
+  padding: var(--space-2) var(--space-4);
+}
+.theme-example .product-card-name { font-family: var(--store-heading-font); font-size: 18px; }

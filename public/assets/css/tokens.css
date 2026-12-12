@@ -46,4 +46,8 @@
   --store-border: #DCDFDC;
   --store-radius: 8px;
   --store-font: var(--pouch-font);
+  --store-heading-font: var(--store-font);
+  --store-heading-weight: 700;
+  --store-button-radius: 6px;
+  --store-image-ratio: 1 / 1;
 }

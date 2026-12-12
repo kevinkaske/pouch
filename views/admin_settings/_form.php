@@ -81,11 +81,7 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 	</section>
 	<section class="card" aria-labelledby="look-heading">
 		<h2 id="look-heading">Storefront look</h2>
-		<?php echo $text('store_accent', 'Accent color', 'Used for buttons and links in your store. Must be dark enough for white text.', 'text', ' pattern="#[0-9A-Fa-f]{6}" maxlength="7" style="max-width: 160px"'); ?>
-		<div class="field check">
-			<input id="field-show_powered_by" type="checkbox" name="show_powered_by" value="1"<?php echo $f['show_powered_by'] === '1' ? ' checked' : ''; ?>>
-			<label for="field-show_powered_by">Show “Powered by Pouch” in the store footer</label>
-		</div>
+		<p class="muted">The theme, accent color, logo, homepage banner and footer are on the <a href="<?php echo appUrl('/admin/theme'); ?>">Theme</a> page.</p>
 	</section>
 	<button class="button" type="submit">Save settings</button>
 </form>

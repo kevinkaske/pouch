@@ -1,1 +1,1 @@
-<?php includePartial('account/_account'); ?>
+<?php storePartial('account/_account'); ?>

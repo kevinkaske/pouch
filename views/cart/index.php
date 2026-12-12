@@ -51,7 +51,7 @@
 			<p class="actions"><button class="button button-secondary" type="submit" form="cart-update">Update cart</button> <a href="<?php echo appUrl('/products'); ?>">Continue shopping</a></p>
 		</div>
 		<aside class="summary" aria-label="Order summary">
-			<?php includePartial('cart/_summary'); ?>
+			<?php storePartial('cart/_summary'); ?>
 			<?php if(!empty($view_data['discount'])){ ?>
 				<form class="discount-form" method="post" action="<?php echo appUrl('/cart/discount/remove'); ?>">
 					<?php echo csrfField(); ?>

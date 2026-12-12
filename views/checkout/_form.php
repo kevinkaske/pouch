@@ -64,7 +64,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<label for="field-save_address">Save this address to my account</label>
 			</div>
 		<?php } ?>
-		<?php includePartial('checkout/_shipping'); ?>
+		<?php storePartial('checkout/_shipping'); ?>
 		<fieldset>
 			<legend>Anything else?</legend>
 			<div class="field">
@@ -96,7 +96,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 			<?php } ?>
 		</table>
 		<hr>
-		<?php includePartial('cart/_summary'); ?>
+		<?php storePartial('cart/_summary'); ?>
 		<script type="application/json" id="checkout-regions"><?php echo json_encode(array('lists' => PouchRegions::LIST, 'labels' => PouchRegions::LABELS), JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?></script>
 		<p><a href="<?php echo appUrl('/cart'); ?>">Edit cart</a></p>
 	</aside>

@@ -1,1 +1,1 @@
-<?php includePartial('products/_listing'); ?>
+<?php storePartial('products/_listing'); ?>

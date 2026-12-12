@@ -16,6 +16,14 @@ final class PouchSettings{
 		'low_stock_alerts' => '1',
 		'store_accent' => '#3E607B',
 		'show_powered_by' => '1',
+		//Theme (admin Theme page, PouchThemes)
+		'store_theme' => 'classic',
+		'store_logo' => '',
+		'hero_heading' => '',
+		'hero_text' => '',
+		'hero_button' => '',
+		'hero_image' => '',
+		'footer_text' => '',
 	);
 
 	private static $cache = null;
@@ -101,15 +109,6 @@ final class PouchSettings{
 			$clean['low_stock_threshold'] = (string)(int)$clean['low_stock_threshold'];
 		}
 		$clean['low_stock_alerts'] = !empty($input['low_stock_alerts']) ? '1' : '0';
-
-		$clean['store_accent'] = strtoupper(PouchText::input($input['store_accent'] ?? ''));
-		if(preg_match('/^#[0-9A-F]{6}$/', $clean['store_accent']) !== 1){
-			$errors['store_accent'] = 'Enter a color as a hex code, such as #3E607B.';
-		}elseif(PouchColor::contrastRatio($clean['store_accent'], '#FFFFFF') < 4.5){
-			$errors['store_accent'] = 'This color is too light for white button text. Choose a darker color (contrast of at least 4.5:1 with white).';
-		}
-
-		$clean['show_powered_by'] = !empty($input['show_powered_by']) ? '1' : '0';
 
 		return array($clean, $errors);
 	}

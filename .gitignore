@@ -12,6 +12,8 @@
 # Product images uploaded by merchants
 /public/uploads/products/*
 !/public/uploads/products/.gitkeep
+/public/uploads/store/*
+!/public/uploads/store/.gitkeep
 
 # Emails saved in development (when MAIL_DSN isn't set)
 /storage/

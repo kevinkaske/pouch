@@ -99,4 +99,26 @@ function bagIcon($class = 'bag-icon'){
 		.'<path d="M15 23 V14 A11 11 0 0 1 37 14 V23"/>'
 		.'</svg>';
 }
+
+//The storefront's active theme (PouchThemes::active), worked out once per request
+function storeTheme(){
+	global $application_data, $config;
+	static $theme = null;
+	if($theme === null){
+		$theme = PouchThemes::active($application_data['settings'], $config['pouch_themes_dir']);
+	}
+	return $theme;
+}
+
+//Storefront views go through these instead of renderView() and includePartial(),
+//so a developer theme's views/ folder can replace any of them.
+function storeView(){
+	global $controller, $action, $config, $application_data, $view_data, $query_string;
+	include PouchThemes::viewFile($controller.'/'.$action, storeTheme(), ROOT);
+}
+
+function storePartial($partial_path){
+	global $controller, $action, $config, $application_data, $view_data, $query_string;
+	include PouchThemes::viewFile($partial_path, storeTheme(), ROOT);
+}
 ?>

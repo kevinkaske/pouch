@@ -39,7 +39,7 @@ class CheckoutController extends ApplicationController{
 		$view_data = $this->values;
 		$html = function($partial){
 			ob_start();
-			includePartial($partial);
+			storePartial($partial);
 			return ob_get_clean();
 		};
 		$this->halt(200, json_encode(array('shipping' => $html('checkout/_shipping'), 'summary' => $html('cart/_summary'))));

@@ -1,0 +1,5 @@
+{
+  "name": "Example",
+  "description": "A starting point: Boutique's colors, a custom announcement bar and product cards.",
+  "base": "boutique"
+}

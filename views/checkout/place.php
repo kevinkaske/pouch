@@ -1,1 +1,1 @@
-<?php includePartial('checkout/_form'); ?>
+<?php storePartial('checkout/_form'); ?>

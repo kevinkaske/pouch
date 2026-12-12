@@ -11,7 +11,8 @@ final class PouchImages{
 	);
 
 	//Returns array($relative_path_or_null, $error_or_null). No file chosen is not an error.
-	public static function saveUpload($file, $upload_dir, $max_bytes){
+	//$public_prefix is $upload_dir's path under public/, for the returned path.
+	public static function saveUpload($file, $upload_dir, $max_bytes, $public_prefix = 'uploads/products'){
 		if(!is_array($file) || !isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE){
 			return array(null, null);
 		}
@@ -35,7 +36,7 @@ final class PouchImages{
 		if(!move_uploaded_file($file['tmp_name'], $upload_dir.'/'.$name)){
 			return array(null, 'The image could not be saved. Check the upload folder\'s permissions.');
 		}
-		return array('uploads/products/'.$name, null);
+		return array($public_prefix.'/'.$name, null);
 	}
 
 	const MAX_PER_PRODUCT = 10;

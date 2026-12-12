@@ -1,1 +1,1 @@
-<?php includePartial('account/_sign_in'); ?>
+<?php storePartial('account/_sign_in'); ?>

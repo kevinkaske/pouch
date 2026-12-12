@@ -52,7 +52,7 @@ final class InventoryTest extends DatabaseTestCase{
 	}
 
 	public function testSettingsValidateTheLevel(): void{
-		$base = array('store_name' => 'S', 'currency' => 'USD', 'payment_instructions' => 'Pay us', 'store_accent' => '#3E607B');
+		$base = array('store_name' => 'S', 'currency' => 'USD', 'payment_instructions' => 'Pay us');
 		list($clean, $errors) = PouchSettings::validate($base + array('low_stock_threshold' => '07'));
 		$this->assertSame(array(), $errors);
 		$this->assertSame('7', $clean['low_stock_threshold']);

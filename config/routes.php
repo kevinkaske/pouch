@@ -15,6 +15,7 @@ $config['routes'] = array(
 	array('/payments/webhook/:id', 'payments', 'webhook'),
 	array('/sitemap.xml', 'seo', 'sitemap'),
 	array('/robots.txt', 'seo', 'robots'),
+	array('/theme.css', 'theme', 'css'),
 	array('/account', 'account', 'index'),
 	array('/account/sign-in', 'account', 'sign_in'),
 	array('/account/sign-in/send', 'account', 'send_link'),
@@ -36,6 +37,8 @@ $config['routes'] = array(
 
 	array('/admin/products', 'admin_products', 'index'),
 	array('/admin/customers', 'admin_customers', 'index'),
+	array('/admin/theme', 'admin_theme', 'index'),
+	array('/admin/theme/update', 'admin_theme', 'update'),
 	array('/admin/reports', 'admin_reports', 'index'),
 	array('/admin/reports/export', 'admin_reports', 'export'),
 	array('/admin/products/new', 'admin_products', 'new'),

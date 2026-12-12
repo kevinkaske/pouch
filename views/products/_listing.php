@@ -19,6 +19,6 @@
 		<p><?php echo $view_data['q'] !== '' ? 'No products match your search.' : 'There are no products here yet.'; ?></p>
 	</div>
 <?php }else{ ?>
-	<?php includePartial('products/_grid'); ?>
-	<?php includePartial('products/_pagination'); ?>
+	<?php storePartial('products/_grid'); ?>
+	<?php storePartial('products/_pagination'); ?>
 <?php } ?>
