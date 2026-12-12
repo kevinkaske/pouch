@@ -37,6 +37,15 @@ $config['routes'] = array(
 	array('/admin/orders/tracking/:id', 'admin_orders', 'tracking'),
 	array('/admin/orders/note/:id', 'admin_orders', 'note'),
 
+	array('/admin/account', 'admin_account', 'index'),
+	array('/admin/account/update', 'admin_account', 'update'),
+	array('/admin/account/password', 'admin_account', 'password'),
+
+	array('/admin/admins', 'admin_users', 'index'),
+	array('/admin/admins/new', 'admin_users', 'new'),
+	array('/admin/admins/create', 'admin_users', 'create'),
+	array('/admin/admins/delete/:id', 'admin_users', 'delete'),
+
 	array('/admin/settings', 'admin_settings', 'index'),
 	array('/admin/settings/update', 'admin_settings', 'update'),
 	array('/admin/sample-data/delete', 'admin_dashboard', 'delete_sample_data'),

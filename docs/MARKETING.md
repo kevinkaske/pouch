@@ -29,7 +29,7 @@ site doesn't promise more than that.
 - Dashboard: orders awaiting payment, orders ready to fulfill, paid sales for the last 30 days, low-stock products.
 - Settings: store name and tagline, currency (USD, CAD, AUD, NZD, EUR, GBP), flat-rate shipping with an optional
   free-shipping threshold, one tax rate, payment instructions, and the storefront's accent color.
-- Sign-in with protection against password guessing.
+- Multiple admins, all with full access. Admins can change their own details and password. Sign-in has protection against password guessing.
 
 **Shopping (storefront)**
 - Home page, product listing with search and categories, and product pages.
@@ -52,7 +52,8 @@ site doesn't promise more than that.
 - Email (order confirmations, notifications).
 - Product variants (sizes and colors), multiple images per product.
 - Customer accounts, discount codes, shipping zones, regional or automatic tax.
-- Themes, reports, staff roles, an API, a hosted version, apps or integrations.
+- Password reset by email, staff roles with limited permissions.
+- Themes, reports, an API, a hosted version, apps or integrations.
 
 These are on the proposed [roadmap](../ROADMAP.md), which isn't a commitment. If the site mentions them at all,
 call them *planned* and don't give dates.

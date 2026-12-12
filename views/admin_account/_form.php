@@ -1,0 +1,50 @@
+<?php
+$p = $view_data['profile'];
+$pe = $view_data['profile_errors'];
+$we = $view_data['password_errors'];
+?>
+<div class="page-header"><h1>Your account</h1></div>
+<div style="max-width: 640px">
+	<form class="card" method="post" action="<?php echo appUrl('/admin/account/update'); ?>" novalidate aria-labelledby="details-heading">
+		<h2 id="details-heading">Your details</h2>
+		<?php echo csrfField(); ?>
+		<?php echo errorSummary($pe); ?>
+		<div class="field">
+			<label for="field-name">Name</label>
+			<input id="field-name" type="text" name="name" value="<?php echo h($p['name']); ?>" autocomplete="name" required<?php echo fieldErrorAttrs($pe, 'name'); ?>>
+			<?php echo fieldError($pe, 'name'); ?>
+		</div>
+		<div class="field">
+			<label for="field-email">Email</label>
+			<span class="hint">You sign in with this address.</span>
+			<input id="field-email" type="email" name="email" value="<?php echo h($p['email']); ?>" autocomplete="email" required<?php echo fieldErrorAttrs($pe, 'email'); ?>>
+			<?php echo fieldError($pe, 'email'); ?>
+		</div>
+		<button class="button" type="submit">Save details</button>
+	</form>
+
+	<form class="card" method="post" action="<?php echo appUrl('/admin/account/password'); ?>" novalidate aria-labelledby="password-heading">
+		<h2 id="password-heading">Change password</h2>
+		<p class="muted">You'll stay signed in here. Any other browsers signed in to your account will be signed out.</p>
+		<?php echo csrfField(); ?>
+		<?php echo errorSummary($we); ?>
+		<input type="email" name="email" value="<?php echo h($p['email']); ?>" autocomplete="username" hidden>
+		<div class="field">
+			<label for="field-current_password">Current password</label>
+			<input id="field-current_password" type="password" name="current_password" autocomplete="current-password" required<?php echo fieldErrorAttrs($we, 'current_password'); ?>>
+			<?php echo fieldError($we, 'current_password'); ?>
+		</div>
+		<div class="field">
+			<label for="field-new_password">New password</label>
+			<span class="hint">At least 12 characters.</span>
+			<input id="field-new_password" type="password" name="new_password" autocomplete="new-password" required minlength="12"<?php echo fieldErrorAttrs($we, 'new_password'); ?>>
+			<?php echo fieldError($we, 'new_password'); ?>
+		</div>
+		<div class="field">
+			<label for="field-confirm_password">Confirm new password</label>
+			<input id="field-confirm_password" type="password" name="confirm_password" autocomplete="new-password" required<?php echo fieldErrorAttrs($we, 'confirm_password'); ?>>
+			<?php echo fieldError($we, 'confirm_password'); ?>
+		</div>
+		<button class="button" type="submit">Change password</button>
+	</form>
+</div>

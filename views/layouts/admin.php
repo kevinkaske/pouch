@@ -10,6 +10,7 @@ $icons = array(
 	'products' => '<path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4M12 11v10"/>',
 	'categories' => '<path d="M3 5h7v7H3zM14 5h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z"/>',
 	'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
+	'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
 	'store' => '<path d="M3 9h18l-2-5H5zM5 9v11h14V9M10 20v-6h4v6"/>',
 );
 $nav = array(
@@ -18,6 +19,7 @@ $nav = array(
 	array('products', '/admin/products', 'Products'),
 	array('categories', '/admin/categories', 'Categories'),
 	array('settings', '/admin/settings', 'Settings'),
+	array('users', '/admin/admins', 'Admins'),
 );
 $icon = function($name) use ($icons){
 	return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'.$icons[$name].'</svg>';
@@ -54,6 +56,7 @@ $icon = function($name) use ($icons){
 			</nav>
 			<div class="admin-account">
 				<p><strong><?php echo h($admin['name']); ?></strong><br><span class="muted"><?php echo h($admin['email']); ?></span></p>
+				<p><a href="<?php echo appUrl('/admin/account'); ?>"<?php echo currentAttr($controller === 'admin_account'); ?>>Your account</a></p>
 				<form method="post" action="<?php echo appUrl('/admin/logout'); ?>">
 					<?php echo csrfField(); ?>
 					<button class="button-link" type="submit">Sign out</button>

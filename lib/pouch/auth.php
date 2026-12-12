@@ -37,6 +37,66 @@ final class PouchAuth{
 		return (int)$db->getValue('login_attempts', 'COUNT(*)') >= (int)$config['pouch_login_max_attempts'];
 	}
 
+	//Signs this browser in as $admin
+	public static function signIn(array $admin){
+		regenerateSession();
+		$_SESSION['pouch_admin_id'] = (int)$admin['id'];
+		$_SESSION['pouch_admin_session_version'] = (int)$admin['session_version'];
+	}
+
+	//True when the session belongs to the admin's current password
+	public static function sessionIsCurrent(array $admin){
+		return (int)($_SESSION['pouch_admin_session_version'] ?? 0) === (int)$admin['session_version'];
+	}
+
+	//Validates name and email for an admin. $existing_id excludes that admin
+	//from the "email already used" check. Returns array($clean, $errors).
+	public static function validateProfile($db, array $input, $existing_id = null){
+		$errors = array();
+		$clean = array(
+			'name' => PouchText::input($input['name'] ?? ''),
+			'email' => strtolower(PouchText::input($input['email'] ?? '')),
+		);
+		if($clean['name'] === '' || PouchText::length($clean['name']) > 120){
+			$errors['name'] = 'Enter a name of up to 120 characters.';
+		}
+		if(filter_var($clean['email'], FILTER_VALIDATE_EMAIL) === false || strlen($clean['email']) > 190){
+			$errors['email'] = 'Enter a valid email address.';
+		}else{
+			$db->where('email', $clean['email']);
+			if($existing_id !== null){
+				$db->where('id', (int)$existing_id, '!=');
+			}
+			if($db->has('admin_users')){
+				$errors['email'] = 'Another admin already uses this email address.';
+			}
+		}
+		return array($clean, $errors);
+	}
+
+	//Error message for a new password, or null when it's fine
+	public static function passwordError($password){
+		if(!is_string($password) || PouchText::length($password) < 12){
+			return 'Use a password of at least 12 characters.';
+		}
+		if(strlen($password) > 72){
+			return 'Use a password of 72 characters or fewer.';
+		}
+		return null;
+	}
+
+	//Changes an admin's password and signs out their other sessions. Returns the new session version.
+	public static function changePassword($db, array $admin, $password, array $config){
+		$version = (int)$admin['session_version'] + 1;
+		$db->where('id', $admin['id']);
+		$db->update('admin_users', array(
+			'password_hash' => password_hash($password, PASSWORD_DEFAULT, $config['password_options']),
+			'session_version' => $version,
+			'updated_at' => date('Y-m-d H:i:s'),
+		));
+		return $version;
+	}
+
 	//Validates the first-run setup form. Returns array($clean, $errors).
 	public static function validateNewAdmin(array $input){
 		$errors = array();
@@ -51,10 +111,8 @@ final class PouchAuth{
 		if(filter_var($clean['email'], FILTER_VALIDATE_EMAIL) === false || strlen($clean['email']) > 190){
 			$errors['email'] = 'Enter a valid email address.';
 		}
-		if(PouchText::length($password) < 12){
-			$errors['password'] = 'Use a password of at least 12 characters.';
-		}elseif(strlen($password) > 72){
-			$errors['password'] = 'Use a password of 72 characters or fewer.';
+		if(($password_error = self::passwordError($password)) !== null){
+			$errors['password'] = $password_error;
 		}
 		$clean['password'] = $password;
 		return array($clean, $errors);

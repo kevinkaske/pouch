@@ -28,8 +28,7 @@ class AdminSessionsController extends ApplicationController{
 		list($admin, $error) = PouchAuth::attempt($this->db, $email, $password, $_SERVER['REMOTE_ADDR'] ?? '', $this->config);
 
 		if($admin){
-			regenerateSession();
-			$_SESSION['pouch_admin_id'] = (int)$admin['id'];
+			PouchAuth::signIn($admin);
 			$return_to = $_SESSION['pouch_return_to'] ?? '/admin';
 			unset($_SESSION['pouch_return_to']);
 			//Only ever return to an admin page in this app
@@ -47,7 +46,7 @@ class AdminSessionsController extends ApplicationController{
 
 	//POST /admin/logout
 	function logout(){
-		unset($_SESSION['pouch_admin_id'], $_SESSION['pouch_return_to']);
+		unset($_SESSION['pouch_admin_id'], $_SESSION['pouch_admin_session_version'], $_SESSION['pouch_return_to']);
 		regenerateSession();
 		flash('notice', 'You have signed out.');
 		$this->redirect('/admin/login');

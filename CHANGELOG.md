@@ -9,7 +9,9 @@ each release says how to upgrade.
   their order page. The order page shows whether an order is awaiting payment, paid, shipped or cancelled.
 - Orders: a timeline of everything that happened to an order (placed, paid, fulfilled, cancelled, tracking changes),
   showing which admin did it, plus internal notes that only admins see.
-- Run `vendor/bin/phinx migrate` to upgrade.
+- Admins: add and remove admins under **Admins**, and change your own name, email and password under **Your account**.
+  Changing your password signs you out everywhere else, and removing an admin signs them out at once.
+- Run `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)
 

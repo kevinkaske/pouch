@@ -52,8 +52,8 @@ class SetupController extends ApplicationController{
 			if($admin_id === null){
 				$this->redirect('/admin/login');
 			}
-			regenerateSession();
-			$_SESSION['pouch_admin_id'] = $admin_id;
+			$this->db->where('id', $admin_id);
+			PouchAuth::signIn($this->db->getOne('admin_users'));
 			flash('notice', 'Welcome to Pouch! Your store is set up.');
 			$this->redirect('/admin');
 		}

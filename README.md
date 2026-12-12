@@ -40,7 +40,7 @@ management — together in one small, approachable application you host yourself
 - Dashboard with orders to act on, recent sales, and low-stock products.
 - Settings for store name, currency, flat-rate shipping (with an optional free-shipping threshold), a single tax rate,
   payment instructions and the storefront's accent color.
-- Sign-in with a limit on failed attempts.
+- Multiple admins: add and remove admins, and change your own details and password. Sign-in has a limit on failed attempts.
 
 **For shoppers (the storefront)**
 - Home page, product listing with search and categories, and product pages.

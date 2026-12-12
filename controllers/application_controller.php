@@ -22,7 +22,12 @@ class ApplicationController extends Controller{
 			return null;
 		}
 		$this->db->where('id', (int)$_SESSION['pouch_admin_id']);
-		return $this->db->getOne('admin_users') ?: null;
+		$admin = $this->db->getOne('admin_users');
+		//Deleted, or the password changed since this browser signed in
+		if(!$admin || !PouchAuth::sessionIsCurrent($admin)){
+			return null;
+		}
+		return $admin;
 	}
 
 	//Pages for the browser's title bar
@@ -47,7 +52,7 @@ class AdminController extends ApplicationController{
 
 		$this->admin = $this->currentAdmin();
 		if($this->admin === null){
-			unset($_SESSION['pouch_admin_id']);
+			unset($_SESSION['pouch_admin_id'], $_SESSION['pouch_admin_session_version']);
 			//Only remember plain GET pages to come back to
 			if(($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'){
 				$_SESSION['pouch_return_to'] = currentPath();

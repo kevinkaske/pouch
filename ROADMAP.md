@@ -20,7 +20,7 @@ These shape the architecture and should be settled before the related work start
 | 8 | **Currencies** | One currency per store; 2-decimal currencies only | Zero-decimal currencies (JPY) and multi-currency need formatting and storage changes. |
 | 9 | **Storefront theming** | Accent color setting; storefront CSS uses separate `--store-*` tokens | Options range from more settings to overridable view templates per store. |
 | 10 | **Headless/API** | HTML only | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
-| 11 | **Admin roles** | One kind of admin; more can only be added in the database | Staff accounts with limited permissions. |
+| 11 | **Admin roles** | Any number of admins, all with full access | Staff accounts with limited permissions. |
 | 12 | **Licensing and naming** | MIT, copyright "Cedar + Code"; Composer name `cedar-and-code/pouch` | Confirm the license, copyright holder, and that the name and package name are available. |
 
 ## Proposed phases
@@ -28,7 +28,7 @@ These shape the architecture and should be settled before the related work start
 ### Phase 1 — Ready for a real small store
 - Payment provider integration with a hosted checkout and verified webhooks (decision 2).
 - Order confirmation and "new order" emails (decision 3).
-- Admin account management: add admins, change password, password reset.
+- ~~Admin account management: add admins, change password~~ Done. Password reset by email waits on decision 3 (email).
 - ~~Order notes and fulfillment details (tracking number) in the admin.~~ Done: tracking details, an order timeline and internal notes.
 - Product variants (decision 5) and multiple images per product.
 - Basic SEO: meta descriptions, Open Graph tags, sitemap.
