@@ -65,7 +65,7 @@ final class PouchOrders{
 	//Creates the order from the cart in one transaction. Stock is taken with a
 	//conditional update, so two shoppers can never buy the last item twice.
 	//Throws PouchCheckoutException with a message for the shopper when it can't.
-	public static function place($db, PouchCart $cart, array $customer, array $settings){
+	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual'){
 		list($lines, $subtotal, $notices) = $cart->lines($db);
 		if(count($notices) > 0){
 			throw new PouchCheckoutException(implode(' ', $notices).' Please review your cart.');
@@ -75,6 +75,10 @@ final class PouchOrders{
 		}
 
 		$totals = PouchTotals::calculate($subtotal, $settings);
+		//Nothing to pay online for a free order
+		if($totals['total_cents'] === 0){
+			$payment_method = 'manual';
+		}
 		$access_token = bin2hex(random_bytes(32));
 
 		$db->startTransaction();
@@ -85,7 +89,7 @@ final class PouchOrders{
 				'access_token' => $access_token,
 				'status' => 'pending',
 				'currency' => $settings['currency'],
-				'payment_method' => 'manual',
+				'payment_method' => $payment_method,
 				'phone' => $customer['phone'] !== '' ? $customer['phone'] : null,
 				'address_line2' => $customer['address_line2'] !== '' ? $customer['address_line2'] : null,
 				'region' => $customer['region'] !== '' ? $customer['region'] : null,
@@ -134,7 +138,8 @@ final class PouchOrders{
 	//Moves an order to a new status and records it on the order's timeline.
 	//Cancelling puts tracked stock back. When fulfilling, $tracking (from
 	//validateTracking()) is saved too. $admin is the admin_users row, or null.
-	public static function changeStatus($db, array $order, $status, $admin = null, array $tracking = array()){
+	//$message replaces the usual timeline entry.
+	public static function changeStatus($db, array $order, $status, $admin = null, array $tracking = array(), $message = null){
 		if(!self::canMove($order['status'], $status)){
 			return false;
 		}
@@ -169,7 +174,7 @@ final class PouchOrders{
 				'fulfilled' => 'Marked as fulfilled.',
 				'cancelled' => 'Order cancelled. Tracked stock was returned to inventory.',
 			);
-			$message = $messages[$status];
+			$message = $message ?? $messages[$status];
 			if($status === 'fulfilled' && $changes['tracking_number'] !== null){
 				$message .= ' '.self::describeTracking($changes);
 			}

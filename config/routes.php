@@ -8,7 +8,9 @@ $config['routes'] = array(
 	//Storefront
 	array('/products/:id', 'products', 'show'),
 	array('/category/:id', 'products', 'category'),
+	array('/orders/pay/:id', 'orders', 'pay'),
 	array('/orders/:id', 'orders', 'show'),
+	array('/payments/webhook/:id', 'payments', 'webhook'),
 	array('/sitemap.xml', 'seo', 'sitemap'),
 	array('/robots.txt', 'seo', 'robots'),
 

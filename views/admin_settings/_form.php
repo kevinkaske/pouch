@@ -44,10 +44,33 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 	</section>
 	<section class="card" aria-labelledby="payment-heading">
 		<h2 id="payment-heading">Payment</h2>
-		<p class="muted">Pouch doesn't take card payments yet. Orders are placed as “awaiting payment” and you mark them paid yourself.</p>
+		<fieldset class="field">
+			<legend>How customers pay</legend>
+			<?php echo fieldError($e, 'payment_provider'); ?>
+			<div class="check">
+				<input id="field-payment_provider-manual" type="radio" name="payment_provider" value="manual"<?php echo $f['payment_provider'] === 'manual' ? ' checked' : ''; ?>>
+				<div>
+					<label for="field-payment_provider-manual">Manual payment</label>
+					<span class="hint">Orders are placed as “awaiting payment”. You collect payment your own way and mark orders paid.</span>
+				</div>
+			</div>
+			<?php foreach(PouchPayments::PROVIDERS as $id => $class){ $p = PouchPayments::provider($id, $config); $ready = isset($view_data['payment_providers'][$id]); ?>
+				<div class="check">
+					<input id="field-payment_provider-<?php echo h($id); ?>" type="radio" name="payment_provider" value="<?php echo h($id); ?>"<?php echo $f['payment_provider'] === $id ? ' checked' : ''; ?><?php echo $ready ? '' : ' disabled'; ?>>
+					<div>
+					<label for="field-payment_provider-<?php echo h($id); ?>">Online with <?php echo h($p->name()); ?></label>
+					<?php if($ready){ ?>
+						<span class="hint">Customers pay on <?php echo h($p->name()); ?>'s secure checkout page, and orders are marked paid automatically.<?php if($id === 'stripe' && $p->testMode()){ ?> <strong>Test mode:</strong> no real money moves.<?php } ?> Webhook URL: <code><?php echo h(appUrl('/payments/webhook/'.$id)); ?></code></span>
+					<?php }else{ ?>
+						<span class="hint">Not set up. <?php if($id === 'stripe'){ ?>Add <code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code> on the server<?php }else{ ?>Add its keys on the server<?php } ?> (see the README).</span>
+					<?php } ?>
+					</div>
+				</div>
+			<?php } ?>
+		</fieldset>
 		<div class="field">
 			<label for="field-payment_instructions">Payment instructions</label>
-			<span class="hint">Shown at checkout and on the customer's order page.</span>
+			<span class="hint">For manual payment: shown at checkout, on the customer's order page and in the confirmation email.</span>
 			<textarea id="field-payment_instructions" name="payment_instructions" rows="4"<?php echo fieldErrorAttrs($e, 'payment_instructions'); ?>><?php echo h($f['payment_instructions']); ?></textarea>
 			<?php echo fieldError($e, 'payment_instructions'); ?>
 		</div>

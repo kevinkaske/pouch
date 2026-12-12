@@ -11,7 +11,7 @@ These shape the architecture and should be settled before the related work start
 | # | Decision | What 0.1.0 does | Why it matters |
 | --- | --- | --- | --- |
 | 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
-| 2 | **Payment provider(s)** and how payment fits checkout | **Decided:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. In progress. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
+| 2 | **Payment provider(s)** and how payment fits checkout | **Decided and done:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
 | 3 | **Email delivery:** SMTP, an API provider, or pluggable | **Decided and done:** SMTP via Symfony Mailer, with retries by a Pooch job | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
 | 4 | **Customer accounts** or guest checkout only | Guest checkout; a private link per order | Accounts add sign-up, password reset, order history and privacy obligations. |
 | 5 | **Variants** (size, color) | One price and stock level per product | Moves price, SKU and stock to a variant table; affects cart, orders and admin. Best done before stores have much data. |
@@ -26,7 +26,8 @@ These shape the architecture and should be settled before the related work start
 ## Proposed phases
 
 ### Phase 1 — Ready for a real small store
-- Payment provider integration with a hosted checkout and verified webhooks (decision 2).
+- ~~Payment provider integration with a hosted checkout and verified webhooks (decision 2).~~ Done: Stripe Checkout,
+  behind a provider interface for adding others.
 - ~~Order confirmation and "new order" emails (decision 3).~~ Done, plus shipping emails and admin password reset.
 - ~~Admin account management: add admins, change password~~ Done, including password reset by email.
 - ~~Order notes and fulfillment details (tracking number) in the admin.~~ Done: tracking details, an order timeline and internal notes.
@@ -47,7 +48,7 @@ These shape the architecture and should be settled before the related work start
 - Public API and webhooks for integrations (decision 10).
 
 ## Known limitations in 0.1.0
-- No online payments yet (see above).
+- Stripe is the only online payment provider so far. Refunds are made in Stripe's dashboard, not in Pouch.
 - Product images aren't resized or cropped; merchants should upload reasonably sized images.
 - Changing the store currency doesn't convert existing prices.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.

@@ -2,8 +2,42 @@
 //The shopper's order confirmation page. The URL holds a long random token, so
 //only someone with the link can see the order.
 class OrdersController extends ApplicationController{
+	public $post_only_actions = array('pay');
+
 	//GET /orders/{access_token}
 	function show(){
+		$order = $this->findOrder();
+		$this->db->where('order_id', $order['id']);
+		$this->values['items'] = $this->db->get('order_items');
+		$this->values['order'] = $order;
+		$this->values['just_placed'] = ($_SESSION['pouch_last_order'] ?? null) === $order['access_token'];
+		unset($_SESSION['pouch_last_order']);
+		$provider = PouchPayments::forOrder($order, $this->config);
+		$this->values['pay_with'] = PouchPayments::canPay($order, $this->config) ? $provider->name() : null;
+		//Back from the payment page before the payment service has told us
+		$this->values['confirming_payment'] = $this->values['pay_with'] !== null && ($_GET['payment'] ?? '') === 'done';
+		header('Cache-Control: no-store');
+		header('Referrer-Policy: no-referrer');
+		$this->title('Order '.$order['number']);
+		$this->seo(array('noindex' => true));
+	}
+
+	//POST /orders/pay/{access_token}: back to the payment page
+	function pay(){
+		$order = $this->findOrder();
+		if(!PouchPayments::canPay($order, $this->config)){
+			$this->redirect('/orders/'.$order['access_token']);
+		}
+		try{
+			$this->redirect(PouchPayments::start($this->db, PouchPayments::forOrder($order, $this->config), $order, $this->settings), true);
+		}catch(PouchPaymentException $e){
+			error_log('Pouch: '.$e->getMessage());
+			flash('error', 'We couldn\'t open the payment page. Please try again in a moment.');
+			$this->redirect('/orders/'.$order['access_token']);
+		}
+	}
+
+	private function findOrder(){
 		$token = (string)$this->id;
 		if(preg_match('/^[a-f0-9]{64}$/', $token) !== 1){
 			$this->notFound();
@@ -13,15 +47,7 @@ class OrdersController extends ApplicationController{
 		if(!$order){
 			$this->notFound();
 		}
-		$this->db->where('order_id', $order['id']);
-		$this->values['items'] = $this->db->get('order_items');
-		$this->values['order'] = $order;
-		$this->values['just_placed'] = ($_SESSION['pouch_last_order'] ?? null) === $token;
-		unset($_SESSION['pouch_last_order']);
-		header('Cache-Control: no-store');
-		header('Referrer-Policy: no-referrer');
-		$this->title('Order '.$order['number']);
-		$this->seo(array('noindex' => true));
+		return $order;
 	}
 }
 ?>

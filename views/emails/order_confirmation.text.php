@@ -4,7 +4,10 @@ We've received order <?php echo $order['number']; ?>.
 
 <?php include __DIR__.'/_items.text.php'; ?> 
 
-<?php if($order['status'] === 'pending'){ ?>
+<?php if($order['status'] === 'paid'){ ?>
+We've received your payment, and we'll email you again when your order ships.
+
+<?php }elseif($order['status'] === 'pending' && $order['payment_method'] === 'manual'){ ?>
 Payment
 <?php echo $settings['payment_instructions']; ?> 
 

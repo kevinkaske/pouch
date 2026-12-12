@@ -23,6 +23,9 @@ site doesn't promise more than that.
 - Inventory tracking. The storefront never sells more than you have in stock, even when two shoppers check out at
   the same moment.
 - Categories to organize the storefront.
+- Online card payments with Stripe Checkout: shoppers pay on Stripe's secure hosted page (card details never touch
+  the merchant's server), and orders are marked paid automatically. Or manual payment, where the merchant collects
+  payment their own way.
 - Orders with a simple workflow: awaiting payment → paid → fulfilled, or cancelled, which returns stock automatically.
 - Fulfillment with optional tracking details (carrier, number, link), which customers see on their order page.
 - An order timeline showing what happened and which admin did it, plus internal notes that only admins see.
@@ -54,8 +57,7 @@ site doesn't promise more than that.
 
 ## Not available yet (don't claim)
 
-- **Online payments.** Customers place an order, and the merchant collects payment their own way and marks the order
-  paid. Never imply card processing or name a payment provider.
+- Payment providers other than Stripe (PayPal and others). Refunds from inside Pouch (they're made in Stripe).
 - Product variants (sizes and colors). Image resizing.
 - Customer accounts, discount codes, shipping zones, regional or automatic tax.
 - Staff roles with limited permissions.

@@ -2,7 +2,7 @@
 $o = $view_data['order'];
 $settings = $application_data['settings'];
 ?>
-<?php if($view_data['just_placed']){ ?>
+<?php if($view_data['just_placed'] && $view_data['pay_with'] === null){ ?>
 	<p class="flash flash-notice" role="status">Thank you! Your order has been placed.</p>
 <?php } ?>
 <h1>Order <?php echo h($o['number']); ?></h1>
@@ -26,7 +26,21 @@ $settings = $application_data['settings'];
 		<?php }elseif($o['status'] === 'cancelled'){ ?>
 			<div class="notice-box"><strong>This order was cancelled.</strong></div>
 		<?php } ?>
-		<?php if($o['status'] === 'pending'){ ?>
+		<?php if($view_data['confirming_payment']){ ?>
+			<div class="notice-box" role="status">
+				<strong>Thanks! We're confirming your payment.</strong>
+				<p>This usually takes a few seconds. <a href="<?php echo appUrl('/orders/'.$o['access_token']); ?>">Refresh this page</a> to see your order's status. You'll also get a confirmation email.</p>
+			</div>
+		<?php }elseif($view_data['pay_with'] !== null){ ?>
+			<div class="notice-box">
+				<strong>This order isn't paid yet.</strong>
+				<p>Pay securely with <?php echo h($view_data['pay_with']); ?> to complete your order.</p>
+				<form method="post" action="<?php echo appUrl('/orders/pay/'.$o['access_token']); ?>">
+					<?php echo csrfField(); ?>
+					<button class="button" type="submit">Pay <?php echo h(money($o['total_cents'], $o['currency'])); ?></button>
+				</form>
+			</div>
+		<?php }elseif($o['status'] === 'pending'){ ?>
 			<div class="notice-box">
 				<strong>Payment</strong>
 				<?php echo paragraphs($settings['payment_instructions']); ?>

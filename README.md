@@ -13,8 +13,8 @@ Pouch is an open source e-commerce platform built on the Pooch PHP framework, de
 store simpler. It brings the essentials of online selling — a catalog, a storefront, a cart, checkout and order
 management — together in one small, approachable application you host yourself.
 
-> **Status: in development (0.1.0).** Pouch works end to end for a simple store, but it doesn't take online payments
-> or send email yet, and the database schema may change before 1.0. See [what's included](#whats-included) and the
+> **Status: in development (0.1.0).** Pouch works end to end for a simple store, including online payments with
+> Stripe and order emails, but it hasn't been released yet and the database schema may change before 1.0. See [what's included](#whats-included) and the
 > [roadmap](ROADMAP.md).
 
 ## Contents
@@ -52,8 +52,13 @@ management — together in one small, approachable application you host yourself
 - Order confirmations to shoppers, new-order alerts to the store, shipping emails with tracking, and admin password
   resets. Sent over SMTP with any email service.
 
-**Not yet** — on the [roadmap](ROADMAP.md): online payments (orders are placed as *awaiting payment*, and you mark them
-paid yourself), product variants, multiple images, customer accounts, discounts, shipping and
+**Payments**
+- Online payments with [Stripe Checkout](https://stripe.com/payments/checkout): shoppers pay on Stripe's hosted page,
+  so card details never reach your server, and orders are marked paid automatically from Stripe's signed webhooks.
+- Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
+- Payment providers are pluggable (see [Payments](#payments)), so others can be added.
+
+**Not yet** — on the [roadmap](ROADMAP.md): product variants, customer accounts, discounts, shipping and
 tax rules beyond a flat rate, and storefront themes.
 
 ## Requirements
@@ -122,13 +127,48 @@ Without `POUCH_TEST_DB`, the integration tests are skipped.
 
 | Where | What |
 | --- | --- |
-| `.env` | Environment and secrets: `APP_ENV` (`dev` or `prod`), `APP_ADDRESS`, `APP_TIMEZONE`, `JOB_KEY`, `MAIL_DSN`, `MAIL_FROM`, and the `DB_*` settings. See `.env.example`. |
+| `.env` | Environment and secrets: `APP_ENV` (`dev` or `prod`), `APP_ADDRESS`, `APP_TIMEZONE`, `JOB_KEY`, `MAIL_DSN`, `MAIL_FROM`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the `DB_*` settings. See `.env.example`. |
 | Admin → Settings | Store details: name, tagline, contact email, currency, shipping, tax, payment instructions, accent color, and whether the footer says “Powered by Pouch”. Saved in the database. |
 | `config/config.php` | Platform options, using Pooch's [configuration settings](https://github.com/kevinkaske/pooch#configuration), plus Pouch's own (`pouch_*`): upload folder and size limit, and the sign-in attempt limit. |
 | `config/routes.php` | Storefront and admin URLs. |
 
 Pouch currently supports currencies with two decimal places: USD, CAD, AUD, NZD, EUR and GBP. Amounts are stored
 as whole cents.
+
+### Payments
+
+Out of the box, orders use **manual payment**: they're placed as *awaiting payment*, the shopper sees your payment
+instructions, and you mark the order paid once you've been paid.
+
+To take card payments online with **Stripe Checkout**:
+
+1. In the [Stripe dashboard](https://dashboard.stripe.com), copy your secret key (start with a test key, `sk_test_…`).
+2. Add a webhook endpoint at `https://your-store.example/payments/webhook/stripe` that sends these events:
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`
+   and `checkout.session.expired`. Copy its signing secret (`whsec_…`).
+3. Set both on the server and choose **Online with Stripe** in **Settings → Payment**:
+
+   ```shell
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   ```
+
+At checkout, Pouch saves the order (holding its stock), then sends the shopper to Stripe to pay. When Stripe reports
+the payment, Pouch checks the amount, marks the order paid and sends the order emails. If the shopper leaves without
+paying, they can pay later from their order page. Once Stripe expires the checkout (after 24 hours), the order is
+cancelled and its stock returned. Refunds are made in Stripe; cancelling an order in Pouch doesn't refund it.
+
+To try it locally, forward webhooks with the [Stripe CLI](https://docs.stripe.com/stripe-cli) and use the signing
+secret it prints:
+
+```shell
+stripe listen --forward-to localhost:8000/payments/webhook/stripe
+```
+
+**Adding a provider:** implement `PouchPaymentProvider` (in `lib/pouch/payments.php`): start a payment on the
+provider's hosted page, verify and read its webhooks, and link to its dashboard. Then list it in
+`PouchPayments::PROVIDERS`. Pouch handles the orders, stock, timeline and emails. Never collect card details in
+Pouch itself.
 
 ### Email
 
@@ -192,7 +232,8 @@ vendor/bin/phinx migrate
 vendor/bin/pooch-build
 ```
 
-Set `MAIL_DSN` and `MAIL_FROM` too (see [Email](#email)), and schedule the `send_email` job.
+Set `MAIL_DSN` and `MAIL_FROM` too (see [Email](#email)), and schedule the `send_email` job. For online payments, set
+the Stripe keys (see [Payments](#payments)); Stripe needs your store on HTTPS.
 Make sure the web server can write to `public/uploads/products`, and back that folder up along with the database.
 Configure your web server never to run scripts from `public/uploads/` (an `.htaccess` file there does this for Apache; on Nginx, add a matching rule).
 

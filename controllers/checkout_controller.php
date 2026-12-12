@@ -15,9 +15,16 @@ class CheckoutController extends ApplicationController{
 		list($customer, $errors) = PouchOrders::validateCustomer($_POST);
 		if(count($errors) === 0){
 			try{
-				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings);
+				$provider = PouchPayments::active($this->settings, $this->config);
+				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual');
 				//This browser may see the order page without the link from the email
 				$_SESSION['pouch_last_order'] = $order['access_token'];
+				$this->db->where('id', $order['id']);
+				$order = $this->db->getOne('orders');
+				if(PouchPayments::canPay($order, $this->config)){
+					//Emails wait until the payment is confirmed
+					$this->sendToPayment($provider, $order);
+				}
 				$this->notify('orderPlaced', $order['id']);
 				$this->redirect('/orders/'.$order['access_token']);
 			}catch(PouchCheckoutException $e){
@@ -27,6 +34,16 @@ class CheckoutController extends ApplicationController{
 		}
 		//Show the form again with the shopper's answers (views/checkout/place.php)
 		$this->prepare($customer, $errors);
+	}
+
+	private function sendToPayment(PouchPaymentProvider $provider, array $order){
+		try{
+			$this->redirect(PouchPayments::start($this->db, $provider, $order, $this->settings), true);
+		}catch(PouchPaymentException $e){
+			error_log('Pouch: '.$e->getMessage());
+			flash('error', 'Your order is saved, but we couldn\'t open the payment page. Please try again in a moment.');
+			$this->redirect('/orders/'.$order['access_token']);
+		}
 	}
 
 	private function prepare(array $customer, array $errors){
@@ -42,6 +59,8 @@ class CheckoutController extends ApplicationController{
 		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings);
 		$this->values['customer'] = $customer;
 		$this->values['errors'] = $errors;
+		$provider = PouchPayments::active($this->settings, $this->config);
+		$this->values['pay_online'] = $provider !== null && $this->values['totals']['total_cents'] > 0 ? $provider->name() : null;
 		$this->title('Checkout');
 		$this->seo(array('noindex' => true));
 	}

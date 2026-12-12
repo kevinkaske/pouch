@@ -88,7 +88,7 @@ $config['csrf_failure_message'] = 'Your session expired. Please try again.';
 // __Host- prefix. Changing it later signs everyone out once.
 //---------------------------------------------
 $config['sessions'] = true;
-$config['sessionless_paths'] = array();
+$config['sessionless_paths'] = array('/payments/webhook');
 $config['session_name'] = 'pouch_session';
 
 //---------------------------------------------
@@ -133,6 +133,11 @@ $config['pouch_login_window_minutes'] = 15;
 //emails to storage/mail/ instead of sending them.
 $config['mail_dsn'] = env('MAIL_DSN', '');
 $config['mail_from'] = env('MAIL_FROM', '');
+//Online payments with Stripe Checkout. Both keys come from the Stripe dashboard:
+//the secret key (sk_live_… or sk_test_…) and the signing secret (whsec_…) of a
+//webhook pointing at /payments/webhook/stripe.
+$config['stripe_secret_key'] = env('STRIPE_SECRET_KEY', '');
+$config['stripe_webhook_secret'] = env('STRIPE_WEBHOOK_SECRET', '');
 
 
 //---------------------------------------------

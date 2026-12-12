@@ -20,6 +20,11 @@ each release says how to upgrade.
   new-order alerts to the store, shipping emails with tracking, and admin password resets ("Forgot your
   password?"). Emails that can't be sent are retried by the new `send_email` job. In development without SMTP,
   emails are saved in `storage/mail/`. Settings shows whether email is set up and can send a test email.
+- Online payments with Stripe Checkout, behind a pluggable payment provider interface. Shoppers pay on Stripe's hosted
+  page; signed webhooks mark orders paid (after checking the amount), record failed payments, and cancel orders whose
+  checkout expired. Shoppers can pay later from their order page. With online payment, order emails are sent once
+  the payment is confirmed. Choose it in **Settings → Payment** once `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`
+  are set. Manual payment is still the default.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

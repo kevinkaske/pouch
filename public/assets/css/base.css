@@ -46,6 +46,8 @@ input[aria-invalid=true], select[aria-invalid=true], textarea[aria-invalid=true]
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--pouch-primary); }
 .check { display: flex; gap: var(--space-2); align-items: flex-start; }
 .check input { margin-top: 3px; flex: none; }
+.check + .check { margin-top: var(--space-3); }
+.check .hint { display: block; }
 .field-error { color: var(--pouch-danger); font-weight: 600; font-size: 14px; margin: var(--space-1) 0 0; }
 .error-summary { border: 2px solid var(--pouch-danger); background: var(--pouch-danger-soft); border-radius: var(--pouch-radius-md); padding: var(--space-4); margin-bottom: var(--space-6); }
 .error-summary ul { margin: 0; padding-left: var(--space-6); }

@@ -46,11 +46,19 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<?php echo fieldError($e, 'notes'); ?>
 			</div>
 		</fieldset>
-		<div class="notice-box">
-			<strong>Payment</strong>
-			<?php echo paragraphs($application_data['settings']['payment_instructions']); ?>
-		</div>
-		<button class="button" type="submit">Place order</button>
+		<?php if($view_data['pay_online'] !== null){ ?>
+			<div class="notice-box">
+				<strong>Payment</strong>
+				<p>You'll pay securely with <?php echo h($view_data['pay_online']); ?> on the next page. Your card details never reach this store.</p>
+			</div>
+			<button class="button" type="submit">Continue to payment</button>
+		<?php }else{ ?>
+			<div class="notice-box">
+				<strong>Payment</strong>
+				<?php echo paragraphs($application_data['settings']['payment_instructions']); ?>
+			</div>
+			<button class="button" type="submit">Place order</button>
+		<?php } ?>
 	</form>
 
 	<aside class="summary" aria-label="Order summary">

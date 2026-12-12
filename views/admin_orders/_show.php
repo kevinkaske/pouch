@@ -148,7 +148,23 @@ $button_labels = array('paid' => 'Mark as paid', 'fulfilled' => 'Mark as fulfill
 		</section>
 		<section class="card" aria-labelledby="payment-heading">
 			<h2 id="payment-heading">Payment</h2>
-			<p>Manual payment. <?php echo $o['status'] === 'pending' ? 'Mark the order as paid once you have received payment.' : ''; ?></p>
+			<?php if($o['payment_method'] === 'manual'){ ?>
+				<p>Manual payment. <?php echo $o['status'] === 'pending' ? 'Mark the order as paid once you have received payment.' : ''; ?></p>
+			<?php }else{ ?>
+				<?php
+				$provider = PouchPayments::provider($o['payment_method'], $config);
+				$provider_name = $provider ? $provider->name() : $o['payment_method'];
+				$dashboard = $provider && $o['payment_reference'] ? $provider->dashboardUrl($o['payment_reference']) : null;
+				?>
+				<?php if($o['status'] === 'pending'){ ?>
+					<p>Paid online with <?php echo h($provider_name); ?>. The customer hasn't finished paying yet. The order is marked paid automatically when they do.</p>
+				<?php }elseif($o['paid_at'] !== null){ ?>
+					<p>Paid online with <?php echo h($provider_name); ?>.<?php if($dashboard){ ?> <a href="<?php echo h($dashboard); ?>" rel="noopener noreferrer" target="_blank">View the payment in <?php echo h($provider_name); ?><span class="visually-hidden"> (opens in a new tab)</span></a><?php } ?></p>
+					<?php if($o['status'] !== 'cancelled'){ ?><p class="muted">Cancelling the order doesn't refund the payment. Refund it in <?php echo h($provider_name); ?>.</p><?php } ?>
+				<?php }else{ ?>
+					<p>Online payment with <?php echo h($provider_name); ?> wasn't completed.</p>
+				<?php } ?>
+			<?php } ?>
 			<p class="muted"><a href="<?php echo appUrl('/orders/'.$o['access_token']); ?>">Customer's order page</a> — share this link with the customer only.</p>
 		</section>
 	</div>

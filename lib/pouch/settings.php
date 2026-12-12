@@ -11,6 +11,7 @@ final class PouchSettings{
 		'shipping_flat_cents' => '500',
 		'free_shipping_over_cents' => '',
 		'tax_rate_bps' => '0',
+		'payment_provider' => 'manual',
 		'payment_instructions' => 'Thanks for your order! We will contact you by email with payment details before we ship.',
 		'store_accent' => '#3E607B',
 		'show_powered_by' => '1',
@@ -50,7 +51,8 @@ final class PouchSettings{
 	}
 
 	//Validates the admin settings form. Returns array($clean_values, $errors).
-	public static function validate(array $input){
+	//$providers: the online payment providers that are set up, as id => name
+	public static function validate(array $input, array $providers = array()){
 		$errors = array();
 		$clean = array();
 
@@ -102,6 +104,12 @@ final class PouchSettings{
 			$clean['tax_rate_bps'] = '0';
 		}else{
 			$clean['tax_rate_bps'] = (string)((int)$m[1] * 100 + (int)str_pad($m[2] ?? '0', 2, '0'));
+		}
+
+		$clean['payment_provider'] = PouchText::input($input['payment_provider'] ?? 'manual');
+		if($clean['payment_provider'] !== 'manual' && !isset($providers[$clean['payment_provider']])){
+			$errors['payment_provider'] = 'That payment option isn\'t set up. Choose manual payment, or add its keys first.';
+			$clean['payment_provider'] = 'manual';
 		}
 
 		$clean['payment_instructions'] = PouchText::input($input['payment_instructions'] ?? '');
