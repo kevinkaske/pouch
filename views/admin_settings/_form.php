@@ -25,7 +25,7 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 		<?php echo $text('contact_email', 'Contact email', 'Shown in your store\'s footer. Optional.', 'email'); ?>
 	</section>
 	<section class="card" aria-labelledby="money-heading">
-		<h2 id="money-heading">Currency</h2>
+		<h2 id="money-heading">Currency and weight</h2>
 		<div class="field">
 			<label for="field-currency">Currency</label>
 			<span class="hint">Changing it doesn't convert existing prices or orders.</span>
@@ -35,6 +35,16 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 				<?php } ?>
 			</select>
 			<?php echo fieldError($e, 'currency'); ?>
+		</div>
+		<div class="field">
+			<label for="field-weight_unit">Weight unit</label>
+			<span class="hint">For product weights and weight-based shipping rates. Changing it converts what's shown; weights stay the same.</span>
+			<select id="field-weight_unit" name="weight_unit"<?php echo fieldErrorAttrs($e, 'weight_unit'); ?>>
+				<?php foreach(PouchWeight::UNITS as $code => $u){ ?>
+					<option value="<?php echo h($code); ?>"<?php echo $f['weight_unit'] === $code ? ' selected' : ''; ?>><?php echo h($u['name']); ?></option>
+				<?php } ?>
+			</select>
+			<?php echo fieldError($e, 'weight_unit'); ?>
 		</div>
 		<p class="muted">Shipping rates are set in <a href="<?php echo appUrl('/admin/shipping'); ?>">Shipping</a>, and tax rates in <a href="<?php echo appUrl('/admin/taxes'); ?>">Taxes</a>.</p>
 	</section>

@@ -97,9 +97,9 @@ final class PouchVariants{
 	}
 
 	//Validates the variants table of the product form: variants[id][price],
-	//[compare_at], [sku], [inventory] and [image_id]. Returns array($clean, $errors)
+	//[compare_at], [sku], [inventory], [weight] and [image_id]. Returns array($clean, $errors)
 	//with $clean keyed by variant id. Error keys are variant_{id}_{field}.
-	public static function validateVariants($db, array $variants, array $input, $product_id){
+	public static function validateVariants($db, array $variants, array $input, $product_id, $weight_unit = 'lb'){
 		$posted = isset($input['variants']) && is_array($input['variants']) ? $input['variants'] : array();
 		$db->where('product_id', (int)$product_id);
 		$image_ids = array_map('intval', array_column($db->get('product_images', null, array('id')), 'id'));
@@ -156,6 +156,16 @@ final class PouchVariants{
 				$errors['variant_'.$id.'_inventory'] = 'Enter the stock for '.$label.' as a whole number of 0 or more.';
 			}
 			$c['inventory'] = (int)$inventory;
+
+			//Blank is the product's weight; only read when the form has the field
+			if(array_key_exists('weight', $row)){
+				$weight = PouchWeight::parse($field('weight'), $weight_unit);
+				if($weight === false){
+					$errors['variant_'.$id.'_weight'] = PouchWeight::error('the weight of '.$label, $weight_unit);
+				}else{
+					$c['weight_grams'] = $weight;
+				}
+			}
 
 			$image = $field('image_id');
 			$c['image_id'] = $image !== '' && in_array((int)$image, $image_ids, true) ? (int)$image : null;

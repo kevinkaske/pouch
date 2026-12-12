@@ -133,6 +133,19 @@ final class PouchShipping{
 		return null;
 	}
 
+	//The rates that apply to an order of this weight (in grams)
+	public static function available(array $rates, $weight_grams){
+		$weight = (int)$weight_grams;
+		return array_values(array_filter($rates, function($rate) use ($weight){
+			return ($rate['min_weight_grams'] === null || $weight >= (int)$rate['min_weight_grams'])
+				&& ($rate['max_weight_grams'] === null || $weight <= (int)$rate['max_weight_grams']);
+		}));
+	}
+
+	public static function tooHeavyMessage($where){
+		return 'Sorry, we can\'t ship an order of this weight to '.$where.'. Try removing some items, or contact us.';
+	}
+
 	//What a rate costs for an order: free at or over its free_over amount
 	public static function price(array $rate, $subtotal_cents){
 		if($rate['free_over_cents'] !== null && (int)$subtotal_cents >= (int)$rate['free_over_cents']){
@@ -142,8 +155,9 @@ final class PouchShipping{
 	}
 
 	//Validates the zone form. $input has name, places and rates (rows of id,
-	//name, price and free_over). Returns array($zone, $rates, $errors).
-	public static function validateZone($db, array $input, $zone_id = null){
+	//name, price, free_over, and min_weight and max_weight in $weight_unit).
+	//Returns array($zone, $rates, $errors).
+	public static function validateZone($db, array $input, $zone_id = null, $weight_unit = 'lb'){
 		$errors = array();
 		$zone = array('name' => PouchText::input($input['name'] ?? ''));
 		if($zone['name'] === '' || PouchText::length($zone['name']) > 80){
@@ -178,7 +192,9 @@ final class PouchShipping{
 			$name = PouchText::input($row['name'] ?? '');
 			$price = PouchText::input($row['price'] ?? '');
 			$free_over = PouchText::input($row['free_over'] ?? '');
-			if($name === '' && $price === '' && $free_over === ''){
+			$min_weight = PouchText::input($row['min_weight'] ?? '');
+			$max_weight = PouchText::input($row['max_weight'] ?? '');
+			if($name === '' && $price === '' && $free_over === '' && $min_weight === '' && $max_weight === ''){
 				continue;
 			}
 			$rate = array('id' => ctype_digit((string)($row['id'] ?? '')) ? (int)$row['id'] : null, 'name' => $name, 'row' => $n);
@@ -197,6 +213,21 @@ final class PouchShipping{
 				if($rate['free_over_cents'] === null || $rate['free_over_cents'] === 0){
 					$errors['rates_'.$n.'_free_over'] = 'Enter an order amount, such as 75.00, or leave it blank.';
 				}
+			}
+			$rate['min_weight_grams'] = PouchWeight::parse($min_weight, $weight_unit);
+			$rate['max_weight_grams'] = PouchWeight::parse($max_weight, $weight_unit);
+			if($rate['min_weight_grams'] === false){
+				$errors['rates_'.$n.'_min_weight'] = PouchWeight::error('the lowest order weight for '.($name !== '' ? $name : 'this rate'), $weight_unit);
+				$rate['min_weight_grams'] = null;
+			}
+			if($rate['max_weight_grams'] === false){
+				$errors['rates_'.$n.'_max_weight'] = PouchWeight::error('the highest order weight for '.($name !== '' ? $name : 'this rate'), $weight_unit);
+				$rate['max_weight_grams'] = null;
+			}elseif($rate['max_weight_grams'] !== null && $rate['min_weight_grams'] !== null && $rate['max_weight_grams'] < $rate['min_weight_grams']){
+				$errors['rates_'.$n.'_max_weight'] = 'The highest weight for '.($name !== '' ? $name : 'this rate').' should be at least its lowest.';
+			}
+			if($rate['min_weight_grams'] === 0){
+				$rate['min_weight_grams'] = null;
 			}
 			$rates[] = $rate;
 		}
@@ -223,7 +254,8 @@ final class PouchShipping{
 			$existing = array_map('intval', $db->getValue('shipping_rates', 'id', null) ?: array());
 			$kept = array();
 			foreach($rates as $position => $rate){
-				$values = array('name' => $rate['name'], 'price_cents' => $rate['price_cents'], 'free_over_cents' => $rate['free_over_cents'], 'position' => $position, 'updated_at' => $now);
+				$values = array('name' => $rate['name'], 'price_cents' => $rate['price_cents'], 'free_over_cents' => $rate['free_over_cents'],
+					'min_weight_grams' => $rate['min_weight_grams'] ?? null, 'max_weight_grams' => $rate['max_weight_grams'] ?? null, 'position' => $position, 'updated_at' => $now);
 				if($rate['id'] !== null && in_array($rate['id'], $existing, true)){
 					$db->where('id', $rate['id']);
 					$db->update('shipping_rates', $values);
@@ -245,13 +277,27 @@ final class PouchShipping{
 		return $zone_id;
 	}
 
-	//"Free", "5.00" or "5.00, free over 75.00", for lists
-	public static function describe(array $rate, $currency){
+	//"Free", "5.00" or "5.00, free over 75.00", plus the weights it's for, for lists
+	public static function describe(array $rate, $currency, $weight_unit = 'lb'){
 		$price = (int)$rate['price_cents'] === 0 ? 'Free' : PouchMoney::format($rate['price_cents'], $currency);
 		if($rate['free_over_cents'] !== null && (int)$rate['price_cents'] > 0){
 			$price .= ', free over '.PouchMoney::format($rate['free_over_cents'], $currency);
 		}
-		return $price;
+		$weights = self::weightRange($rate, $weight_unit);
+		return $weights !== null ? $price.', '.$weights : $price;
+	}
+
+	//"1 lb to 5 lb", "over 5 lb", "up to 1 lb", or null for any weight
+	public static function weightRange(array $rate, $weight_unit){
+		$min = $rate['min_weight_grams'] ?? null;
+		$max = $rate['max_weight_grams'] ?? null;
+		if($min === null && $max === null){
+			return null;
+		}
+		if($max === null){
+			return PouchWeight::format($min, $weight_unit).' and over';
+		}
+		return $min === null ? 'up to '.PouchWeight::format($max, $weight_unit) : PouchWeight::format($min, $weight_unit).' to '.PouchWeight::format($max, $weight_unit);
 	}
 }
 
@@ -260,14 +306,90 @@ final class PouchShipping{
 //whether prices already include tax.
 final class PouchTaxes{
 	const MAX_RATES = 200;
+	const MAX_CLASSES = 20;
+
+	//Tax classes as id => name, by name
+	public static function classes($db){
+		$db->orderBy('name', 'asc');
+		$classes = array();
+		foreach($db->get('tax_classes') as $class){
+			$classes[(int)$class['id']] = $class['name'];
+		}
+		return $classes;
+	}
+
+	//Validates the tax classes rows (id and name). Blank names remove a class.
+	//Returns array($classes, $errors), $classes as rows of id (or null) and name.
+	public static function validateClasses(array $rows, array $existing){
+		$classes = array();
+		$errors = array();
+		$names = array();
+		foreach(array_slice(array_values($rows), 0, self::MAX_CLASSES) as $n => $row){
+			$row = is_array($row) ? $row : array();
+			$name = PouchText::input($row['name'] ?? '');
+			$id = ctype_digit((string)($row['id'] ?? '')) && isset($existing[(int)$row['id']]) ? (int)$row['id'] : null;
+			if($name === ''){
+				continue;
+			}
+			if(PouchText::length($name) > 40){
+				$errors['class_'.$n.'_name'] = 'Use up to 40 characters for a class name.';
+			}elseif(strcasecmp($name, 'Standard') === 0){
+				$errors['class_'.$n.'_name'] = 'Standard is the rate for products without a class. Name this class something else, such as Reduced rate.';
+			}elseif(isset($names[mb_strtolower($name)])){
+				$errors['class_'.$n.'_name'] = 'Two classes are named '.$name.'. Give each its own name.';
+			}
+			$names[mb_strtolower($name)] = true;
+			$classes[] = array('id' => $id, 'name' => $name);
+		}
+		return array($classes, $errors);
+	}
+
+	//Saves tax classes: renames, adds, and removes the ones left out (their
+	//rates go, and their products pay the standard rate)
+	public static function saveClasses($db, array $classes){
+		$now = date('Y-m-d H:i:s');
+		$kept = array();
+		foreach($classes as $class){
+			if($class['id'] !== null){
+				$kept[] = (int)$class['id'];
+			}
+		}
+		$db->startTransaction();
+		try{
+			if(count($kept) > 0){
+				$db->where('id', $kept, 'NOT IN');
+			}
+			$db->delete('tax_classes');
+			//Renames go through a temporary name, so two classes can swap names
+			foreach($classes as $class){
+				if($class['id'] !== null){
+					$db->where('id', $class['id']);
+					$db->update('tax_classes', array('name' => 'tmp-'.$class['id'].'-'.bin2hex(random_bytes(4))));
+				}
+			}
+			foreach($classes as $class){
+				if($class['id'] !== null){
+					$db->where('id', $class['id']);
+					$db->update('tax_classes', array('name' => $class['name'], 'updated_at' => $now));
+				}else{
+					$db->insert('tax_classes', array('name' => $class['name'], 'created_at' => $now, 'updated_at' => $now));
+				}
+			}
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+	}
 
 	public static function rates($db){
+		$db->orderBy('tax_class_id', 'asc');
 		$db->orderBy('country', 'asc');
 		$db->orderBy('region', 'asc');
 		$rates = $db->get('tax_rates');
-		//Everywhere else last
+		//Standard rates first, then by class; within each, everywhere else last
 		usort($rates, function($a, $b){
-			return ($a['country'] === PouchPlaces::EVERYWHERE) <=> ($b['country'] === PouchPlaces::EVERYWHERE);
+			return array((int)$a['tax_class_id'], $a['country'] === PouchPlaces::EVERYWHERE) <=> array((int)$b['tax_class_id'], $b['country'] === PouchPlaces::EVERYWHERE);
 		});
 		return $rates;
 	}
@@ -276,23 +398,43 @@ final class PouchTaxes{
 		return $rate['region'] !== null && $rate['region'] !== '' ? $rate['country'].'-'.$rate['region'] : $rate['country'];
 	}
 
-	//The rate for an address, or null
+	//The standard rate for an address, or null
 	public static function rateFor($db, $country, $region){
-		$by_place = array();
-		foreach(self::rates($db) as $rate){
-			$by_place[self::place($rate)] = $rate;
-		}
-		foreach(PouchPlaces::forAddress($country, $region) as $place){
-			if(isset($by_place[$place])){
-				return $by_place[$place];
-			}
-		}
-		return null;
+		return self::ratesFor($db, $country, $region)[0];
 	}
 
-	//Validates the tax rates form: rows of place, name and rate (a percentage).
-	//Blank rows are skipped. Returns array($rates, $errors).
-	public static function validate(array $rows){
+	//Rates for an address by tax class: 0 => the standard rate, and class id =>
+	//the class's rate for each of $class_ids. A class uses its own most
+	//specific rate for the address, and the standard rate where it has none.
+	//Null is no tax.
+	public static function ratesFor($db, $country, $region, array $class_ids = array()){
+		$by_class = array();
+		foreach(self::rates($db) as $rate){
+			$by_class[(int)$rate['tax_class_id']][self::place($rate)] = $rate;
+		}
+		$places = PouchPlaces::forAddress($country, $region);
+		$find = function($class) use ($by_class, $places){
+			foreach($places as $place){
+				if(isset($by_class[$class][$place])){
+					return $by_class[$class][$place];
+				}
+			}
+			return null;
+		};
+		$result = array(0 => $find(0));
+		foreach($class_ids as $class){
+			if($class !== null && (int)$class > 0 && !array_key_exists((int)$class, $result)){
+				$result[(int)$class] = $find((int)$class) ?? $result[0];
+			}
+		}
+		return $result;
+	}
+
+	//Validates the tax rates form: rows of place, class (a tax class id, or
+	//blank for standard), name and rate (a percentage). Blank rows are skipped,
+	//and so are rows for classes not in $classes (id => name), such as one
+	//removed in the same save. Returns array($rates, $errors).
+	public static function validate(array $rows, array $classes = array()){
 		$rates = array();
 		$errors = array();
 		$seen = array();
@@ -301,17 +443,22 @@ final class PouchTaxes{
 			$place_text = PouchText::input($row['place'] ?? '');
 			$name = PouchText::input($row['name'] ?? '');
 			$rate_text = PouchText::input($row['rate'] ?? '');
+			$class_text = PouchText::input($row['class'] ?? '');
 			if($place_text === '' && $name === '' && $rate_text === ''){
+				continue;
+			}
+			$class = ctype_digit($class_text) && (int)$class_text > 0 ? (int)$class_text : null;
+			if($class !== null && !isset($classes[$class])){
 				continue;
 			}
 			$place = PouchPlaces::parse($place_text);
 			if($place === null){
 				$errors['tax_'.$n.'_place'] = $place_text === '' ? 'Choose where this rate applies.' : 'We don\'t recognize "'.$place_text.'". Use a country, a US state, a Canadian province, an Australian state, or "Everywhere else".';
-			}elseif(isset($seen[$place])){
-				$errors['tax_'.$n.'_place'] = PouchPlaces::name($place).' has two rates. Keep one.';
+			}elseif(isset($seen[$place.'|'.$class])){
+				$errors['tax_'.$n.'_place'] = PouchPlaces::name($place).' has two '.($class === null ? 'standard rates' : $classes[$class].' rates').'. Keep one.';
 			}
 			if($place !== null){
-				$seen[$place] = true;
+				$seen[$place.'|'.$class] = true;
 			}
 			if($name === '' || PouchText::length($name) > 40){
 				$errors['tax_'.$n.'_name'] = 'Name this tax (up to 40 characters), such as Sales tax or VAT.';
@@ -325,7 +472,7 @@ final class PouchTaxes{
 				$bps = (int)$m[1] * 100 + intdiv((int)$fraction + 5, 10);
 			}
 			list($country, $region) = $place !== null && strpos($place, '-') !== false ? explode('-', $place, 2) : array((string)$place, null);
-			$rates[] = array('country' => $country, 'region' => $region, 'name' => $name, 'rate_bps' => $bps, 'row' => $n);
+			$rates[] = array('tax_class_id' => $class, 'country' => $country, 'region' => $region, 'name' => $name, 'rate_bps' => $bps, 'row' => $n);
 		}
 		return array($rates, $errors);
 	}

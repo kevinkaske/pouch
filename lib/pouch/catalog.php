@@ -4,10 +4,13 @@ final class PouchCatalog{
 
 	//Validates the product form. Returns array($clean, $errors). With
 	//$has_variants, price, SKU and stock belong to the variants, so they're
-	//neither read nor returned.
-	public static function validateProduct($db, array $input, $existing_id = null, $has_variants = false){
+	//neither read nor returned. Weight (in $weight_unit, or weight_grams) and
+	//tax_class_id are only read when $input has them, so imports and API
+	//updates without them keep the product's.
+	public static function validateProduct($db, array $input, $existing_id = null, $has_variants = false, $weight_unit = 'lb'){
 		$errors = array();
 		$clean = array();
+		self::validateShippingAndTax($db, $input, $weight_unit, $clean, $errors);
 
 		$clean['name'] = PouchText::input($input['name'] ?? '');
 		if($clean['name'] === '' || PouchText::length($clean['name']) > 190){
@@ -108,6 +111,38 @@ final class PouchCatalog{
 		$clean['position'] = (int)$position;
 
 		return array($clean, $errors);
+	}
+
+	private static function validateShippingAndTax($db, array $input, $weight_unit, array &$clean, array &$errors){
+		if(array_key_exists('weight_grams', $input)){
+			$grams = $input['weight_grams'];
+			if($grams === null || $grams === ''){
+				$clean['weight_grams'] = null;
+			}elseif(is_int($grams) && $grams >= 0 && $grams <= PouchWeight::MAX_GRAMS){
+				$clean['weight_grams'] = $grams;
+			}else{
+				$errors['weight_grams'] = 'Enter a whole number of grams from 0 to '.number_format(PouchWeight::MAX_GRAMS).', or null.';
+			}
+		}elseif(array_key_exists('weight', $input)){
+			$grams = PouchWeight::parse(is_string($input['weight']) ? $input['weight'] : '', $weight_unit);
+			if($grams === false){
+				$errors['weight'] = PouchWeight::error('the weight', $weight_unit);
+			}else{
+				$clean['weight_grams'] = $grams;
+			}
+		}
+		if(array_key_exists('tax_class_id', $input)){
+			$class = is_int($input['tax_class_id']) ? (string)$input['tax_class_id'] : PouchText::input(is_string($input['tax_class_id']) ? $input['tax_class_id'] : '');
+			$clean['tax_class_id'] = null;
+			if($class !== ''){
+				$db->where('id', (int)$class);
+				if(!ctype_digit($class) || !$db->has('tax_classes')){
+					$errors['tax_class_id'] = 'Choose a tax class from the list.';
+				}else{
+					$clean['tax_class_id'] = (int)$class;
+				}
+			}
+		}
 	}
 
 	private static function validateStatusAndCategory($db, array $input, array &$clean, array &$errors){

@@ -31,13 +31,13 @@ class AdminProductsController extends AdminController{
 		$this->form(array(
 			'id' => null, 'name' => '', 'slug' => '', 'description' => '', 'price_cents' => '', 'compare_at_cents' => null,
 			'sku' => '', 'track_inventory' => 1, 'inventory' => 0, 'status' => 'draft', 'category_id' => null, 'image_path' => null,
-			'options_json' => null,
+			'options_json' => null, 'weight_grams' => null, 'tax_class_id' => null,
 		), array(), 'New product');
 	}
 
 	//POST /admin/products/create
 	function create(){
-		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST);
+		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST, null, false, $this->settings['weight_unit']);
 		list($options, $option_errors) = PouchVariants::validateOptions($_POST);
 		$errors = array_merge($errors, $option_errors);
 		list($images, $image_error) = $this->upload(PouchImages::MAX_PER_PRODUCT);
@@ -75,8 +75,8 @@ class AdminProductsController extends AdminController{
 		$existing = $this->findOr404('products');
 		$variants = PouchVariants::forProduct($this->db, $existing['id']);
 		$has_variants = count($variants) > 0;
-		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST, $existing['id'], $has_variants);
-		list($edits, $variant_errors) = PouchVariants::validateVariants($this->db, $variants, $_POST, $existing['id']);
+		list($product, $errors) = PouchCatalog::validateProduct($this->db, $_POST, $existing['id'], $has_variants, $this->settings['weight_unit']);
+		list($edits, $variant_errors) = PouchVariants::validateVariants($this->db, $variants, $_POST, $existing['id'], $this->settings['weight_unit']);
 		list($options, $option_errors) = PouchVariants::validateOptions($_POST);
 		$errors = array_merge($errors, $variant_errors, $option_errors);
 		list($images, $image_error) = $this->upload(PouchImages::MAX_PER_PRODUCT - PouchImages::count($this->db, $existing['id']));
@@ -204,7 +204,10 @@ class AdminProductsController extends AdminController{
 			'price' => $raw !== null ? PouchText::input($raw['price'] ?? '') : PouchMoney::toDecimalString($product['price_cents']),
 			'compare_at' => $raw !== null ? PouchText::input($raw['compare_at'] ?? '') : PouchMoney::toDecimalString($product['compare_at_cents']),
 			'inventory' => $raw !== null ? PouchText::input($raw['inventory'] ?? '') : (string)$product['inventory'],
+			'weight' => $raw !== null ? PouchText::input(is_string($raw['weight'] ?? null) ? $raw['weight'] : '') : PouchWeight::toInput($product['weight_grams'] ?? null, $this->settings['weight_unit']),
+			'tax_class_id' => $raw !== null ? PouchText::input(is_string($raw['tax_class_id'] ?? null) ? $raw['tax_class_id'] : '') : (string)($product['tax_class_id'] ?? ''),
 		);
+		$this->values['tax_classes'] = PouchTaxes::classes($this->db);
 		$this->values['errors'] = $errors;
 		//Options as saved, or as typed when the form has errors
 		$options = PouchVariants::options($product);
@@ -226,6 +229,7 @@ class AdminProductsController extends AdminController{
 				'compare_at' => $value('compare_at', PouchMoney::toDecimalString($variant['compare_at_cents'])),
 				'sku' => $value('sku', (string)$variant['sku']),
 				'inventory' => $value('inventory', (string)$variant['inventory']),
+				'weight' => $value('weight', PouchWeight::toInput($variant['weight_grams'], $this->settings['weight_unit'])),
 				'image_id' => $value('image_id', (string)$variant['image_id']),
 			);
 		}

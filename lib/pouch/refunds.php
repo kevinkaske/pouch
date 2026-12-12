@@ -34,6 +34,11 @@ final class PouchRefunds{
 	//What one unit of an item cost the customer after the order's discount, with
 	//tax when it was added on top. A float, for suggesting a refund amount.
 	public static function unitPaid(array $order, array $item){
+		//Orders keep each line's share of the discount and tax
+		if(isset($item['discount_cents'], $item['tax_cents']) && (int)$item['quantity'] > 0){
+			$paid = (int)$item['line_total_cents'] - (int)$item['discount_cents'] + ($order['tax_included'] ? 0 : (int)$item['tax_cents']);
+			return round($paid / (int)$item['quantity'], 4);
+		}
 		$unit = (float)$item['unit_price_cents'];
 		if((int)$order['subtotal_cents'] > 0){
 			$unit *= 1 - (int)$order['discount_cents'] / (int)$order['subtotal_cents'];

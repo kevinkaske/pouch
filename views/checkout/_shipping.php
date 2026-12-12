@@ -10,6 +10,8 @@ $currency = $application_data['settings']['currency'];
 	<legend>Shipping method</legend>
 	<?php if(!$view_data['ships_to']){ ?>
 		<p class="notice-inline">Sorry, we don't ship to <?php echo h($view_data['country_name']); ?> yet.</p>
+	<?php }elseif(!empty($view_data['too_heavy'])){ ?>
+		<p class="notice-inline"><?php echo h(PouchShipping::tooHeavyMessage($view_data['country_name'])); ?></p>
 	<?php }else{ ?>
 		<?php echo fieldError($e, 'shipping_rate'); ?>
 		<?php foreach($rates as $rate){ $price = PouchShipping::price($rate, $view_data['goods_cents']); ?>

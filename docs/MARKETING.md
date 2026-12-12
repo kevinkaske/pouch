@@ -57,9 +57,11 @@ site doesn't promise more than that.
   and save an address that fills in checkout. Guest checkout stays. Past orders with the same email join the account.
   Shoppers can delete their account. Admins see a customer list with order counts and totals.
 - Shipping zones (countries, US states, Canadian provinces, Australian states) with named rates such as Standard and
-  Express, each with an optional free-shipping amount. Shoppers choose at checkout.
+  Express, each with an optional free-shipping amount and an optional order-weight range (weight-based shipping).
+  Product and variant weights in lb, oz, kg or g. Shoppers choose at checkout.
 - Tax rates by country and by state or province, optional tax on shipping, and tax-inclusive pricing for VAT and GST
-  stores. Pouch applies the rates the merchant enters; it isn't a tax-compliance service.
+  stores. Tax classes for products taxed differently (reduced-rate or exempt items). Pouch applies the rates the
+  merchant enters; it isn't a tax-compliance service.
 - Multiple admins with staff roles: Owner (everything), Manager (everything except admins, payments and store
   settings) and Staff (orders, products and categories). Admins can change their own details and password. Sign-in has protection against password guessing.
 
@@ -89,8 +91,8 @@ site doesn't promise more than that.
 - Payment providers other than Stripe (PayPal and others). Store credit, exchanges, or customers requesting returns
   themselves (returns are recorded by the merchant).
 - Image cropping or editing in the admin (images are resized, not cropped or edited).
-- Automatic tax calculation (rates are entered by the merchant), per-product tax classes, weight-based or carrier
-  shipping rates.
+- Automatic tax calculation (rates are entered by the merchant), stacked tax rates (one combined rate per place),
+  live carrier rates or label printing (weight-based rates are set by the merchant).
 - Customer passwords or social sign-in (accounts use email sign-in links only).
 - Custom roles or per-person permissions (the three roles are fixed).
 - A theme marketplace or store, a visual drag-and-drop page builder, or themed emails (emails use the store name

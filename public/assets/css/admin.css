@@ -112,6 +112,9 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .rate-table td:first-child { width: 40%; }
 .rate-table input { width: 100%; min-width: 0; }
 .rate-table .field-error { margin-top: var(--space-1); }
+.shipping-rate-table td:first-child { width: 24%; }
+.weight-range { display: flex; align-items: center; gap: var(--space-2); }
+.weight-range .input-suffix { flex: 1; min-width: 88px; }
 .filter-note { margin: 0 0 var(--space-4); }
 
 /* Reports */
@@ -198,3 +201,6 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .refund-list li { border-top: 1px solid var(--pouch-border); padding: var(--space-3) 0; }
 .refund-list li:first-child { border-top: 0; padding-top: 0; }
 .refund-list .muted { font-size: 14px; }
+.tax-rate-table td:first-child { width: 32%; }
+.tax-rate-table select { min-width: 140px; }
+.variant-table .input-weight { max-width: 88px; }

@@ -6,7 +6,7 @@
 //list are removed. Images aren't part of the file.
 final class PouchProductCsv{
 	const HEADER = array('Handle', 'Name', 'Description', 'Status', 'Category', 'Option1 Name', 'Option1 Value', 'Option2 Name',
-		'Option2 Value', 'Option3 Name', 'Option3 Value', 'SKU', 'Price', 'Compare-at price', 'Track inventory', 'Stock');
+		'Option2 Value', 'Option3 Name', 'Option3 Value', 'SKU', 'Price', 'Compare-at price', 'Track inventory', 'Stock', 'Weight (g)');
 
 	const MAX_ERRORS = 50;
 
@@ -21,13 +21,14 @@ final class PouchProductCsv{
 			$variants[(int)$variant['product_id']][] = $variant;
 		}
 		$money = function($cents){ return PouchMoney::toDecimalString($cents); };
+		$grams = function($weight){ return $weight === null ? '' : (string)(int)$weight; };
 		$rows = array();
 		foreach($products as $p){
 			$details = array($p['slug'], $p['name'], (string)$p['description'], $p['status'], (string)$p['category_name']);
 			$track = $p['track_inventory'] ? 'yes' : 'no';
 			$options = PouchVariants::options($p);
 			if(count($options) === 0 || !isset($variants[(int)$p['id']])){
-				$rows[] = array_merge($details, array('', '', '', '', '', ''), array((string)$p['sku'], $money($p['price_cents']), $money($p['compare_at_cents']), $track, (string)$p['inventory']));
+				$rows[] = array_merge($details, array('', '', '', '', '', ''), array((string)$p['sku'], $money($p['price_cents']), $money($p['compare_at_cents']), $track, (string)$p['inventory'], $grams($p['weight_grams'])));
 				continue;
 			}
 			foreach($variants[(int)$p['id']] as $n => $v){
@@ -39,7 +40,7 @@ final class PouchProductCsv{
 				$rows[] = array_merge(
 					$n === 0 ? $details : array($p['slug'], '', '', '', ''),
 					$option_cells,
-					array((string)$v['sku'], $money($v['price_cents']), $money($v['compare_at_cents']), $n === 0 ? $track : '', (string)$v['inventory'])
+					array((string)$v['sku'], $money($v['price_cents']), $money($v['compare_at_cents']), $n === 0 ? $track : '', (string)$v['inventory'], $grams($v['weight_grams'] ?? $p['weight_grams']))
 				);
 			}
 		}
@@ -197,8 +198,12 @@ final class PouchProductCsv{
 			if($input['inventory'] === ''){
 				$input['inventory'] = '0';
 			}
+			//Files without the column keep the product's weight
+			if(array_key_exists('weightg', $first)){
+				$input['weight'] = $first['weightg'];
+			}
 		}
-		list($product, $product_errors) = PouchCatalog::validateProduct($db, $input, $existing ? $existing['id'] : null, $has_options);
+		list($product, $product_errors) = PouchCatalog::validateProduct($db, $input, $existing ? $existing['id'] : null, $has_options, 'g');
 		if(isset($product_errors['sku']) && strpos($product_errors['sku'], 'already uses') !== false){
 			$product_errors['sku'] = 'Another product or variant already uses the SKU '.$input['sku'].'.';
 		}
@@ -274,10 +279,15 @@ final class PouchProductCsv{
 				'sku' => $cell('sku', $current ? (string)$current['sku'] : ''),
 				'inventory' => $cell('stock', $current ? (string)$current['inventory'] : '0'),
 				'image_id' => $current && $current['image_id'] ? (string)$current['image_id'] : '',
+				'weight' => $cell('weightg', $current && $current['weight_grams'] !== null ? (string)$current['weight_grams'] : ''),
 			);
+			//Exports list the product's weight for variants without their own; keep those inheriting it
+			if(($current === null || $current['weight_grams'] === null) && $existing && $existing['weight_grams'] !== null && trim($posted[$variant['id']]['weight']) === (string)(int)$existing['weight_grams']){
+				$posted[$variant['id']]['weight'] = '';
+			}
 			$lines[(int)$variant['id']] = $row['line'];
 		}
-		list($edits, $variant_errors) = PouchVariants::validateVariants($db, $variants, array('variants' => $posted), $product_id);
+		list($edits, $variant_errors) = PouchVariants::validateVariants($db, $variants, array('variants' => $posted), $product_id, 'g');
 		foreach($edits as $id => $edit){
 			if($edit['sku'] !== null && !isset($variant_errors['variant_'.$id.'_sku'])){
 				if(isset($context['skus'][strtolower($edit['sku'])])){

@@ -11,6 +11,7 @@ class AdminSettingsController extends AdminController{
 			'store_description' => $s['store_description'],
 			'contact_email' => $s['contact_email'],
 			'currency' => $s['currency'],
+			'weight_unit' => $s['weight_unit'],
 			'payment_provider' => $s['payment_provider'],
 			'payment_instructions' => $s['payment_instructions'],
 			'low_stock_threshold' => $s['low_stock_threshold'],
@@ -27,7 +28,7 @@ class AdminSettingsController extends AdminController{
 			$this->redirect('/admin/settings');
 		}
 		$fields = array();
-		foreach(array('store_name', 'store_tagline', 'store_description', 'contact_email', 'currency', 'payment_provider', 'payment_instructions', 'low_stock_threshold') as $name){
+		foreach(array('store_name', 'store_tagline', 'store_description', 'contact_email', 'currency', 'weight_unit', 'payment_provider', 'payment_instructions', 'low_stock_threshold') as $name){
 			$fields[$name] = PouchText::input($_POST[$name] ?? '');
 		}
 		$fields['low_stock_alerts'] = !empty($_POST['low_stock_alerts']) ? '1' : '0';

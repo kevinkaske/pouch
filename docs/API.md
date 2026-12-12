@@ -75,10 +75,11 @@ All paths start with `/api/v1`.
   "url": "https://shop.example.com/products/linen-apron",
   "price_cents": 3200, "max_price_cents": 3600, "compare_at_cents": null,
   "sku": null, "track_inventory": true, "inventory": 12,
+  "weight_grams": 300, "tax_class": {"id": 1, "name": "Reduced rate"},
   "options": ["Color", "Size"],
   "variants": [
     {"id": 1, "name": "Natural / S/M", "options": ["Natural", "S/M"], "price_cents": 3200,
-     "compare_at_cents": null, "sku": "APRON-NAT-SM", "inventory": 8}
+     "compare_at_cents": null, "sku": "APRON-NAT-SM", "inventory": 8, "weight_grams": null}
   ],
   "images": [{"url": "https://shop.example.com/uploads/products/….jpg", "alt": "Apron on a hook"}],
   "created_at": "…", "updated_at": "…"
@@ -86,12 +87,13 @@ All paths start with `/api/v1`.
 ```
 
 For a product with variants, `price_cents` is the lowest variant price, `max_price_cents` the highest, and
-`inventory` the total.
+`inventory` the total. Weights are in grams, whatever unit the store uses; a variant's `weight_grams` is `null` when
+it uses its product's weight. `tax_class` is `null` for products taxed at the standard rate.
 
 To add or change a product, send any of: `name`, `handle`, `description`, `price_cents`, `compare_at_cents`, `sku`,
-`track_inventory`, `inventory`, `status` and `category_id`. New products need a `name` and `price_cents`, and start as
+`track_inventory`, `inventory`, `status`, `category_id`, `weight_grams` and `tax_class_id` (a class from Admin → Taxes). New products need a `name` and `price_cents`, and start as
 `draft` unless you send a `status`. The same rules apply as in the admin: handles and SKUs must be unique, and a
-compare-at price must be above the price. Send `null` to clear `compare_at_cents`, `sku` or `category_id`.
+compare-at price must be above the price. Send `null` to clear `compare_at_cents`, `sku`, `category_id`, `weight_grams` or `tax_class_id`.
 
 ```shell
 curl https://shop.example.com/api/v1/products -H "Authorization: Bearer pouch_..." \
@@ -131,7 +133,7 @@ Stock can't go below 0, and the product must track stock. Each change appears in
     "city": "Springfield", "region": "IL", "postal_code": "62701", "country": "US"},
   "notes": null, "currency": "USD", "subtotal_cents": 4800,
   "discount": {"code": "WELCOME10", "amount_cents": 480},
-  "shipping": {"name": "Standard", "amount_cents": 500},
+  "shipping": {"name": "Standard", "amount_cents": 500, "weight_grams": 1200},
   "tax": {"name": "Illinois", "rate_bps": 625, "amount_cents": 270, "included_in_prices": false},
   "total_cents": 5090, "refunded_cents": 1000,
   "refunds": [{"id": 1, "amount_cents": 1000, "method": "stripe", "status": "succeeded", "reference": "re_…",
@@ -139,10 +141,15 @@ Stock can't go below 0, and the product must track stock. Each change appears in
   "payment": {"method": "stripe", "reference": "pi_…"},
   "tracking": null,
   "items": [{"id": 3, "product_id": 2, "variant_id": null, "name": "Zip Pouch", "variant_name": null,
-    "sku": "ZIP-1", "unit_price_cents": 1600, "quantity": 3, "line_total_cents": 4800}],
+    "sku": "ZIP-1", "unit_price_cents": 1600, "quantity": 3, "line_total_cents": 4800,
+    "discount_cents": 0, "tax_cents": 396, "tax_rate_bps": 825}],
   "paid_at": "…", "fulfilled_at": null, "cancelled_at": null, "created_at": "…", "updated_at": "…"
 }
 ```
+
+Each item's `discount_cents` and `tax_cents` are its share of the order's discount and tax, and `tax_rate_bps` the
+rate it paid (items can differ when products are in tax classes; the order's `tax.rate_bps` is then `0`). They're
+`null` on orders placed before Pouch kept them.
 
 `status` is `pending` (awaiting payment), `paid`, `fulfilled` or `cancelled`. `discount` is `null` without a code.
 

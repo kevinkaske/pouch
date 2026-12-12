@@ -164,10 +164,29 @@ final class PouchCart{
 				'unit_price_cents' => $unit,
 				'quantity' => $quantity,
 				'line_total_cents' => $line_total,
+				//Per unit: a variant without its own weight weighs what its product does
+				'weight_grams' => (int)($variant !== null && $variant['weight_grams'] !== null ? $variant['weight_grams'] : ($product['weight_grams'] ?? 0)),
+				'tax_class_id' => $product['tax_class_id'] !== null ? (int)$product['tax_class_id'] : null,
 			);
 		}
 
 		return array($lines, $subtotal, $notices);
+	}
+
+	//The total weight of cart lines, in grams
+	public static function weight(array $lines){
+		$grams = 0;
+		foreach($lines as $line){
+			$grams += (int)($line['weight_grams'] ?? 0) * (int)$line['quantity'];
+		}
+		return $grams;
+	}
+
+	//Lines as PouchTotals takes them
+	public static function taxLines(array $lines){
+		return array_map(function($line){
+			return array('cents' => (int)$line['line_total_cents'], 'tax_class_id' => $line['tax_class_id'] ?? null);
+		}, $lines);
 	}
 }
 ?>

@@ -50,7 +50,8 @@ class CheckoutController extends ApplicationController{
 		list($customer, $errors) = PouchOrders::validateCustomer($_POST);
 		$rate_id = PouchText::input($_POST['shipping_rate'] ?? '');
 		if(count($errors) === 0){
-			list($rate, $problem) = PouchOrders::shippingFor($this->db, $customer, $rate_id !== '' ? $rate_id : null);
+			$weight = PouchCart::weight(PouchCart::fromSession()->lines($this->db)[0]);
+			list($rate, $problem) = PouchOrders::shippingFor($this->db, $customer, $rate_id !== '' ? $rate_id : null, $weight);
 			if($rate === null){
 				$errors[PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']) === null ? 'country' : 'shipping_rate'] = $problem;
 			}
@@ -128,16 +129,18 @@ class CheckoutController extends ApplicationController{
 			return false;
 		}
 		$zone = PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']);
-		$rates = $zone ? $zone['rates'] : array();
+		$weight = PouchCart::weight($lines);
+		$rates = $zone ? PouchShipping::available($zone['rates'], $weight) : array();
 		$rate = PouchShipping::choose($rates, $rate_id !== null && $rate_id !== '' ? $rate_id : null) ?? ($rates[0] ?? null);
-		$tax_rate = PouchTaxes::rateFor($this->db, $customer['country'], $customer['region']);
+		$tax_rates = PouchTaxes::ratesFor($this->db, $customer['country'], $customer['region'], array_column($lines, 'tax_class_id'));
 		$this->values['lines'] = $lines;
 		$this->values['discount'] = $discount;
 		$this->values['rates'] = $rates;
 		$this->values['rate'] = $rate;
 		$this->values['ships_to'] = $zone !== null;
 		$this->values['country_name'] = PouchCountries::LIST[$customer['country']] ?? $customer['country'];
-		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount, $rate, $tax_rate);
+		$this->values['too_heavy'] = $zone !== null && count($rates) === 0;
+		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount, $rate, $tax_rates, PouchCart::taxLines($lines));
 		$this->values['goods_cents'] = $subtotal - $this->values['totals']['discount_cents'];
 		return true;
 	}

@@ -169,6 +169,9 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 				<?php echo h($o['city']); ?><?php if($o['region']){ ?>, <?php echo h($o['region']); ?><?php } ?> <?php echo h($o['postal_code']); ?><br>
 				<?php echo h(PouchCountries::LIST[$o['country']] ?? $o['country']); ?>
 			</address>
+			<?php if($o['shipping_rate_name'] !== null || $o['weight_grams'] !== null){ ?>
+				<p class="muted"><?php echo h(implode(' · ', array_filter(array($o['shipping_rate_name'], $o['weight_grams'] !== null ? PouchWeight::format($o['weight_grams'], $application_data['settings']['weight_unit']) : null)))); ?></p>
+			<?php } ?>
 		</section>
 		<section class="card" aria-labelledby="payment-heading">
 			<h2 id="payment-heading">Payment</h2>

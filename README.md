@@ -81,10 +81,12 @@ management — together in one small, approachable application you host yourself
 
 **Shipping and tax**
 - Shipping zones: group countries, US states, Canadian provinces or Australian states, and give each zone named rates
-  (such as Standard and Express), each with an optional free-shipping amount. Shoppers choose a rate at checkout, and
-  can't check out to places outside every zone.
+  (such as Standard and Express), each with an optional free-shipping amount and order weight range (so a rate can be
+  for parcels up to 2 kg, say). Shoppers choose a rate at checkout, and can't check out to places outside every zone.
+  Products and variants have weights, entered in the store's unit (lb, oz, kg or g).
 - Tax rates by country and by state or province, with the most specific one applying. Choose whether shipping is
-  taxed and whether your prices already include tax (as with VAT and GST).
+  taxed and whether your prices already include tax (as with VAT and GST). Tax classes give some products their own
+  rates, such as reduced-rate food or exempt gift cards; they pay the standard rate where their class has none.
 - Checkout updates the shipping choices and totals as the shopper fills in their address.
 
 **Inventory**

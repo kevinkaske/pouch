@@ -6,6 +6,7 @@ $is_new = $p['id'] === null;
 $action = $is_new ? appUrl('/admin/products/create') : appUrl('/admin/products/update/'.$p['id']);
 $currency = $application_data['settings']['currency'];
 $symbol = PouchMoney::CURRENCIES[$currency]['symbol'] ?? $currency;
+$unit = PouchWeight::unit($application_data['settings']['weight_unit']);
 $images = $view_data['images'];
 $variants = $view_data['variants'];
 $has_variants = count($variants) > 0;
@@ -129,6 +130,30 @@ $track_inventory_field = function() use ($p){ ?>
 					<?php echo fieldError($e, 'slug'); ?>
 				</div>
 			</section>
+			<section class="card" aria-labelledby="shipping-tax-heading">
+				<h2 id="shipping-tax-heading">Shipping and tax</h2>
+				<div class="field">
+					<label for="field-weight">Weight <span class="muted">(optional)</span></label>
+					<span class="hint">With its packaging, for shipping rates by weight.<?php echo $has_variants ? ' Variants can have their own.' : ''; ?></span>
+					<div class="input-suffix" style="max-width: 200px"><input id="field-weight" type="text" inputmode="decimal" name="weight" value="<?php echo h($f['weight']); ?>"<?php echo fieldErrorAttrs($e, 'weight'); ?>><span><?php echo h($unit); ?></span></div>
+					<?php echo fieldError($e, 'weight'); ?>
+				</div>
+				<?php if(count($view_data['tax_classes']) > 0){ ?>
+					<div class="field">
+						<label for="field-tax_class_id">Tax class</label>
+						<select id="field-tax_class_id" name="tax_class_id"<?php echo fieldErrorAttrs($e, 'tax_class_id'); ?>>
+							<option value="">Standard</option>
+							<?php foreach($view_data['tax_classes'] as $class_id => $class_name){ ?>
+								<option value="<?php echo (int)$class_id; ?>"<?php echo $f['tax_class_id'] === (string)$class_id ? ' selected' : ''; ?>><?php echo h($class_name); ?></option>
+							<?php } ?>
+						</select>
+						<span class="hint">Rates for each class are set in <a href="<?php echo appUrl('/admin/taxes'); ?>">Taxes</a>.</span>
+						<?php echo fieldError($e, 'tax_class_id'); ?>
+					</div>
+				<?php }else{ ?>
+					<p class="hint">Taxed at your standard rates. To tax some products differently, such as reduced-rate or exempt items, add a tax class in <a href="<?php echo appUrl('/admin/taxes'); ?>">Taxes</a>.</p>
+				<?php } ?>
+			</section>
 			<section class="card" id="images" aria-labelledby="image-heading">
 				<h2 id="image-heading">Images</h2>
 				<?php if(count($images) > 0){ ?>
@@ -166,10 +191,10 @@ $track_inventory_field = function() use ($p){ ?>
 	<?php if($has_variants){ ?>
 		<section class="card" id="variants" aria-labelledby="variants-heading">
 			<h2 id="variants-heading">Variants</h2>
-			<p class="hint">Listings show the lowest price. Stock is per variant.</p>
+			<p class="hint">Listings show the lowest price. Stock is per variant. A blank weight uses the product's.</p>
 			<div class="table-wrap">
 				<table class="data variant-table">
-					<thead><tr><th scope="col">Variant</th><th scope="col">Price</th><th scope="col">Compare-at</th><th scope="col">SKU</th><th scope="col">Stock</th><?php if(count($images) > 0){ ?><th scope="col">Image</th><?php } ?></tr></thead>
+					<thead><tr><th scope="col">Variant</th><th scope="col">Price</th><th scope="col">Compare-at</th><th scope="col">SKU</th><th scope="col">Stock</th><th scope="col">Weight <span class="muted">(<?php echo h($unit); ?>)</span></th><?php if(count($images) > 0){ ?><th scope="col">Image</th><?php } ?></tr></thead>
 					<tbody>
 						<?php foreach($variants as $variant){ $id = (int)$variant['id']; $vf = $view_data['variant_fields'][$id]; $label = PouchVariants::label($variant); $k = 'variant_'.$id.'_'; ?>
 							<tr>
@@ -189,6 +214,10 @@ $track_inventory_field = function() use ($p){ ?>
 								<td>
 									<input id="field-<?php echo $k; ?>inventory" type="number" min="0" inputmode="numeric" name="variants[<?php echo $id; ?>][inventory]" value="<?php echo h($vf['inventory']); ?>" aria-label="Stock of <?php echo h($label); ?>"<?php echo fieldErrorAttrs($e, $k.'inventory'); ?>>
 									<?php echo fieldError($e, $k.'inventory'); ?>
+								</td>
+								<td>
+									<input id="field-<?php echo $k; ?>weight" type="text" inputmode="decimal" class="input-weight" name="variants[<?php echo $id; ?>][weight]" value="<?php echo h($vf['weight']); ?>" placeholder="<?php echo h($f['weight']); ?>" aria-label="Weight of <?php echo h($label); ?>, in <?php echo h($unit); ?>. Leave blank for the product's weight"<?php echo fieldErrorAttrs($e, $k.'weight'); ?>>
+									<?php echo fieldError($e, $k.'weight'); ?>
 								</td>
 								<?php if(count($images) > 0){ ?>
 									<td>

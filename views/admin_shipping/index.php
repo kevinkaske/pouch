@@ -23,7 +23,7 @@
 							<td>
 								<?php if(count($zone['rates']) === 0){ ?><span class="badge badge-cancelled">No rates</span><?php } ?>
 								<?php foreach($zone['rates'] as $rate){ ?>
-									<div><?php echo h($rate['name']); ?> <span class="muted"><?php echo h(PouchShipping::describe($rate, $currency)); ?></span></div>
+									<div><?php echo h($rate['name']); ?> <span class="muted"><?php echo h(PouchShipping::describe($rate, $currency, $application_data['settings']['weight_unit'])); ?></span></div>
 								<?php } ?>
 							</td>
 						</tr>

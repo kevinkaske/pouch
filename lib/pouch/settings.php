@@ -8,6 +8,8 @@ final class PouchSettings{
 		'store_description' => '',
 		'contact_email' => '',
 		'currency' => 'USD',
+		//For entering and showing weights (PouchWeight::UNITS); stored in grams
+		'weight_unit' => 'lb',
 		'tax_shipping' => '0',
 		'prices_include_tax' => '0',
 		'payment_provider' => 'manual',
@@ -88,6 +90,12 @@ final class PouchSettings{
 		$clean['currency'] = PouchText::input($input['currency'] ?? '');
 		if(!PouchMoney::isSupportedCurrency($clean['currency'])){
 			$errors['currency'] = 'Choose a supported currency.';
+		}
+
+		$clean['weight_unit'] = PouchText::input($input['weight_unit'] ?? 'lb');
+		if(!isset(PouchWeight::UNITS[$clean['weight_unit']])){
+			$errors['weight_unit'] = 'Choose a weight unit.';
+			$clean['weight_unit'] = 'lb';
 		}
 
 		$clean['payment_provider'] = PouchText::input($input['payment_provider'] ?? 'manual');

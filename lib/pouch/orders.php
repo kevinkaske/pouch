@@ -84,17 +84,22 @@ final class PouchOrders{
 		return array($clean, $errors);
 	}
 
-	//The shipping rate for an address and the shopper's choice. Returns
-	//array($rate, null), or array(null, $message) when there isn't one.
-	public static function shippingFor($db, array $customer, $rate_id = null){
+	//The shipping rate for an address, an order's weight in grams and the
+	//shopper's choice. Returns array($rate, null), or array(null, $message)
+	//when there isn't one.
+	public static function shippingFor($db, array $customer, $rate_id = null, $weight_grams = 0){
 		$zone = PouchShipping::zoneFor($db, $customer['country'], $customer['region']);
+		$where = PouchRegions::has($customer['country']) && $customer['region'] !== ''
+			? PouchRegions::name($customer['country'], $customer['region'])
+			: (PouchCountries::LIST[$customer['country']] ?? $customer['country']);
 		if($zone === null){
-			$where = PouchRegions::has($customer['country']) && $customer['region'] !== ''
-				? PouchRegions::name($customer['country'], $customer['region'])
-				: (PouchCountries::LIST[$customer['country']] ?? $customer['country']);
 			return array(null, 'Sorry, we don\'t ship to '.$where.' yet.');
 		}
-		$rate = PouchShipping::choose($zone['rates'], $rate_id);
+		$rates = PouchShipping::available($zone['rates'], $weight_grams);
+		if(count($rates) === 0){
+			return array(null, PouchShipping::tooHeavyMessage($where));
+		}
+		$rate = PouchShipping::choose($rates, $rate_id);
 		if($rate === null){
 			return array(null, 'Choose a shipping method.');
 		}
@@ -123,12 +128,16 @@ final class PouchOrders{
 				throw new PouchCheckoutException($reason);
 			}
 		}
-		list($rate, $problem) = self::shippingFor($db, $customer, $shipping_rate_id);
+		$weight = PouchCart::weight($lines);
+		list($rate, $problem) = self::shippingFor($db, $customer, $shipping_rate_id, $weight);
 		if($rate === null){
 			throw new PouchCheckoutException($problem);
 		}
-		$tax_rate = PouchTaxes::rateFor($db, $customer['country'], $customer['region']);
-		$totals = PouchTotals::calculate($subtotal, $settings, $discount, $rate, $tax_rate);
+		$tax_rates = PouchTaxes::ratesFor($db, $customer['country'], $customer['region'], array_column($lines, 'tax_class_id'));
+		$totals = PouchTotals::calculate($subtotal, $settings, $discount, $rate, $tax_rates, PouchCart::taxLines($lines));
+		$line_shares = $totals['lines'];
+		unset($totals['lines']);
+		$totals['weight_grams'] = $weight > 0 ? $weight : null;
 		//Nothing to pay online for a free order
 		if($totals['total_cents'] === 0){
 			$payment_method = 'manual';
@@ -168,7 +177,7 @@ final class PouchOrders{
 			$low_stock = array();
 			$threshold = (int)($settings['low_stock_threshold'] ?? 3);
 			$stock_changes = array();
-			foreach($lines as $line){
+			foreach($lines as $n => $line){
 				$product = $line['product'];
 				$variant = $line['variant'];
 				if($product['track_inventory']){
@@ -199,6 +208,9 @@ final class PouchOrders{
 					'unit_price_cents' => $line['unit_price_cents'],
 					'quantity' => $line['quantity'],
 					'line_total_cents' => $line['line_total_cents'],
+					'discount_cents' => $line_shares[$n]['discount_cents'],
+					'tax_cents' => $line_shares[$n]['tax_cents'],
+					'tax_rate_bps' => $line_shares[$n]['tax_rate_bps'],
 				));
 			}
 			foreach(array_keys($variant_products) as $product_id){

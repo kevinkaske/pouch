@@ -85,6 +85,14 @@ each release says how to upgrade.
 - Images: product images get 400px and 1000px copies when uploaded (phone photos are turned upright), and the
   storefront and admin use them, so pages load much less. Run `vendor/bin/pooch-job resize_images` once after
   upgrading to make copies of existing images. Needs PHP's `gd` extension; without it, originals are shown as before.
+- Tax classes: add classes such as "Reduced rate" or "Exempt" on the Taxes page, give them rates by place, and choose
+  a class on each product. A class without a rate for an address pays the standard rate. Orders with mixed rates show
+  "Tax" (or the shared tax name) without a percentage. Each order line now keeps its share of the discount and tax,
+  so refund suggestions are exact; the API shows these, and products' `tax_class`.
+- Weight-based shipping: products and variants have an optional weight (a variant without one uses its product's),
+  entered in the store's weight unit (Settings; pounds by default). Shipping rates can be limited to a range of order
+  weights, and checkout only offers the rates that fit, or says the order can't be shipped. Orders record their
+  weight, shown on the admin order page. The product CSV has a `Weight (g)` column, and the API takes `weight_grams`.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

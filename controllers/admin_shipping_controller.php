@@ -16,7 +16,7 @@ class AdminShippingController extends AdminController{
 
 	//POST /admin/shipping/create
 	function create(){
-		list($zone, $rates, $errors) = PouchShipping::validateZone($this->db, $_POST);
+		list($zone, $rates, $errors) = PouchShipping::validateZone($this->db, $_POST, null, $this->settings['weight_unit']);
 		if(count($errors) === 0){
 			PouchShipping::saveZone($this->db, $zone, $rates);
 			flash('notice', 'The '.$zone['name'].' zone was created.');
@@ -28,10 +28,12 @@ class AdminShippingController extends AdminController{
 	//GET /admin/shipping/edit/{id}
 	function edit(){
 		$zone = $this->findZone();
-		$rates = array_map(function($rate){
+		$unit = $this->settings['weight_unit'];
+		$rates = array_map(function($rate) use ($unit){
 			return array(
 				'id' => (string)$rate['id'], 'name' => $rate['name'], 'price' => PouchMoney::toDecimalString($rate['price_cents']),
 				'free_over' => PouchMoney::toDecimalString($rate['free_over_cents']),
+				'min_weight' => PouchWeight::toInput($rate['min_weight_grams'], $unit), 'max_weight' => PouchWeight::toInput($rate['max_weight_grams'], $unit),
 			);
 		}, $zone['rates']);
 		$this->form($zone, implode(', ', array_map(array('PouchPlaces', 'name'), $zone['places'])), $rates, array(), $zone['name']);
@@ -40,7 +42,7 @@ class AdminShippingController extends AdminController{
 	//POST /admin/shipping/update/{id}
 	function update(){
 		$existing = $this->findZone();
-		list($zone, $rates, $errors) = PouchShipping::validateZone($this->db, $_POST, $existing['id']);
+		list($zone, $rates, $errors) = PouchShipping::validateZone($this->db, $_POST, $existing['id'], $this->settings['weight_unit']);
 		if(count($errors) === 0){
 			PouchShipping::saveZone($this->db, $zone, $rates, $existing['id']);
 			flash('notice', 'The '.$zone['name'].' zone was saved.');
@@ -76,6 +78,7 @@ class AdminShippingController extends AdminController{
 			$rows[] = array(
 				'id' => PouchText::input($row['id'] ?? ''), 'name' => PouchText::input($row['name'] ?? ''),
 				'price' => PouchText::input($row['price'] ?? ''), 'free_over' => PouchText::input($row['free_over'] ?? ''),
+				'min_weight' => PouchText::input($row['min_weight'] ?? ''), 'max_weight' => PouchText::input($row['max_weight'] ?? ''),
 			);
 		}
 		return array_slice($rows, 0, PouchShipping::MAX_RATES);
@@ -83,9 +86,9 @@ class AdminShippingController extends AdminController{
 
 	//Rate rows always end with blank ones to add more
 	private function form(array $zone, $places, array $rates, array $errors, $title){
-		$blank = array('id' => '', 'name' => '', 'price' => '', 'free_over' => '');
+		$blank = array('id' => '', 'name' => '', 'price' => '', 'free_over' => '', 'min_weight' => '', 'max_weight' => '');
 		if(count($rates) === 0){
-			$rates[] = array('id' => '', 'name' => 'Standard', 'price' => '', 'free_over' => '');
+			$rates[] = array_merge($blank, array('name' => 'Standard'));
 		}
 		while(count($rates) < PouchShipping::MAX_RATES && count(array_filter($rates, function($r){ return $r['name'] === '' && $r['price'] === ''; })) < 2){
 			$rates[] = $blank;

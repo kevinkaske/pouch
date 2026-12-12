@@ -59,7 +59,9 @@ The bigger open decisions (more currencies, another payment provider, a hosted m
   reports, the API and an `order.refunded` webhook.
 - ~~Image resizing~~ Done: 400px and 1000px copies of each product image (phone photos turned upright), used for
   listings, thumbnails and product pages, and a `resize_images` job for older images.
-- Tax classes (tax-exempt and reduced-rate products) and shipping rates by order weight as well as by zone.
+- ~~Tax classes and weight-based shipping~~ Done: tax classes with their own rates by place (falling back to the
+  standard rate), product and variant weights, shipping rates for a range of order weights, and each order line's
+  share of discount and tax kept for exact refunds and the API.
 
 ## Known limitations in 0.1.0
 - Stripe is the only online payment provider so far. Returns are recorded by the merchant; customers can't request
@@ -69,8 +71,8 @@ The bigger open decisions (more currencies, another payment provider, a hosted m
 - Product images are resized but not cropped, and the original's metadata (such as a photo's location) stays in
   the original file, which is still served for link previews and the API. Animated GIFs aren't resized.
 - Changing the store currency doesn't convert existing prices.
-- Tax is one combined rate per place (rates don't stack, so a Canadian province's rate should include GST), and every
-  product is taxed alike: there are no tax-exempt products or tax classes yet. Shipping is by zone, not weight.
+- Tax is one combined rate per place and class (rates don't stack, so a Canadian province's rate should include GST).
+  Shipping rates are set by the merchant by zone and weight; there are no live carrier rates or label printing.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
 - The API doesn't cover categories, discounts, creating orders, making refunds, or editing variants and images, and has no
   built-in rate limit.

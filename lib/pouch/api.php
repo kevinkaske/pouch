@@ -136,6 +136,8 @@ final class PouchApi{
 			'sku' => $product['sku'],
 			'track_inventory' => (bool)$product['track_inventory'],
 			'inventory' => (int)$product['inventory'],
+			'weight_grams' => $product['weight_grams'] === null ? null : (int)$product['weight_grams'],
+			'tax_class' => self::taxClass($db, $product['tax_class_id']),
 			'options' => array_map(function($option){ return $option['name']; }, $options),
 			'variants' => array_map(function($variant) use ($options){
 				return array(
@@ -146,6 +148,7 @@ final class PouchApi{
 					'compare_at_cents' => $variant['compare_at_cents'] === null ? null : (int)$variant['compare_at_cents'],
 					'sku' => $variant['sku'],
 					'inventory' => (int)$variant['inventory'],
+					'weight_grams' => $variant['weight_grams'] === null ? null : (int)$variant['weight_grams'],
 				);
 			}, $variants),
 			'images' => array_map(function($image) use ($base_url){
@@ -172,7 +175,7 @@ final class PouchApi{
 			'currency' => $order['currency'],
 			'subtotal_cents' => (int)$order['subtotal_cents'],
 			'discount' => $order['discount_code'] === null ? null : array('code' => $order['discount_code'], 'amount_cents' => (int)$order['discount_cents']),
-			'shipping' => array('name' => $order['shipping_rate_name'], 'amount_cents' => (int)$order['shipping_cents']),
+			'shipping' => array('name' => $order['shipping_rate_name'], 'amount_cents' => (int)$order['shipping_cents'], 'weight_grams' => $order['weight_grams'] === null ? null : (int)$order['weight_grams']),
 			'tax' => array(
 				'name' => $order['tax_name'],
 				'rate_bps' => $order['tax_rate_bps'] === null ? null : (int)$order['tax_rate_bps'],
@@ -213,6 +216,10 @@ final class PouchApi{
 					'unit_price_cents' => (int)$item['unit_price_cents'],
 					'quantity' => (int)$item['quantity'],
 					'line_total_cents' => (int)$item['line_total_cents'],
+					//The line's share of the order's discount and tax (null on orders placed before Pouch kept them)
+					'discount_cents' => $item['discount_cents'] === null ? null : (int)$item['discount_cents'],
+					'tax_cents' => $item['tax_cents'] === null ? null : (int)$item['tax_cents'],
+					'tax_rate_bps' => $item['tax_rate_bps'] === null ? null : (int)$item['tax_rate_bps'],
 				);
 			}, $items),
 			'paid_at' => self::time($order['paid_at']),
@@ -265,11 +272,22 @@ final class PouchApi{
 		);
 	}
 
+	//A product's tax class as array(id, name), or null for the standard rate
+	private static function taxClass($db, $id){
+		if($id === null){
+			return null;
+		}
+		$db->where('id', (int)$id);
+		$row = $db->getOne('tax_classes', array('id', 'name'));
+		return $row ? array('id' => (int)$row['id'], 'name' => $row['name']) : null;
+	}
+
 	//API field names for the product form's
 	const PRODUCT_FIELDS = array(
 		'name' => 'name', 'slug' => 'handle', 'description' => 'description', 'price' => 'price_cents',
 		'compare_at' => 'compare_at_cents', 'sku' => 'sku', 'track_inventory' => 'track_inventory',
 		'inventory' => 'inventory', 'status' => 'status', 'category_id' => 'category_id',
+		'weight_grams' => 'weight_grams', 'tax_class_id' => 'tax_class_id',
 	);
 
 	//Turns an API product body into the admin form's input for
@@ -315,6 +333,16 @@ final class PouchApi{
 				$errors[$field] = 'Must be a whole number of 0 or more.';
 			}else{
 				$input[$form] = $form === 'price' || $form === 'compare_at' ? self::decimal($value) : (string)$value;
+			}
+		}
+		//Checked by validateProduct()
+		foreach(array('weight_grams', 'tax_class_id') as $field){
+			if(array_key_exists($field, $body)){
+				if($body[$field] !== null && !is_int($body[$field])){
+					$errors[$field] = 'Must be a whole number or null.';
+				}else{
+					$input[$field] = $body[$field];
+				}
 			}
 		}
 		if(array_key_exists('track_inventory', $body)){

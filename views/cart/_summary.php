@@ -4,7 +4,8 @@
 $t = $view_data['totals'];
 $currency = $application_data['settings']['currency'];
 $at_checkout = array_key_exists('rates', $view_data);
-$tax_label = $t['tax_name'] !== null ? h($t['tax_name']).' ('.h(PouchTaxes::percent($t['tax_rate_bps'])).')' : '';
+//No percentage when the order mixes rates (tax classes)
+$tax_label = $t['tax_name'] !== null ? h($t['tax_name']).((int)$t['tax_rate_bps'] > 0 ? ' ('.h(PouchTaxes::percent($t['tax_rate_bps'])).')' : '') : '';
 ?>
 <div id="order-summary">
 <table>
