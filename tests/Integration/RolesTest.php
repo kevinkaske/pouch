@@ -21,6 +21,10 @@ final class RolesTest extends DatabaseTestCase{
 		$this->assertTrue(PouchRoles::can('manager', 'admin_shipping', 'update'));
 		$this->assertFalse(PouchRoles::can('manager', 'admin_settings', 'update'), 'payments and store settings');
 		$this->assertFalse(PouchRoles::can('manager', 'admin_users'));
+		$this->assertFalse(PouchRoles::can('manager', 'admin_api'), 'API keys can read every order and customer');
+		$this->assertTrue(PouchRoles::can('owner', 'admin_api', 'create_key'));
+		$this->assertTrue(PouchRoles::can('manager', 'admin_theme', 'update'));
+		$this->assertFalse(PouchRoles::can('staff', 'admin_theme'));
 		$this->assertTrue(PouchRoles::can('owner', 'admin_users', 'role'));
 		$this->assertFalse(PouchRoles::can('manager', 'admin_something_new'), 'new pages are for owners until listed');
 		$this->assertFalse(PouchRoles::can('nonsense', 'admin_dashboard'));

@@ -43,6 +43,10 @@ site doesn't promise more than that.
 - Themes: three built-in storefront themes (Classic, Boutique and Bold), with the merchant's accent color, logo, a
   homepage banner (heading, text, button and image) and footer text. Developers can add their own themes in a
   `themes/` folder: their own CSS, and copies of any storefront page to change.
+- API and webhooks: a JSON API for products, stock, orders and customers, with read-only or read-and-write keys
+  that store owners make and can delete at any time. Write keys can add and change products, set stock and fulfill
+  orders. Signed webhooks announce new, paid, fulfilled and cancelled orders and stock changes, with automatic
+  retries and a log of each event. Good for connecting accounting, a warehouse or a spreadsheet.
 - Reports: sales, orders, average order and items sold for the last 7, 30 or 90 days or 12 months, each compared with
   the period before; a sales chart by day or month; best sellers; a breakdown of discounts, shipping and tax; CSV export.
 - Optional customer accounts: shoppers sign in with a one-time email link (no passwords), see their order history,
@@ -86,7 +90,10 @@ site doesn't promise more than that.
 - Custom roles or per-person permissions (the three roles are fixed).
 - A theme marketplace or store, a visual drag-and-drop page builder, or themed emails (emails use the store name
   and accent color only).
-- An API, a hosted version, apps or integrations. Reports beyond sales and best sellers (for example
+- A hosted version, an app store, or ready-made integrations with particular services (the API and webhooks let
+  developers build their own).
+- API coverage beyond products, stock, orders (read and fulfill) and customers: no categories, discounts, order
+  creation or refunds through the API yet. Reports beyond sales and best sellers (for example
   customer cohorts or traffic analytics).
 
 These are on the proposed [roadmap](../ROADMAP.md), which isn't a commitment. If the site mentions them at all,

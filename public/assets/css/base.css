@@ -38,7 +38,7 @@ code { font-family: var(--pouch-font-mono); font-size: 0.9em; }
 .field { margin-bottom: var(--space-4); }
 .field > label, .label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
 .hint { display: block; color: var(--pouch-text-muted); font-size: 14px; margin: 0 0 var(--space-1); }
-input[type=text], input[type=email], input[type=password], input[type=number], input[type=search], input[type=tel], input[type=date], select, textarea {
+input[type=text], input[type=email], input[type=url], input[type=password], input[type=number], input[type=search], input[type=tel], input[type=date], select, textarea {
   width: 100%; min-height: 40px; padding: var(--space-2) var(--space-3); font: inherit; color: var(--pouch-text);
   background: var(--pouch-surface); border: 1px solid var(--pouch-control-border); border-radius: var(--pouch-radius-sm); }
 textarea { min-height: 120px; resize: vertical; }

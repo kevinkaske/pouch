@@ -208,6 +208,7 @@ final class PouchOrders{
 				PouchInventory::record($db, $product_id, $variant, $change, 'order', $order_id, null, $after);
 			}
 			self::addEvent($db, $order_id, 'placed', 'Order placed by the customer.');
+			PouchWebhooks::orderEvent($db, $order_id, 'order.created');
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();
@@ -281,6 +282,7 @@ final class PouchOrders{
 				$message .= ' '.self::describeTracking($changes);
 			}
 			self::addEvent($db, $order['id'], 'status', $message, $admin);
+			PouchWebhooks::orderEvent($db, $order['id'], 'order.'.$status);
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();

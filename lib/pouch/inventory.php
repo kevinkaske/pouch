@@ -8,6 +8,7 @@ final class PouchInventory{
 		'adjusted' => 'Adjusted',
 		'created' => 'Product added',
 		'imported' => 'Imported',
+		'api' => 'Changed through the API',
 	);
 
 	//Records a change. $after is the stock level afterwards; when null it's read
@@ -31,6 +32,7 @@ final class PouchInventory{
 			'admin_user_id' => $admin ? (int)$admin['id'] : null,
 			'created_at' => date('Y-m-d H:i:s'),
 		));
+		PouchWebhooks::stockEvent($db, $product_id, $variant, $change, $after, $reason, $order_id);
 	}
 
 	//Newest first, with the order number and admin name when there is one
@@ -40,6 +42,42 @@ final class PouchInventory{
 		$db->where('m.product_id', (int)$product_id);
 		$db->orderBy('m.id', 'desc');
 		return $db->get('inventory_movements m', $limit, array('m.*', 'o.number AS order_number', 'a.name AS admin_name'));
+	}
+
+	//Sets ($set) or changes ($adjust) the stock of a product without variants, or
+	//of one variant, and records why. Locks the row so concurrent orders can't be
+	//lost. Returns array($after, $error): $error says why nothing changed.
+	public static function change($db, array $product, ?array $variant, $set, $adjust, $reason, ?array $admin = null){
+		if(!$product['track_inventory']){
+			return array(null, 'This product doesn\'t track stock. Turn on stock tracking for it first.');
+		}
+		$table = $variant ? 'product_variants' : 'products';
+		$row_id = (int)($variant ? $variant['id'] : $product['id']);
+		$db->startTransaction();
+		try{
+			$rows = $db->rawQuery('SELECT inventory FROM '.$table.' WHERE id = ? FOR UPDATE', array($row_id));
+			if(count($rows) !== 1){
+				$db->rollback();
+				return array(null, 'This product or variant no longer exists.');
+			}
+			$before = (int)$rows[0]['inventory'];
+			$after = $set !== null ? (int)$set : $before + (int)$adjust;
+			if($after < 0 || $after > 9999999){
+				$db->rollback();
+				return array(null, 'Stock would be '.$after.'. It must stay between 0 and 9,999,999.');
+			}
+			$db->where('id', $row_id);
+			$db->update($table, array('inventory' => $after, 'updated_at' => date('Y-m-d H:i:s')));
+			if($variant){
+				PouchVariants::syncProduct($db, $product['id']);
+			}
+			self::record($db, $product['id'], $variant, $after - $before, $reason, null, $admin, $after);
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+		return array($after, null);
 	}
 
 	//True when stock just fell to the low-stock level or below

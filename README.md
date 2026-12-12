@@ -67,6 +67,12 @@ management — together in one small, approachable application you host yourself
 - Developers can build their own: a folder in `themes/` with its own CSS and copies of any storefront page to change.
   See [docs/THEMES.md](docs/THEMES.md).
 
+**API and webhooks**
+- A JSON API for products, stock, orders and customers, with read-only or read-and-write keys made by store owners.
+  Add and change products, set stock, and fulfill orders from other apps.
+- Signed webhooks for new, paid, fulfilled and cancelled orders and for stock changes, with automatic retries and a
+  log of every event sent. See [docs/API.md](docs/API.md).
+
 **Customer accounts**
 - Optional: shoppers sign in with a one-time link sent by email, with no password to remember. Guest checkout stays.
 - Order history, and a saved address that fills in checkout. Orders placed with the same email join the account.
@@ -100,7 +106,6 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 
-**Not yet** — on the [roadmap](ROADMAP.md): an API with webhooks.
 
 ## Requirements
 - PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions
@@ -233,6 +238,7 @@ Each email is sent as soon as it's needed. If sending fails, the email is kept a
 | Job | What it does | Suggested schedule |
 | --- | --- | --- |
 | `send_email` | Retries emails that couldn't be sent straight away. | Every 5 minutes |
+| `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
 
@@ -244,7 +250,7 @@ Run them with `vendor/bin/pooch-job <name>` from cron. See Pooch's [scheduled jo
 pouch/
 ├── config/              # config.php (platform settings) and routes.php (URLs)
 ├── controllers/         # Storefront and admin controllers (admin_* require sign-in)
-├── docs/BRANDING.md     # Brand guidelines: names, copy, colors, logo use
+├── docs/                # BRANDING.md (brand guidelines), API.md (API and webhooks), THEMES.md
 ├── jobs/                # Scheduled tasks, run with vendor/bin/pooch-job
 ├── lib/pouch/           # Pouch's business logic: cart, orders, catalog, money, settings…
 ├── migrations/          # Database schema (Phinx)
@@ -252,8 +258,9 @@ pouch/
 ├── public/              # Web root: index.php, CSS, JavaScript, images, uploads
 │   ├── assets/css/      # tokens.css (design tokens), base, admin and store styles
 │   ├── assets/img/brand # Logo, icon and monochrome variants (SVG)
-│   └── uploads/products # Product images uploaded in the admin (not in git)
+│   └── uploads/         # Product images, store logo and banner uploaded in the admin (not in git)
 ├── tests/               # PHPUnit unit and integration tests
+├── themes/              # Developer storefront themes (see docs/THEMES.md)
 └── views/               # Layouts (store, admin, auth) and views
 ```
 
@@ -273,9 +280,10 @@ vendor/bin/phinx migrate
 vendor/bin/pooch-build
 ```
 
-Set `MAIL_DSN` and `MAIL_FROM` too (see [Email](#email)), and schedule the `send_email` job. For online payments, set
+Set `MAIL_DSN` and `MAIL_FROM` too (see [Email](#email)), and schedule the `send_email` and `send_webhooks` jobs. For online payments, set
 the Stripe keys (see [Payments](#payments)); Stripe needs your store on HTTPS.
-Make sure the web server can write to `public/uploads/products`, and back that folder up along with the database.
+Make sure the web server can write to `public/uploads/products` and `public/uploads/store`, and back them up along with the database.
+The API reads keys from the `Authorization` header; Pouch's `.htaccess` passes it on for Apache, and Nginx passes it by default.
 Configure your web server never to run scripts from `public/uploads/` (an `.htaccess` file there does this for Apache; on Nginx, add a matching rule).
 
 ## Brand

@@ -1,0 +1,238 @@
+# API and webhooks
+
+Pouch has a JSON API for connecting other apps and services, such as accounting, a warehouse or a spreadsheet sync,
+and webhooks that tell them about orders and stock changes as they happen. Both are set up in **Admin → API**, which
+only store owners can open.
+
+## Keys
+
+Make a key in **Admin → API**. It's shown once, so copy it then; Pouch stores only a hash of it. A key is either:
+
+- **Read only:** can `GET` products, stock, orders and customers.
+- **Read and write:** can also add and change products, change stock and fulfill orders.
+
+Send it in the `Authorization` header on every request:
+
+```shell
+curl https://shop.example.com/api/v1 -H "Authorization: Bearer pouch_..."
+```
+
+```json
+{"api_version": "v1", "store": {"name": "Sample Store", "currency": "USD", "url": "https://shop.example.com/"},
+ "key": {"name": "Warehouse", "access": "write"}}
+```
+
+Anyone with a key can read every order and customer. Keep keys on servers, never in a web page or app that customers
+download, and delete keys you no longer use. A deleted key stops working at once.
+
+## Conventions
+
+- Send and receive JSON (`Content-Type: application/json`). Fields you leave out of a change keep their value.
+- Money is in minor units (cents) as whole numbers, in the store's currency: `"price_cents": 2800` is $28.00.
+- Times are ISO 8601, such as `2026-12-12T16:28:38+00:00`. Filters such as `updated_since` accept the same.
+- Lists take `?page=` and `?per_page=` (default 25, at most 100) and answer
+  `{"data": [...], "meta": {"page": 1, "per_page": 25, "total": 76, "total_pages": 4}}`.
+  Products and stock are listed oldest first; orders and customers newest first.
+- Single records answer `{"data": {...}}`.
+- Errors answer with an HTTP status and
+  `{"error": {"code": "invalid", "message": "Some fields need fixing.", "fields": {"price_cents": "..."}}}`.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_json`, `invalid_filter` | The body isn't a JSON object, or a filter can't be read. |
+| 401 | `unauthorized` | No key, or the key is wrong or was deleted. |
+| 403 | `read_only` | A read-only key tried to change something. |
+| 404 | `not_found` | No record has that id. |
+| 405 | `method_not_allowed` | The URL doesn't take that method; the `Allow` header lists the ones it does. |
+| 409 | `invalid_status` | The order can't move to that status, such as fulfilling an unpaid order. |
+| 422 | `invalid` | A field needs fixing; `fields` says which and why. |
+
+## Endpoints
+
+All paths start with `/api/v1`.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| GET | `/api/v1` | Checks your key and shows the store's name and currency. |
+| GET | `/products` | Lists products. Filters: `status` (`draft`, `active`, `archived`), `category_id`, `updated_since`. |
+| POST | `/products` | Adds a product (write keys). |
+| GET | `/products/{id}` | One product, with its variants and images. |
+| PATCH | `/products/{id}` | Changes a product (write keys). `PUT` and `POST` work too. |
+| GET | `/inventory` | Stock for every product without variants and every variant. Filter: `sku`. |
+| POST | `/inventory` | Sets or changes one item's stock (write keys). |
+| GET | `/orders` | Lists orders. Filters: `status`, `email`, `customer_id`, `number`, `created_since`, `updated_since`. |
+| GET | `/orders/{id}` | One order. |
+| POST | `/orders/{id}/fulfill` | Marks a paid order fulfilled, with optional tracking (write keys). |
+| GET | `/customers` | Lists customer accounts. Filters: `email`, `updated_since`. |
+| GET | `/customers/{id}` | One customer account. |
+
+### Products
+
+```json
+{
+  "id": 7, "name": "Linen Apron", "handle": "linen-apron", "description": "…", "status": "active",
+  "category": {"id": 2, "name": "Kitchen", "handle": "kitchen"},
+  "url": "https://shop.example.com/products/linen-apron",
+  "price_cents": 3200, "max_price_cents": 3600, "compare_at_cents": null,
+  "sku": null, "track_inventory": true, "inventory": 12,
+  "options": ["Color", "Size"],
+  "variants": [
+    {"id": 1, "name": "Natural / S/M", "options": ["Natural", "S/M"], "price_cents": 3200,
+     "compare_at_cents": null, "sku": "APRON-NAT-SM", "inventory": 8}
+  ],
+  "images": [{"url": "https://shop.example.com/uploads/products/….jpg", "alt": "Apron on a hook"}],
+  "created_at": "…", "updated_at": "…"
+}
+```
+
+For a product with variants, `price_cents` is the lowest variant price, `max_price_cents` the highest, and
+`inventory` the total.
+
+To add or change a product, send any of: `name`, `handle`, `description`, `price_cents`, `compare_at_cents`, `sku`,
+`track_inventory`, `inventory`, `status` and `category_id`. New products need a `name` and `price_cents`, and start as
+`draft` unless you send a `status`. The same rules apply as in the admin: handles and SKUs must be unique, and a
+compare-at price must be above the price. Send `null` to clear `compare_at_cents`, `sku` or `category_id`.
+
+```shell
+curl https://shop.example.com/api/v1/products -H "Authorization: Bearer pouch_..." \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Enamel Mug", "price_cents": 1800, "sku": "MUG-1", "inventory": 24, "status": "active"}'
+```
+
+Options, variants and images are managed in the admin. On a product with variants, change each variant's stock with
+`POST /inventory`; its price and SKU are changed in the admin.
+
+### Stock
+
+`GET /inventory` lists one row per product without variants and per variant:
+
+```json
+{"product_id": 7, "variant_id": 2, "name": "Linen Apron", "variant_name": "Natural / L/XL",
+ "sku": "APRON-NAT-LXL", "track_inventory": true, "inventory": 5}
+```
+
+`POST /inventory` picks an item by `sku`, or by `product_id` (and `variant_id` for a variant), and sends either
+`quantity` (the new stock level) or `adjust` (the change, such as `-2` or `10`):
+
+```shell
+curl https://shop.example.com/api/v1/inventory -H "Authorization: Bearer pouch_..." \
+  -H "Content-Type: application/json" -d '{"sku": "APRON-NAT-LXL", "adjust": -3}'
+```
+
+Stock can't go below 0, and the product must track stock. Each change appears in the product's stock history as
+"Changed through the API".
+
+### Orders
+
+```json
+{
+  "id": 2, "number": 1002, "status": "paid", "email": "riley@example.com", "customer_id": null,
+  "shipping_address": {"name": "Riley Sample", "phone": null, "line1": "1 Elm St", "line2": null,
+    "city": "Springfield", "region": "IL", "postal_code": "62701", "country": "US"},
+  "notes": null, "currency": "USD", "subtotal_cents": 4800,
+  "discount": {"code": "WELCOME10", "amount_cents": 480},
+  "shipping": {"name": "Standard", "amount_cents": 500},
+  "tax": {"name": "Illinois", "rate_bps": 625, "amount_cents": 270, "included_in_prices": false},
+  "total_cents": 5090,
+  "payment": {"method": "stripe", "reference": "pi_…"},
+  "tracking": null,
+  "items": [{"id": 3, "product_id": 2, "variant_id": null, "name": "Zip Pouch", "variant_name": null,
+    "sku": "ZIP-1", "unit_price_cents": 1600, "quantity": 3, "line_total_cents": 4800}],
+  "paid_at": "…", "fulfilled_at": null, "cancelled_at": null, "created_at": "…", "updated_at": "…"
+}
+```
+
+`status` is `pending` (awaiting payment), `paid`, `fulfilled` or `cancelled`. `discount` is `null` without a code.
+
+`POST /orders/{id}/fulfill` marks a paid order fulfilled. Send `tracking_number`, `tracking_carrier` and `tracking_url`
+(all optional) and `notify_customer` (default `true`, which sends the shipping email). The order's timeline says it
+was fulfilled through the API, with the key's name.
+
+### Customers
+
+Customers are shoppers with an account (see **Customers** in the admin). Guest orders have `customer_id: null`.
+
+```json
+{"id": 4, "email": "pat@example.com", "name": "Pat Sample", "phone": null, "address": {...},
+ "orders_count": 3, "last_sign_in_at": "…", "created_at": "…", "updated_at": "…"}
+```
+
+## Webhooks
+
+Add an endpoint in **Admin → API → Add endpoint**: an `https://` URL on your server, and the events to send it.
+
+| Event | Sent when | `data` |
+| --- | --- | --- |
+| `order.created` | An order is placed (paid or not) | The order |
+| `order.paid` | An order is paid, online or marked paid in the admin | The order |
+| `order.fulfilled` | An order is fulfilled | The order |
+| `order.cancelled` | An order is cancelled, by an admin or because online payment wasn't finished | The order |
+| `inventory.updated` | Stock changes for any reason: an order, a cancellation, an edit, an import or the API | A stock row, plus `change`, `reason` and `order_id` |
+| `inventory.low` | A change takes stock from above the low-stock level (Settings → Inventory) to it or below | The same, plus `low_stock_threshold` |
+| `ping` | You press **Send test event** | `{"webhook_id": 1}` |
+
+Each event is a `POST` with a JSON body:
+
+```json
+{"id": "evt_3f2a…", "type": "order.paid", "created_at": "2026-12-12T16:28:47+00:00", "api_version": "v1",
+ "data": {"id": 2, "number": 1002, "status": "paid", "...": "..."}}
+```
+
+and these headers:
+
+| Header | Value |
+| --- | --- |
+| `Pouch-Event` | The event type, such as `order.paid` |
+| `Pouch-Event-Id` | The event's `id`. The same event is never sent with two ids, so use it to ignore repeats. |
+| `Pouch-Delivery` | This delivery's number, as shown in the admin |
+| `Pouch-Signature` | `t=<unix time>,v1=<signature>` |
+
+Answer with any `2xx` status within 10 seconds. Anything else is retried after 1 minute, 5 minutes, 30 minutes,
+2 hours and 12 hours, then marked failed; you can send a failed event again from the endpoint's page, which also
+shows each event's body and your endpoint's answer. Events are usually sent within a moment of the change. Retries
+need the `send_webhooks` job scheduled (every minute). Events may arrive out of order, so compare `updated_at` or
+fetch the order from the API when order matters.
+
+### Checking signatures
+
+The signature is the hex HMAC-SHA256 of `<t>.<raw body>`, keyed with the endpoint's signing secret (shown on its page
+in the admin). Check it against the raw body, before parsing it, and refuse old timestamps:
+
+```php
+function pouchSignatureIsValid(string $body, string $header, string $secret, int $tolerance = 300): bool{
+	if(preg_match('/^t=(\d+),v1=([a-f0-9]{64})$/', $header, $m) !== 1 || abs(time() - (int)$m[1]) > $tolerance){
+		return false;
+	}
+	return hash_equals(hash_hmac('sha256', $m[1].'.'.$body, $secret), $m[2]);
+}
+
+$body = file_get_contents('php://input');
+if(!pouchSignatureIsValid($body, $_SERVER['HTTP_POUCH_SIGNATURE'] ?? '', getenv('POUCH_WEBHOOK_SECRET'))){
+	http_response_code(400);
+	exit;
+}
+$event = json_decode($body, true);
+```
+
+```js
+// Node.js
+const crypto = require('crypto');
+function pouchSignatureIsValid(body, header, secret, tolerance = 300) {
+  const m = /^t=(\d+),v1=([a-f0-9]{64})$/.exec(header || '');
+  if (!m || Math.abs(Date.now() / 1000 - Number(m[1])) > tolerance) return false;
+  const expected = crypto.createHmac('sha256', secret).update(`${m[1]}.${body}`).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(m[2]));
+}
+```
+
+### Where events can go
+
+Endpoints must use `https://` and a public address: Pouch checks the address when sending and won't send events to
+`localhost` or private networks, and doesn't follow redirects. In development (`APP_ENV=dev`), `http://` and local
+addresses are allowed so you can test with a server on your own machine; set `POUCH_WEBHOOKS_ALLOW_LOCAL=0` to turn
+that off.
+
+## Not yet
+
+The API doesn't yet cover categories, discounts, creating orders, refunds, or editing variants and images. There's no
+rate limit built in; put one in front of `/api/` at your web server or proxy if your store is public.

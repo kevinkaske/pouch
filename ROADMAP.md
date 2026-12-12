@@ -19,7 +19,7 @@ These shape the architecture and should be settled before the related work start
 | 7 | **Shipping** | **Decided and done:** zones of countries (or US states, Canadian provinces and Australian states), each with named rates and an optional free-over amount, chosen at checkout. | Zones, weight-based rates, or carrier rates. |
 | 8 | **Currencies** | One currency per store; 2-decimal currencies only | Zero-decimal currencies (JPY) and multi-currency need formatting and storage changes. |
 | 9 | **Storefront theming** | **Decided:** theme settings (a few built-in themes, colors, logo, homepage hero, footer text), plus developers can override storefront views and CSS from a `themes/` folder. Done. | Options range from more settings to overridable view templates per store. |
-| 10 | **Headless/API** | **Decided:** a JSON REST API with admin-created keys (read-only or read-write) for products, inventory, orders and customers, plus signed outgoing webhooks for order and stock events. In progress. | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
+| 10 | **Headless/API** | **Decided:** a JSON REST API with admin-created keys (read-only or read-write) for products, inventory, orders and customers, plus signed outgoing webhooks for order and stock events. Done. | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
 | 11 | **Admin roles** | **Decided and done:** fixed roles: Owner (everything), Manager (everything except admins, payments and settings), Staff (orders, products and categories). | Staff accounts with limited permissions. |
 | 12 | **Licensing and naming** | MIT, copyright "Cedar + Code"; Composer name `cedar-and-code/pouch` | Confirm the license, copyright holder, and that the name and package name are available. |
 
@@ -42,13 +42,14 @@ These shape the architecture and should be settled before the related work start
 - ~~Customer accounts with order history (decision 4).~~ Done: optional accounts with email sign-in links, order
   history, a saved address for checkout, and account deletion.
 
-### Phase 3 — Growing
+### Phase 3 — Growing (done)
 Build order: reports, staff roles, themes, then the API and webhooks (API keys build on roles).
 - ~~Reporting: sales over time, best sellers.~~ Done: sales, orders, average order and items sold against the previous period, a sales chart by day or month, best sellers, a breakdown, and CSV export.
 - ~~Staff roles (decision 11).~~ Done: Owner, Manager and Staff roles, checked on every admin page and action.
 - ~~Storefront themes (decision 9).~~ Done: Classic, Boutique and Bold themes, accent color, logo, homepage banner
   and footer text, plus developer themes in `themes/` that can restyle and override any storefront view.
-- Public API and webhooks for integrations (decision 10).
+- ~~Public API and webhooks for integrations (decision 10).~~ Done: a JSON API for products, stock, orders and
+  customers with read-only or read-and-write keys, and signed webhooks for order and stock events with retries.
 
 ## Known limitations in 0.1.0
 - Stripe is the only online payment provider so far. Refunds are made in Stripe's dashboard, not in Pouch.
@@ -59,6 +60,8 @@ Build order: reports, staff roles, themes, then the API and webhooks (API keys b
 - Tax is one combined rate per place (rates don't stack, so a Canadian province's rate should include GST), and every
   product is taxed alike: there are no tax-exempt products or tax classes yet. Shipping is by zone, not weight.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
+- The API doesn't cover categories, discounts, creating orders, refunds, or editing variants and images, and has no
+  built-in rate limit.
 - Developer themes override storefront views by copying them, so a theme's copies don't pick up later changes to
   Pouch's views. Emails and the admin aren't themed.
   Bundling it (as Pooch's site does with its fonts) is a small follow-up.

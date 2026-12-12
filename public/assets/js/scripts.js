@@ -191,4 +191,23 @@ document.addEventListener('DOMContentLoaded', function () {
       select.form.submit();
     });
   });
+
+  // Copy a field's value: <button data-copy="field-id">Copy</button>
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    var field = document.getElementById(button.getAttribute('data-copy'));
+    if (!field || !navigator.clipboard) {
+      button.hidden = true;
+      return;
+    }
+    var label = button.textContent;
+    button.addEventListener('click', function () {
+      navigator.clipboard.writeText(field.value).then(function () {
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = label; }, 2000);
+      });
+    });
+  });
+  document.querySelectorAll('[data-select-on-focus]').forEach(function (field) {
+    field.addEventListener('focus', function () { field.select(); });
+  });
 });

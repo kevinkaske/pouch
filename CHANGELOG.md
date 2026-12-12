@@ -68,6 +68,14 @@ each release says how to upgrade.
   `themes/`, with a `theme.css` and copies of any storefront views to override; see `docs/THEMES.md`. The storefront
   layout is now split into `layouts/_store_head`, `_store_header` and `_store_footer` partials, and storefront views
   include partials with `storePartial()` so themes can replace them.
+- API: a JSON API at `/api/v1` for products (list, add, change), stock (list, set, adjust), orders (list, fulfill with
+  tracking) and customers. Owners make read-only or read-and-write keys in the new **API** page; only a hash of each
+  key is stored. See `docs/API.md`.
+- Webhooks: send signed events (`order.created`, `order.paid`, `order.fulfilled`, `order.cancelled`,
+  `inventory.updated`, `inventory.low`) to your own endpoints. Events are queued with the change that caused them,
+  sent as the request ends, and retried by the new `send_webhooks` job (schedule it every minute) for about 14 hours.
+  Each endpoint's page shows recent events, their bodies and your endpoint's answers, and can send a test event or
+  resend a failed one. Endpoints must be public `https://` addresses outside development.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

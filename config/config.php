@@ -88,7 +88,7 @@ $config['csrf_failure_message'] = 'Your session expired. Please try again.';
 // __Host- prefix. Changing it later signs everyone out once.
 //---------------------------------------------
 $config['sessions'] = true;
-$config['sessionless_paths'] = array('/payments/webhook', '/theme.css');
+$config['sessionless_paths'] = array('/payments/webhook', '/theme.css', '/api');
 $config['session_name'] = 'pouch_session';
 
 //---------------------------------------------
@@ -127,6 +127,9 @@ $config['pouch_upload_max_bytes'] = 5 * 1024 * 1024;
 //Store logo and homepage image, and developer themes (docs/THEMES.md)
 $config['pouch_store_upload_dir'] = ROOT.'/public/uploads/store';
 $config['pouch_themes_dir'] = ROOT.'/themes';
+//Lets webhooks go to http:// and private network addresses, such as a test
+//server on this machine. On in development only; leave it off in production.
+$config['pouch_webhooks_allow_local'] = $config['env'] == 'dev' && env('POUCH_WEBHOOKS_ALLOW_LOCAL', '1') === '1';
 //Admin sign-in: lock an email + IP address out after this many failures...
 $config['pouch_login_max_attempts'] = 5;
 //...within this many minutes

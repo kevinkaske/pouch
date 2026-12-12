@@ -168,3 +168,24 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .theme-swatch-bold .swatch-title { font-weight: 800; }
 .theme-swatch-boutique .swatch-title { text-align: center; font-weight: 500; }
 .theme-image-preview { display: block; max-height: 80px; max-width: 240px; margin: var(--space-2) 0; border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-sm); background: repeating-conic-gradient(#EEE 0 25%, #FFF 0 50%) 0 0 / 16px 16px; }
+
+/* API page */
+.text-danger { color: var(--pouch-danger); }
+.card-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-2); }
+.card-header h2 { margin: 0; }
+.new-key { background: var(--pouch-success-soft); border-radius: var(--pouch-radius-sm); padding: var(--space-4); margin: var(--space-4) 0; }
+.new-key p { margin: 0 0 var(--space-3); }
+.copy-field { display: flex; gap: var(--space-2); max-width: 640px; }
+.copy-field input { flex: 1; min-width: 0; font-family: var(--pouch-font-mono); font-size: 14px; }
+.new-key-form { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--pouch-border); }
+.new-key-form h3 { font-size: 16px; }
+.webhook-layout { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.webhook-layout .card { margin-top: 0; }
+.deliveries { list-style: none; margin: 0; padding: 0; }
+.deliveries li { border-top: 1px solid var(--pouch-border); padding: var(--space-3) 0; }
+.deliveries li:first-child { border-top: 0; padding-top: 0; }
+.deliveries summary { cursor: pointer; color: var(--pouch-text); font-weight: 400; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.deliveries details p { margin: var(--space-2) 0 0; }
+.payload { max-height: 320px; overflow: auto; background: var(--pouch-background); border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-sm); padding: var(--space-3); font-size: 13px; margin: var(--space-3) 0; }
+.badge-failed { background: var(--pouch-danger-soft); color: #7A1A12; }
+@media (max-width: 1000px) { .webhook-layout { grid-template-columns: 1fr; } }

@@ -1,6 +1,11 @@
 DirectoryIndex index.php
 RewriteEngine On
 
+# Pass the Authorization header on to PHP, which some setups drop. The API's
+# keys are sent in it.
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
 # Never serve dotfiles such as .htaccess or .env. /.well-known/ stays reachable
 # because Let's Encrypt and other services use it to verify your domain.
 RewriteRule (^|/)\.(?!well-known(/|$)) - [F]
