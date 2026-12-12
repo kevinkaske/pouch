@@ -20,6 +20,7 @@ site doesn't promise more than that.
 **Running the store (admin)**
 - Guided first-run setup: create the admin account and name the store in one screen, with optional sample products.
 - Products: price, optional "compare-at" sale price, SKU, up to 10 images with alt text, and draft / active / archived status.
+  Images are resized automatically, so storefront pages load small copies instead of full-size photos.
 - Product options and variants: up to 3 options (such as Size and Color) per product, and each combination has its
   own price, sale price, SKU, stock and image. Shoppers pick their options on the product page, and stock is
   tracked per variant.
@@ -87,7 +88,7 @@ site doesn't promise more than that.
 
 - Payment providers other than Stripe (PayPal and others). Store credit, exchanges, or customers requesting returns
   themselves (returns are recorded by the merchant).
-- Image resizing.
+- Image cropping or editing in the admin (images are resized, not cropped or edited).
 - Automatic tax calculation (rates are entered by the merchant), per-product tax classes, weight-based or carrier
   shipping rates.
 - Customer passwords or social sign-in (accounts use email sign-in links only).

@@ -23,11 +23,11 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 <article class="product-detail">
 	<div class="gallery">
 		<?php if($main_image !== null){ ?>
-			<img class="product-image" id="gallery-main" src="<?php echo h(appUrl('/'.$main_image['path'])); ?>" alt="<?php echo h($main_image['alt_text'] ?: $p['name']); ?>">
+			<img class="product-image" id="gallery-main" src="<?php echo h(imageUrl($main_image['path'], 'large')); ?>" alt="<?php echo h($main_image['alt_text'] ?: $p['name']); ?>">
 			<?php if(count($images) > 1){ ?>
 				<ul class="gallery-thumbs" aria-label="More images">
 					<?php foreach($images as $i => $img){ $alt = $img['alt_text'] ?: $p['name'].', image '.($i + 1); ?>
-						<li><a href="<?php echo h(appUrl('/'.$img['path'])); ?>" data-gallery-image data-alt="<?php echo h($alt); ?>"<?php echo $i === 0 ? ' aria-current="true"' : ''; ?>><img src="<?php echo h(appUrl('/'.$img['path'])); ?>" alt="<?php echo h($alt); ?>" loading="lazy"></a></li>
+						<li><a href="<?php echo h(imageUrl($img['path'], 'large')); ?>" data-gallery-image data-alt="<?php echo h($alt); ?>"<?php echo $i === 0 ? ' aria-current="true"' : ''; ?>><img src="<?php echo h(imageUrl($img['path'], 'small')); ?>" alt="<?php echo h($alt); ?>" loading="lazy"></a></li>
 					<?php } ?>
 				</ul>
 			<?php } ?>
@@ -57,7 +57,7 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 					'max' => $p['track_inventory'] ? min(PouchCart::MAX_QUANTITY, max(1, (int)$variant['inventory'])) : PouchCart::MAX_QUANTITY,
 					'note' => $stock_note((int)$variant['inventory']),
 					'sku' => (string)$variant['sku'],
-					'image' => $variant['image_path'] ? appUrl('/'.$variant['image_path']) : '',
+					'image' => $variant['image_path'] ? imageUrl($variant['image_path'], 'large') : '',
 					'imageAlt' => $variant['image_alt'] ?: $p['name'],
 				);
 			}, $variants);

@@ -19,6 +19,9 @@
         "symfony/mailer": "^8.2",
         "thingengineer/mysqli-database-class": "dev-master#5db63a6888439a00b4a9bacc21cbd0e24f9ac113"
     },
+    "suggest": {
+        "ext-gd": "Resizes product images so storefront pages load quickly (with JPEG, PNG and WebP support)"
+    },
     "require-dev": {
         "phpunit/phpunit": "^13.5"
     },

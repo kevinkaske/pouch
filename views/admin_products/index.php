@@ -37,7 +37,7 @@
 					<tr><th scope="col"><span class="visually-hidden">Image</span></th><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col" class="num">Inventory</th><th scope="col" class="num">Price</th></tr>
 				</thead>
 				<tbody>
-					<?php foreach($view_data['products'] as $p){ $image = productImageUrl($p); ?>
+					<?php foreach($view_data['products'] as $p){ $image = productImageUrl($p, null, 'small'); ?>
 						<tr>
 							<td><?php if($image){ ?><img class="thumb" src="<?php echo h($image); ?>" alt=""><?php }else{ ?><div class="thumb thumb-empty"><?php echo bagIcon(); ?></div><?php } ?></td>
 							<td>

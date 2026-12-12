@@ -71,12 +71,53 @@ function currentAttr($is_current){
 	return $is_current ? ' aria-current="page"' : '';
 }
 
-//A variant's own image (its image_path, when loaded) wins over the product's
-function productImageUrl($product, $variant = null){
+//A variant's own image (its image_path, when loaded) wins over the product's.
+//$size ('small' or 'large') picks a resized copy when there is one.
+function productImageUrl($product, $variant = null, $size = null){
 	if(!empty($variant['image_path'])){
-		return appUrl('/'.$variant['image_path']);
+		return imageUrl($variant['image_path'], $size);
 	}
-	return empty($product['image_path']) ? null : appUrl('/'.$product['image_path']);
+	return empty($product['image_path']) ? null : imageUrl($product['image_path'], $size);
+}
+
+//An uploaded image's URL: its resized copy at $size ('small' or 'large') when
+//there is one, otherwise the original
+function imageUrl($relative_path, $size = null){
+	if($size !== null && isset(PouchImages::SIZES[$size])){
+		$sized = PouchImages::sizedPath($relative_path, PouchImages::SIZES[$size]);
+		if(is_file(ROOT.'/public/'.$sized)){
+			return appUrl('/'.$sized);
+		}
+	}
+	return appUrl('/'.$relative_path);
+}
+
+//A srcset listing an image's resized copies (and the original when it's no
+//wider than the largest copy would be), or '' when it has none
+function imageSrcset($relative_path){
+	$entries = array();
+	foreach(PouchImages::SIZES as $width){
+		$sized = PouchImages::sizedPath($relative_path, $width);
+		if(is_file(ROOT.'/public/'.$sized)){
+			$entries[] = appUrl('/'.$sized).' '.$width.'w';
+		}
+	}
+	if(count($entries) === 0){
+		return '';
+	}
+	if(count($entries) < count(PouchImages::SIZES)){
+		$info = @getimagesize(ROOT.'/public/'.$relative_path);
+		if($info !== false){
+			$entries[] = appUrl('/'.$relative_path).' '.(int)$info[0].'w';
+		}
+	}
+	return implode(', ', $entries);
+}
+
+//srcset and sizes attributes for an <img>, or '' when there are no copies
+function imageSizesAttrs($relative_path, $sizes){
+	$srcset = imageSrcset($relative_path);
+	return $srcset === '' ? '' : ' srcset="'.h($srcset).'" sizes="'.h($sizes).'"';
 }
 
 //Plain text with line breaks kept, escaped

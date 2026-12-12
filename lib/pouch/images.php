@@ -36,10 +36,84 @@ final class PouchImages{
 		if(!move_uploaded_file($file['tmp_name'], $upload_dir.'/'.$name)){
 			return array(null, 'The image could not be saved. Check the upload folder\'s permissions.');
 		}
+		if($public_prefix === 'uploads/products'){
+			self::makeSizes($upload_dir.'/'.$name);
+		}
 		return array($public_prefix.'/'.$name, null);
 	}
 
 	const MAX_PER_PRODUCT = 10;
+
+	//Widths of the resized copies made of each product image: listings and
+	//thumbnails use the small one, product pages the large one
+	const SIZES = array('small' => 400, 'large' => 1000);
+	//Larger images are left at their original size: resizing them would need
+	//more memory than PHP usually has
+	const MAX_RESIZE_PIXELS = 40000000;
+
+	//"uploads/products/abc.jpg" at 400 wide is "uploads/products/abc-400.jpg"
+	public static function sizedPath($relative_path, $width){
+		return preg_replace('/\.(jpg|png|webp|gif)$/', '-'.(int)$width.'.$1', (string)$relative_path);
+	}
+
+	//Makes the resized copies of a saved image (JPEG, PNG or WebP; GIFs keep
+	//their animation by staying as they are). Copies are only made smaller than
+	//the original, and phone photos are turned upright. Returns how many were
+	//made. Never throws: without a copy, the original is shown instead.
+	public static function makeSizes($file){
+		try{
+			if(!function_exists('imagecreatetruecolor') || !is_file($file)){
+				return 0;
+			}
+			$info = @getimagesize($file);
+			if($info === false || !in_array($info[2], array(IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP), true) || $info[0] * $info[1] > self::MAX_RESIZE_PIXELS){
+				return 0;
+			}
+			$source = match($info[2]){
+				IMAGETYPE_JPEG => @imagecreatefromjpeg($file),
+				IMAGETYPE_PNG => @imagecreatefrompng($file),
+				IMAGETYPE_WEBP => @imagecreatefromwebp($file),
+			};
+			if($source === false){
+				return 0;
+			}
+			$source = self::upright($source, $file, $info[2]);
+			$width = imagesx($source);
+			$height = imagesy($source);
+			$made = 0;
+			foreach(self::SIZES as $target){
+				if($width <= $target){
+					continue;
+				}
+				$new_height = max(1, (int)round($height * $target / $width));
+				$copy = imagecreatetruecolor($target, $new_height);
+				imagealphablending($copy, false);
+				imagesavealpha($copy, true);
+				imagecopyresampled($copy, $source, 0, 0, 0, 0, $target, $new_height, $width, $height);
+				$out = self::sizedPath($file, $target);
+				$saved = match($info[2]){
+					IMAGETYPE_JPEG => imagejpeg($copy, $out, 82),
+					IMAGETYPE_PNG => imagepng($copy, $out, 6),
+					IMAGETYPE_WEBP => imagewebp($copy, $out, 80),
+				};
+				$made += $saved ? 1 : 0;
+			}
+			return $made;
+		}catch(Throwable $e){
+			error_log('Pouch: couldn\'t resize '.basename((string)$file).': '.$e->getMessage());
+			return 0;
+		}
+	}
+
+	//Applies a JPEG's EXIF orientation, which resized copies would otherwise lose
+	private static function upright($image, $file, $type){
+		if($type !== IMAGETYPE_JPEG || !function_exists('exif_read_data')){
+			return $image;
+		}
+		$exif = @exif_read_data($file);
+		$angle = array(3 => 180, 6 => -90, 8 => 90)[(int)($exif['Orientation'] ?? 1)] ?? 0;
+		return $angle === 0 ? $image : (imagerotate($image, $angle, 0) ?: $image);
+	}
 
 	//$_FILES['images'] from <input type="file" name="images[]" multiple> as a list of
 	//single-file arrays, leaving out empty slots
@@ -173,8 +247,10 @@ final class PouchImages{
 			return;
 		}
 		$file = $upload_dir.'/'.$m[1];
-		if(is_file($file)){
-			unlink($file);
+		foreach(array_merge(array($file), array_map(function($width) use ($file){ return self::sizedPath($file, $width); }, self::SIZES)) as $path){
+			if(is_file($path)){
+				unlink($path);
+			}
 		}
 	}
 }

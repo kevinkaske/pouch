@@ -82,6 +82,9 @@ each release says how to upgrade.
   refunds made in Stripe's dashboard are recorded too (add the `charge.refunded` event to your Stripe webhook).
   Reports show refunds made in the period, the order CSV has a Refunded column, the API shows refunds, and a new
   `order.refunded` webhook event announces them.
+- Images: product images get 400px and 1000px copies when uploaded (phone photos are turned upright), and the
+  storefront and admin use them, so pages load much less. Run `vendor/bin/pooch-job resize_images` once after
+  upgrading to make copies of existing images. Needs PHP's `gd` extension; without it, originals are shown as before.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

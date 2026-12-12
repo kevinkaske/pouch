@@ -34,6 +34,7 @@ management — together in one small, approachable application you host yourself
 **For merchants (the admin, at `/admin`)**
 - First-run setup that creates your admin account and names your store, with optional sample products to try things out.
 - Products with a price, optional compare-at price, SKU, up to 10 images (with alt text), inventory tracking and a draft / active / archived status.
+  Images are resized on upload, so listings and product pages load small copies instead of the full-size photo.
 - Product options such as Size and Color (up to 3 per product). Each combination is a variant with its own price,
   compare-at price, SKU, stock and image; shoppers choose from the options on the product page.
 - Categories for organizing the storefront.
@@ -110,7 +111,8 @@ management — together in one small, approachable application you host yourself
 
 
 ## Requirements
-- PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions
+- PHP 8.3 or newer, with the `mysqli` and `fileinfo` extensions, and `gd` (with JPEG, PNG and WebP support) for
+  resizing images. Without `gd`, Pouch shows images at the size they were uploaded.
 - MySQL 8 (or a compatible database such as MariaDB)
 - [Composer](https://getcomposer.org)
 
@@ -245,6 +247,7 @@ Each email is sent as soon as it's needed. If sending fails, the email is kept a
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
+| `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images. | Once after upgrading, by hand |
 
 Run them with `vendor/bin/pooch-job <name>` from cron. See Pooch's [scheduled jobs](https://github.com/kevinkaske/pooch#scheduled-jobs).
 

@@ -57,7 +57,8 @@ The bigger open decisions (more currencies, another payment provider, a hosted m
 - ~~Refunds and returns~~ Done: full and partial refunds from the order page (through Stripe, or recorded for
   manual payments), returned items back in stock, a refund email, Stripe dashboard refunds recorded, refunds in
   reports, the API and an `order.refunded` webhook.
-- Image resizing: resized copies and thumbnails of product images, so storefront pages load quickly.
+- ~~Image resizing~~ Done: 400px and 1000px copies of each product image (phone photos turned upright), used for
+  listings, thumbnails and product pages, and a `resize_images` job for older images.
 - Tax classes (tax-exempt and reduced-rate products) and shipping rates by order weight as well as by zone.
 
 ## Known limitations in 0.1.0
@@ -65,7 +66,8 @@ The bigger open decisions (more currencies, another payment provider, a hosted m
   them from their order page, and there's no store credit or exchange flow.
 - Renaming an option's choice (say "Sm" to "Small") replaces that variant, so its price, SKU and stock need entering
   again. Past orders keep the variant's name.
-- Product images aren't resized or cropped; merchants should upload reasonably sized images.
+- Product images are resized but not cropped, and the original's metadata (such as a photo's location) stays in
+  the original file, which is still served for link previews and the API. Animated GIFs aren't resized.
 - Changing the store currency doesn't convert existing prices.
 - Tax is one combined rate per place (rates don't stack, so a Canadian province's rate should include GST), and every
   product is taxed alike: there are no tax-exempt products or tax classes yet. Shipping is by zone, not weight.

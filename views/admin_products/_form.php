@@ -136,7 +136,7 @@ $track_inventory_field = function() use ($p){ ?>
 					<ol class="image-list">
 						<?php foreach($images as $i => $img){ ?>
 							<li>
-								<img class="thumb thumb-lg" src="<?php echo h(appUrl('/'.$img['path'])); ?>" alt="">
+								<img class="thumb thumb-lg" src="<?php echo h(imageUrl($img['path'], 'small')); ?>" alt="">
 								<div class="image-list-body">
 									<label class="visually-hidden" for="alt-<?php echo (int)$img['id']; ?>">Alt text for image <?php echo $i + 1; ?></label>
 									<input id="alt-<?php echo (int)$img['id']; ?>" type="text" name="image_alt[<?php echo (int)$img['id']; ?>]" value="<?php echo h($view_data['image_alt'][$img['id']] ?? $img['alt_text']); ?>" placeholder="Alt text" maxlength="255">

@@ -20,7 +20,7 @@
 					<tr><th scope="col">Item</th><th scope="col">Quantity</th><th scope="col" class="num">Total</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr>
 				</thead>
 				<tbody>
-					<?php foreach($view_data['lines'] as $n => $line){ $p = $line['product']; $image = productImageUrl($p, $line['variant']); $label = $p['name'].($line['variant_name'] ? ', '.$line['variant_name'] : ''); ?>
+					<?php foreach($view_data['lines'] as $n => $line){ $p = $line['product']; $image = productImageUrl($p, $line['variant'], 'small'); $label = $p['name'].($line['variant_name'] ? ', '.$line['variant_name'] : ''); ?>
 						<tr>
 							<td class="item">
 								<div class="cart-item">
