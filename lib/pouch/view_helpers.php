@@ -44,7 +44,7 @@ function orderAddress(array $o){
 }
 
 function returnStatusBadge($status){
-	$class = array('requested' => 'badge-pending', 'approved' => 'badge-paid', 'refunded' => 'badge-fulfilled')[$status] ?? 'badge-cancelled';
+	$class = array('requested' => 'badge-pending', 'approved' => 'badge-paid', 'refunded' => 'badge-fulfilled', 'exchanged' => 'badge-fulfilled')[$status] ?? 'badge-cancelled';
 	return '<span class="badge '.$class.'">'.h(PouchReturns::STATUSES[$status] ?? $status).'</span>';
 }
 

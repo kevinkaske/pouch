@@ -141,6 +141,14 @@ each release says how to upgrade.
 - Products: renaming an option's choice (say "Sm" to "Small") keeps its variants' price, SKU, stock and image.
   Choices removed and added in the same save, in the same number, count as renamed, in order. Adding an option after
   the existing ones keeps the variants too, as its first choice.
+- Exchanges: on the return form, customers can ask for an exchange, choosing another variant of each item (at the
+  same price or less) or the same item again. Approving it makes a free replacement order, linked both ways, with
+  the customer's address and free shipping, holding its stock; it's marked paid and ready to ship, and the approval
+  email links to it. If anything is out of stock, the approval stops and the request keeps waiting. When the items
+  arrive, **Record the return** fills in the refund form with the difference owed for a cheaper replacement (often
+  nothing), and the request becomes Exchanged. The API shows `exchange` requests, their replacement order and the
+  difference, and approves them the same way.
+- The sample Gift Card product is now a real gift card.
 - Gift cards in the store: tick **Gift card** on a product, and its price (or each variant's, with an option such as
   Amount) is the card's value. Shoppers add the recipient's email, and optionally their name, who it's from, a message
   and a send date (up to a year ahead); each recipient is its own cart line. Gift cards aren't shipped, taxed,

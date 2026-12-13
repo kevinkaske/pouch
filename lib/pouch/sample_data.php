@@ -14,7 +14,7 @@ final class PouchSampleData{
 		array('sample-bags', 'Sample Market Bag', 'SAMPLE-MARKET', 3400, null, 0, 'A roomy market bag, shown here as sold out. This is sample data.'),
 		array('sample-desk', 'Sample Notebook', 'SAMPLE-NOTE', 1200, null, 60, 'A dot-grid notebook. This is sample data.'),
 		array('sample-desk', 'Sample Desk Tray', 'SAMPLE-TRAY', 2200, null, 15, 'A simple tray to keep a desk tidy. This is sample data.'),
-		array('sample-desk', 'Sample Gift Card', 'SAMPLE-GIFT', 2500, null, 0, 'A gift card that does not track inventory. This is sample data.', false),
+		array('sample-desk', 'Sample Gift Card', 'SAMPLE-GIFT', 2500, null, 0, 'A gift card, emailed to whoever it\'s for with a code to spend in the store. This is sample data.', false),
 	);
 
 	public static function load($db){
@@ -43,6 +43,8 @@ final class PouchSampleData{
 				'inventory' => $p[5],
 				'description' => $p[6],
 				'track_inventory' => isset($p[7]) && $p[7] === false ? 0 : 1,
+				//The one without stock is a gift card
+				'is_gift_card' => isset($p[7]) && $p[7] === false ? 1 : 0,
 				'status' => 'active',
 				'is_sample' => 1,
 				'created_at' => $now,

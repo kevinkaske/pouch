@@ -286,7 +286,12 @@ class ApiController extends ApplicationController{
 			if(count($errors) > 0){
 				$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
 			}
-			if(!PouchReturns::decide($this->db, $request, $status, $response, null)){
+			if($status === 'approved' && $request['refund_to'] === PouchReturns::EXCHANGE && $request['status'] === 'requested'){
+				$error = PouchExchanges::approve($this->db, $request, $response, null, $this->settings);
+				if($error !== null){
+					$this->error(409, 'exchange_failed', $error);
+				}
+			}elseif(!PouchReturns::decide($this->db, $request, $status, $response, null)){
 				$this->error(409, 'invalid_status', 'This return request is '.$request['status'].', so it can\'t be '.$status.'. Only requests waiting on the store can.');
 			}
 			if($body['notify_customer'] ?? true){

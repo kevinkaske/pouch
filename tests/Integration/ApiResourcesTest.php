@@ -105,6 +105,6 @@ final class ApiResourcesTest extends DatabaseTestCase{
 		$data = json_decode($deliveries[1]['payload'], true)['data'];
 		$this->assertSame('approved', $data['status']);
 		$this->assertSame($order['number'], $data['order_number']);
-		$this->assertSame(array(array('order_item_id' => $item_id, 'name' => 'Mug', 'variant_name' => null, 'quantity' => 1)), $data['items']);
+		$this->assertSame(array(array('order_item_id' => $item_id, 'name' => 'Mug', 'variant_name' => null, 'quantity' => 1, 'exchange_variant_id' => null)), $data['items']);
 	}
 }

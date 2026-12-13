@@ -24,7 +24,7 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 	<div>
 		<p class="breadcrumb"><a href="<?php echo appUrl('/admin/orders'); ?>">Orders</a></p>
 		<h1>Order #<?php echo h($o['number']); ?> <?php echo orderStatusBadge($o['status']).refundBadge($o); ?></h1>
-		<p class="muted" style="margin: 4px 0 0">Placed <?php echo h(formatDate($o['created_at'])); ?></p>
+		<p class="muted" style="margin: 4px 0 0">Placed <?php echo h(formatDate($o['created_at'])); ?><?php if($view_data['exchange_of'] !== null){ ?> · Replacement for an exchange on order <a href="<?php echo appUrl('/admin/orders/'.$view_data['exchange_of']); ?>">#<?php echo h($view_data['exchange_of']); ?></a><?php } ?></p>
 	</div>
 	<?php if(count($next) > 0 || $can_refund){ ?>
 		<div class="actions" style="margin: 0">
@@ -63,6 +63,7 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 			<div style="padding: 16px 24px">
 				<table class="totals">
 					<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
+					<?php if($o['exchange_return_id'] !== null && (int)$o['discount_cents'] > 0){ ?><tr><td>Exchange credit</td><td>−<?php echo h(money($o['discount_cents'], $o['currency'])); ?></td></tr><?php } ?>
 					<?php if($o['discount_code'] !== null){ ?><tr><td>Discount <code><?php echo h($o['discount_code']); ?></code></td><td><?php echo (int)$o['discount_cents'] > 0 ? '−'.h(money($o['discount_cents'], $o['currency'])) : 'Free shipping'; ?></td></tr><?php } ?>
 					<?php if($o['requires_shipping']){ ?><tr><td><?php echo h(PouchOrders::shippingLabel($o)); ?></td><td><?php echo h(money($o['shipping_cents'], $o['currency'])); ?></td></tr><?php } ?>
 					<?php if(!$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
@@ -89,18 +90,23 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 						<?php echo csrfField(); ?>
 						<div class="field">
 							<label for="field-response-<?php echo (int)$r['id']; ?>">Message to the customer <span class="muted">(optional)</span></label>
-							<span class="hint">Emailed with your decision. Approving also sends your <a href="<?php echo appUrl('/admin/settings#returns-heading'); ?>">return instructions</a>.</span>
+							<span class="hint">Emailed with your decision. Approving also sends your <a href="<?php echo appUrl('/admin/settings#returns-heading'); ?>">return instructions</a><?php echo $r['refund_to'] === PouchReturns::EXCHANGE ? ', and makes a free replacement order to ship, holding its stock' : ''; ?>.</span>
 							<textarea id="field-response-<?php echo (int)$r['id']; ?>" class="short" name="response" rows="2" maxlength="500"></textarea>
 						</div>
 						<div class="actions">
-							<button class="button" type="submit" name="decision" value="approved">Approve return</button>
+							<button class="button" type="submit" name="decision" value="approved"><?php echo $r['refund_to'] === PouchReturns::EXCHANGE ? 'Approve exchange' : 'Approve return'; ?></button>
 							<button class="button button-secondary" type="submit" name="decision" value="declined">Decline</button>
 						</div>
 					</form>
 				<?php }else{ ?>
 					<?php if($r['response'] !== null){ ?><p class="muted">Your message: <?php echo h($r['response']); ?></p><?php } ?>
-					<p>Approved <?php echo h(formatDate($r['decided_at'])); ?><?php echo $r['admin_name'] !== null ? ' by '.h($r['admin_name']) : ''; ?>. Refund it once the items arrive.</p>
-					<?php if($can_refund){ ?><a class="button" href="<?php echo appUrl('/admin/orders/refund/'.$o['number'].'?return='.(int)$r['id']); ?>">Refund this return</a><?php } ?>
+					<?php if($r['refund_to'] === PouchReturns::EXCHANGE){ ?>
+						<p>Approved <?php echo h(formatDate($r['decided_at'])); ?><?php echo $r['admin_name'] !== null ? ' by '.h($r['admin_name']) : ''; ?>. Ship replacement order <a href="<?php echo appUrl('/admin/orders/'.$r['exchange_number']); ?>">#<?php echo h($r['exchange_number']); ?></a>, and record the return once the items arrive<?php echo (int)$r['exchange_refund_cents'] > 0 ? ', refunding the '.h(PouchMoney::format((int)$r['exchange_refund_cents'], $o['currency'])).' difference' : ''; ?>.</p>
+						<a class="button" href="<?php echo appUrl('/admin/orders/refund/'.$o['number'].'?return='.(int)$r['id']); ?>">Record the return</a>
+					<?php }else{ ?>
+						<p>Approved <?php echo h(formatDate($r['decided_at'])); ?><?php echo $r['admin_name'] !== null ? ' by '.h($r['admin_name']) : ''; ?>. Refund it once the items arrive.</p>
+						<?php if($can_refund){ ?><a class="button" href="<?php echo appUrl('/admin/orders/refund/'.$o['number'].'?return='.(int)$r['id']); ?>">Refund this return</a><?php } ?>
+					<?php } ?>
 				<?php } ?>
 			</section>
 		<?php } ?>

@@ -124,6 +124,11 @@ class AdminOrdersController extends AdminController{
 			if($request['refund_to'] === PouchRefunds::STORE_CREDIT){
 				$fields['to'] = PouchRefunds::STORE_CREDIT;
 			}
+			//An exchange: only a cheaper replacement's difference goes back
+			if($request['refund_to'] === PouchReturns::EXCHANGE){
+				$fields['amount'] = (int)$request['exchange_refund_cents'] > 0 ? PouchMoney::toDecimalString((int)$request['exchange_refund_cents']) : '';
+				$fields['reason'] = 'Exchanged: '.$request['reason'];
+			}
 		}
 		$this->refundForm($order, $fields, array());
 	}
@@ -211,6 +216,7 @@ class AdminOrdersController extends AdminController{
 		$this->values['events'] = PouchOrders::events($this->db, $order['id']);
 		$this->values['downloads'] = PouchDownloads::forOrder($this->db, $order, $this->settings);
 		$this->values['gift_cards'] = PouchGiftCardSales::forOrder($this->db, $order['id']);
+		$this->values['exchange_of'] = PouchExchanges::originalNumber($this->db, $order);
 		$this->values['downloads_problem'] = PouchDownloads::orderProblem($order, $this->settings);
 		$this->values['order'] = $order;
 		$this->values['errors'] = $errors;

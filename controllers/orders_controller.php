@@ -47,7 +47,7 @@ class OrdersController extends ApplicationController{
 	//GET /orders/return/{access_token}: the return request form
 	function request_return(){
 		$order = $this->returnableOrder();
-		$this->returnForm($order, array('quantity' => array(), 'reason' => '', 'refund_to' => 'original'), array());
+		$this->returnForm($order, array('quantity' => array(), 'reason' => '', 'refund_to' => 'original', 'exchange' => array()), array());
 	}
 
 	//POST /orders/return/create/{access_token}
@@ -64,6 +64,7 @@ class OrdersController extends ApplicationController{
 			'quantity' => isset($_POST['quantity']) && is_array($_POST['quantity']) ? $_POST['quantity'] : array(),
 			'reason' => $clean['reason'],
 			'refund_to' => $clean['refund_to'],
+			'exchange' => isset($_POST['exchange']) && is_array($_POST['exchange']) ? $_POST['exchange'] : array(),
 		), $errors);
 	}
 
@@ -85,6 +86,7 @@ class OrdersController extends ApplicationController{
 		$this->values['fields'] = $fields;
 		$this->values['errors'] = $errors;
 		$this->values['return_ends'] = PouchReturns::windowEnds($order, $this->settings);
+		$this->values['exchange_choices'] = PouchExchanges::choices($this->db, $order);
 		header('Cache-Control: no-store');
 		header('Referrer-Policy: no-referrer');
 		$this->title('Return items from order '.$order['number']);

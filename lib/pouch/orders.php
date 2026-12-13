@@ -115,7 +115,11 @@ final class PouchOrders{
 	//here, so a code that stopped applying stops the order with the reason.
 	//$shipping_rate_id is the rate the shopper chose; null takes the zone's first.
 	//$gift_card_id is a card the shopper applied: it pays what it can of the total.
-	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null, $gift_card_id = null){
+	//$exchange makes a free replacement order for an exchange: array('return_id'
+	//=> the return request, 'number' => the original order's number). The
+	//returned items pay for it (as an exchange credit, kept like a discount),
+	//and it ships free.
+	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null, $gift_card_id = null, ?array $exchange = null){
 		list($lines, $subtotal, $notices) = $cart->lines($db);
 		if(count($notices) > 0){
 			throw new PouchCheckoutException(implode(' ', $notices).' Please review your cart.');
@@ -134,18 +138,20 @@ final class PouchOrders{
 		$weight = PouchCart::weight($lines);
 		$needs_shipping = PouchCart::needsShipping($lines);
 		$rate = null;
-		if($needs_shipping){
+		if($needs_shipping && $exchange === null){
 			list($rate, $problem) = self::shippingFor($db, $customer, $shipping_rate_id, $weight);
 			if($rate === null){
 				throw new PouchCheckoutException($problem);
 			}
 		}
 		$tax_rates = PouchTaxes::ratesFor($db, $customer['country'], $customer['region'], array_column($lines, 'tax_class_id'));
-		$totals = PouchTotals::calculate($subtotal, $settings, $discount, $rate, $tax_rates, PouchCart::taxLines($lines));
+		$credit = $exchange !== null ? array('kind' => 'fixed', 'value' => (int)$subtotal) : null;
+		$totals = PouchTotals::calculate($subtotal, $settings, $credit ?? $discount, $rate, $tax_rates, PouchCart::taxLines($lines));
 		$line_shares = $totals['lines'];
 		unset($totals['lines']);
 		$totals['weight_grams'] = $weight > 0 ? $weight : null;
 		$totals['requires_shipping'] = $needs_shipping ? 1 : 0;
+		$totals['exchange_return_id'] = $exchange !== null ? (int)$exchange['return_id'] : null;
 		$card = null;
 		if($gift_card_id !== null){
 			$card = PouchGiftCards::findById($db, $gift_card_id);
@@ -247,7 +253,9 @@ final class PouchOrders{
 			foreach($stock_changes as list($product_id, $variant, $change, $after)){
 				PouchInventory::record($db, $product_id, $variant, $change, 'order', $order_id, null, $after);
 			}
-			self::addEvent($db, $order_id, 'placed', 'Order placed by the customer.'.($totals['gift_card_cents'] > 0 ? ' Gift card '.PouchGiftCards::label($card).' paid '.PouchMoney::format($totals['gift_card_cents'], $settings['currency']).'.' : ''));
+			self::addEvent($db, $order_id, 'placed', $exchange !== null
+				? 'Replacement order for an exchange on order '.$exchange['number'].', paid for by the items being returned.'
+				: 'Order placed by the customer.'.($totals['gift_card_cents'] > 0 ? ' Gift card '.PouchGiftCards::label($card).' paid '.PouchMoney::format($totals['gift_card_cents'], $settings['currency']).'.' : ''));
 			PouchWebhooks::orderEvent($db, $order_id, 'order.created');
 			$db->commit();
 		}catch(Throwable $e){
@@ -256,6 +264,10 @@ final class PouchOrders{
 		}
 
 		$cart->clear();
+		if($exchange !== null && $totals['total_cents'] === 0){
+			$db->where('id', $order_id);
+			self::changeStatus($db, $db->getOne('orders'), 'paid', null, array(), 'Nothing to pay: the returned items pay for it.');
+		}
 		//A gift card that pays the whole order is the payment
 		if($totals['gift_card_cents'] > 0 && $totals['gift_card_cents'] === $totals['total_cents']){
 			$db->where('id', $order_id);

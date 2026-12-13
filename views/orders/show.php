@@ -105,8 +105,13 @@ $settings = $application_data['settings'];
 					<strong>Return requested.</strong>
 					<p>You asked to return <?php echo h(PouchReturns::describeItems($r['items'])); ?> on <?php echo h(formatDate($r['created_at'], false)); ?>. We'll email you once we've looked at it.</p>
 				<?php }elseif($r['status'] === 'approved'){ ?>
-					<strong>Your return is approved.</strong>
-					<p>Please send back <?php echo h(PouchReturns::describeItems($r['items'])); ?>. We'll send <?php echo h(PouchReturns::refundToLabel($r['refund_to'])); ?> once we've received them.</p>
+					<?php if($r['refund_to'] === PouchReturns::EXCHANGE){ ?>
+						<strong>Your exchange is approved.</strong>
+						<p>We'll send <?php echo $r['exchange_token'] !== null ? '<a href="'.appUrl('/orders/'.$r['exchange_token']).'">order '.h($r['exchange_number']).'</a>' : 'your replacement'; ?> at no charge. Please send back <?php echo h(PouchReturns::describeItems($r['items'])); ?>.<?php echo (int)$r['exchange_refund_cents'] > 0 ? ' We\'ll refund the '.h(money($r['exchange_refund_cents'], $o['currency'])).' difference once we\'ve received them.' : ''; ?></p>
+					<?php }else{ ?>
+						<strong>Your return is approved.</strong>
+						<p>Please send back <?php echo h(PouchReturns::describeItems($r['items'])); ?>. We'll send <?php echo h(PouchReturns::refundToLabel($r['refund_to'])); ?> once we've received them.</p>
+					<?php } ?>
 					<?php if($r['response'] !== null){ ?><?php echo paragraphs($r['response']); ?><?php } ?>
 					<?php echo paragraphs($settings['return_instructions']); ?>
 				<?php }else{ ?>
@@ -134,7 +139,7 @@ $settings = $application_data['settings'];
 	<aside class="summary" aria-label="Order total">
 		<table>
 			<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
-			<?php if((int)$o['discount_cents'] > 0){ ?><tr><td>Discount <span class="tag"><?php echo h($o['discount_code']); ?></span></td><td>−<?php echo h(money($o['discount_cents'], $o['currency'])); ?></td></tr><?php } ?>
+			<?php if((int)$o['discount_cents'] > 0){ ?><tr><td><?php if($o['exchange_return_id'] !== null){ ?>Exchange credit<?php }else{ ?>Discount <span class="tag"><?php echo h($o['discount_code']); ?></span><?php } ?></td><td>−<?php echo h(money($o['discount_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<?php if($o['requires_shipping']){ ?><tr><td><?php echo h(PouchOrders::shippingLabel($o)); ?></td><td><?php echo (int)$o['shipping_cents'] === 0 ? 'Free' : h(money($o['shipping_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<?php if((int)$o['tax_cents'] > 0 && !$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>

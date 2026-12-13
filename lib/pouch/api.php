@@ -440,8 +440,11 @@ final class PouchApi{
 			'reason' => $request['reason'],
 			'response' => $request['response'],
 			'refund_id' => $request['refund_id'] === null ? null : (int)$request['refund_id'],
+			'exchange_order_id' => ($request['exchange_order_id'] ?? null) === null ? null : (int)$request['exchange_order_id'],
+			'exchange_refund_cents' => (int)($request['exchange_refund_cents'] ?? 0),
 			'items' => array_map(function($item){
-				return array('order_item_id' => (int)$item['order_item_id'], 'name' => $item['name'], 'variant_name' => $item['variant_name'], 'quantity' => (int)$item['quantity']);
+				return array('order_item_id' => (int)$item['order_item_id'], 'name' => $item['name'], 'variant_name' => $item['variant_name'], 'quantity' => (int)$item['quantity'],
+					'exchange_variant_id' => ($item['exchange_variant_id'] ?? null) === null ? null : (int)$item['exchange_variant_id']);
 			}, $request['items']),
 			'decided_at' => self::time($request['decided_at']),
 			'created_at' => self::time($request['created_at']),

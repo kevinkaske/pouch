@@ -84,12 +84,16 @@ final class PouchNotifications{
 			return;
 		}
 		list($order) = self::load($db, $request['order_id']);
+		$exchange = $request['refund_to'] === PouchReturns::EXCHANGE;
 		$subject = $request['status'] === 'approved'
-			? 'Your return for '.$settings['store_name'].' order '.$order['number'].' is approved'
-			: 'About your return for '.$settings['store_name'].' order '.$order['number'];
+			? 'Your '.($exchange ? 'exchange' : 'return').' for '.$settings['store_name'].' order '.$order['number'].' is approved'
+			: 'About your '.($exchange ? 'exchange' : 'return').' for '.$settings['store_name'].' order '.$order['number'];
+		$replacement = PouchExchanges::replacement($db, $request);
 		PouchMail::send($db, $order['email'], $subject, 'return_decided', array(
 			'order' => $order,
 			'request' => $request,
+			'replacement' => $replacement,
+			'replacement_url' => $replacement ? appUrl('/orders/'.$replacement['access_token']) : null,
 			'order_url' => appUrl('/orders/'.$order['access_token']),
 		), $settings, $config);
 	}

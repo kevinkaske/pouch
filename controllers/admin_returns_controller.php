@@ -24,8 +24,18 @@ class AdminReturnsController extends AdminController{
 		$number = $this->db->getValue('orders', 'number');
 		$decision = PouchText::input($_POST['decision'] ?? '');
 		$response = PouchText::input($_POST['response'] ?? '');
+		$request = PouchReturns::find($this->db, $request['id']);
 		if(PouchText::length($response) > 500){
 			flash('error', 'Keep the message to the customer to 500 characters or fewer.');
+		}elseif($decision === 'approved' && $request['refund_to'] === PouchReturns::EXCHANGE){
+			$error = PouchExchanges::approve($this->db, $request, $response, $this->admin, $this->settings);
+			if($error !== null){
+				flash('error', $error.' Decline it, or ask the customer to choose something else.');
+			}else{
+				$this->notify('returnDecided', $request['id']);
+				$replacement = PouchExchanges::replacement($this->db, PouchReturns::find($this->db, $request['id']));
+				flash('notice', 'The exchange was approved, and replacement order '.$replacement['number'].' is ready to ship. The customer was emailed your return instructions. Record the return once the items arrive.');
+			}
 		}elseif(!PouchReturns::decide($this->db, $request, $decision, $response, $this->admin)){
 			flash('error', 'This return request was already answered.');
 		}else{

@@ -88,10 +88,10 @@ Build order:
    Paid cards are issued and emailed to the recipient, with the buyer told it was sent. No shipping, tax, discount
    or stock, and a gift card can't pay for another. Refunding the order cancels unsent cards and disables sent ones.
    A custom amount chosen by the shopper was left out for now.
-2. **Exchanges.** A return request can ask for another variant of the same product instead of a refund. When the
-   merchant approves it, Pouch makes a linked replacement order at no charge, holding its stock. The returned item is
-   then recorded as returned, without a refund. A price difference is either charged on the replacement order or
-   refunded.
+2. **Exchanges** (done). A return request can ask for another variant of the same product, at the same price or
+   less, or the same item again. Approving it makes a free, linked replacement order holding its stock. The returned
+   items are then recorded, refunding any difference. Exchanging for something that costs more isn't offered: the
+   customer returns the item and orders the other.
 3. **Product reviews.** Customers review products they bought, from a link in a follow-up email or their order
    page: a 1–5 star rating, a title and text. Reviews wait for approval in a new admin page, and the merchant can
    reply. Product pages show approved reviews and the average rating, which also go into the product's structured
@@ -119,8 +119,9 @@ Build order:
    - Docs cleanup: install, deploy, jobs and backups.
 
 ## Known limitations in 0.1.0
-- Stripe is the only online payment provider so far. There's no exchange flow: a return is refunded, and the customer
-  orders again. Gift cards sold in the store have the values the merchant sets; shoppers can't choose their own amount.
+- Stripe is the only online payment provider so far. Exchanges are for the same price or less: to swap for
+  something that costs more, the customer returns the item and orders the other. Gift cards sold in the store have
+  the values the merchant sets; shoppers can't choose their own amount.
 - A digital product has one set of files for all its variants. Downloads are streamed by PHP unless you set
   `$config['send_file_header']` so Apache or nginx sends them (see Pooch's README, Sending Files).
 - Replacing one option choice with another in the same save (say "Red" for "Slate") counts as a rename, so the variant

@@ -123,8 +123,11 @@ management — together in one small, approachable application you host yourself
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 - Full and partial refunds from the order page: through Stripe for online payments, or recorded for manual ones.
   Mark items as returned and put them back in stock, and email the customer. Or refund as store credit on a gift card.
-- Return requests: customers ask for a return from their order page within your return window, and choose a refund
-  or store credit. Approve or decline each one, and refund it from the request once the items arrive.
+- Return requests: customers ask for a return from their order page within your return window, and choose a refund,
+  store credit or an exchange. Approve or decline each one, and refund it from the request once the items arrive.
+- Exchanges: customers swap an item for another size or color at the same price or less, or for the same item again.
+  Approving one makes a free replacement order to ship, holding its stock; any price difference is refunded when the
+  returned items arrive.
 
 
 ## Requirements

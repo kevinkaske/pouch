@@ -225,16 +225,23 @@ categories need a `name`. To put a product in a category, set the product's `cat
 
 ```json
 {"id": 7, "order_id": 41, "order_number": "1041", "status": "requested", "refund_to": "original",
- "reason": "Too small", "response": null, "refund_id": null,
- "items": [{"order_item_id": 88, "name": "Linen Apron", "variant_name": "Natural / S/M", "quantity": 1}],
+ "reason": "Too small", "response": null, "refund_id": null, "exchange_order_id": null, "exchange_refund_cents": 0,
+ "items": [{"order_item_id": 88, "name": "Linen Apron", "variant_name": "Natural / S/M", "quantity": 1,
+   "exchange_variant_id": null}],
  "decided_at": null, "created_at": "…", "updated_at": "…"}
 ```
 
-`status` is `requested`, `approved`, `declined` or `refunded`. `refund_to` is what the customer asked for: `original`
-or `store_credit`. To answer one, `POST /returns/{id}` with `status` (`approved` or `declined`), an optional
-`response` (the message to the customer, up to 500 characters) and `notify_customer` (default `true`, which emails
-the customer, with your return instructions when approved). Then refund it with `POST /orders/{id}/refunds` and
-`return_id`.
+`status` is `requested`, `approved`, `declined`, `refunded` or `exchanged`. `refund_to` is what the customer asked for:
+`original`, `store_credit` or `exchange`. For an exchange, each item's `exchange_variant_id` is the variant wanted
+instead (`null` for the same item again). To answer one, `POST /returns/{id}` with `status` (`approved` or
+`declined`), an optional `response` (the message to the customer, up to 500 characters) and `notify_customer`
+(default `true`, which emails the customer, with your return instructions when approved). Then refund it with
+`POST /orders/{id}/refunds` and `return_id`.
+
+Approving an exchange makes a free replacement order, whose id is `exchange_order_id`; if an item is out of stock it
+fails with `409` and `exchange_failed`, and the request stays `requested`. When the items arrive, record them with
+`POST /orders/{id}/refunds`, `return_id` and the item quantities, with `amount` set to `exchange_refund_cents` (the
+difference owed for a cheaper replacement, often 0). The request becomes `exchanged`.
 
 ### Customers
 
@@ -259,7 +266,7 @@ Add an endpoint in **Admin → API → Add endpoint**: an `https://` URL on your
 | `inventory.updated` | Stock changes for any reason: an order, a cancellation, an edit, an import or the API | A stock row, plus `change`, `reason` and `order_id` |
 | `inventory.low` | A change takes stock from above the low-stock level (Settings → Inventory) to it or below | The same, plus `low_stock_threshold` |
 | `return.requested` | A customer asks to return items | The return request |
-| `return.updated` | A return request is approved, declined or refunded | The return request |
+| `return.updated` | A return request is approved, declined, refunded or exchanged | The return request |
 | `ping` | You press **Send test event** | `{"webhook_id": 1}` |
 
 Each event is a `POST` with a JSON body:

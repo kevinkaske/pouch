@@ -175,3 +175,10 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .gift-card-fields { border: 0; padding: 0; margin: 0 0 var(--space-4); }
 .gift-card-fields legend { font-weight: 600; margin-bottom: var(--space-3); }
 .gift-for { display: block; color: var(--store-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.exchange-choice select { max-width: 18rem; }
+/* The column header labels the choice on wider screens; the label shows on phones */
+.exchange-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 760px) {
+  .exchange-choice { grid-column: 1 / -1; }
+  .exchange-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; font-size: 13px; color: var(--store-muted); }
+}

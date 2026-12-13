@@ -8,7 +8,11 @@ final class PouchReturns{
 		'approved' => 'Approved',
 		'declined' => 'Declined',
 		'refunded' => 'Refunded',
+		//An exchange whose returned items have been recorded
+		'exchanged' => 'Exchanged',
 	);
+	//What the customer would like instead of the items
+	const EXCHANGE = 'exchange';
 	//Waiting on the store: to decide, or to refund
 	const OPEN = array('requested', 'approved');
 
@@ -35,9 +39,16 @@ final class PouchReturns{
 		if(self::open($db, $order['id']) !== null){
 			return 'There\'s already a return request for this order.';
 		}
+		//Nothing was paid for it, so there's nothing to give back
+		if(($order['exchange_return_id'] ?? null) !== null){
+			return 'This order replaced items in an exchange. Contact us if there\'s a problem with it.';
+		}
 		$returnable = self::returnable($db, $order['id']);
 		if(count($returnable) === 0 && PouchDownloads::hasDigitalItems($db, $order['id'])){
 			return 'Downloads can\'t be returned. Contact us if there\'s a problem with your files.';
+		}
+		if(count($returnable) === 0 && count(PouchGiftCardSales::forOrder($db, $order['id'])) > 0){
+			return 'Gift cards can\'t be returned. Contact us if there\'s a problem with one.';
 		}
 		if(PouchRefunds::remaining($order) <= 0 || array_sum($returnable) === 0){
 			return 'Everything on this order has been returned or refunded.';
@@ -50,7 +61,7 @@ final class PouchReturns{
 	public static function returnable($db, $order_id){
 		$returnable = PouchRefunds::returnable($db, $order_id);
 		$db->where('order_id', (int)$order_id);
-		$db->where('is_digital', 1);
+		$db->where('(is_digital = 1 OR is_gift_card = 1)');
 		foreach($db->getValue('order_items', 'id', null) ?: array() as $digital_id){
 			unset($returnable[(int)$digital_id]);
 		}
@@ -68,9 +79,10 @@ final class PouchReturns{
 	//An order's requests, newest first, each with its items
 	public static function forOrder($db, $order_id){
 		$db->join('admin_users a', 'a.id = r.admin_user_id', 'LEFT');
+		$db->join('orders x', 'x.id = r.exchange_order_id', 'LEFT');
 		$db->where('r.order_id', (int)$order_id);
 		$db->orderBy('r.id', 'desc');
-		$requests = $db->get('return_requests r', null, array('r.*', 'a.name AS admin_name'));
+		$requests = $db->get('return_requests r', null, array('r.*', 'a.name AS admin_name', 'x.number AS exchange_number', 'x.access_token AS exchange_token', 'x.status AS exchange_status'));
 		foreach($requests as &$request){
 			$request['items'] = self::items($db, $request['id']);
 		}
@@ -78,8 +90,11 @@ final class PouchReturns{
 	}
 
 	public static function items($db, $request_id){
-		return $db->rawQuery('SELECT ri.quantity, ri.order_item_id, i.name, i.variant_name FROM return_request_items ri
-			JOIN order_items i ON i.id = ri.order_item_id WHERE ri.return_request_id = ? ORDER BY ri.id', array((int)$request_id));
+		return $db->rawQuery('SELECT ri.quantity, ri.order_item_id, ri.exchange_variant_id, i.name, i.variant_name, i.product_id, i.variant_id,
+				v.option1 AS x1, v.option2 AS x2, v.option3 AS x3
+			FROM return_request_items ri JOIN order_items i ON i.id = ri.order_item_id
+			LEFT JOIN product_variants v ON v.id = ri.exchange_variant_id
+			WHERE ri.return_request_id = ? ORDER BY ri.id', array((int)$request_id));
 	}
 
 	//order_item_id => quantity, for prefilling the refund form
@@ -98,7 +113,8 @@ final class PouchReturns{
 		$clean = array(
 			'items' => array(),
 			'reason' => PouchText::input($input['reason'] ?? ''),
-			'refund_to' => ($input['refund_to'] ?? '') === PouchRefunds::STORE_CREDIT ? PouchRefunds::STORE_CREDIT : 'original',
+			'refund_to' => in_array($input['refund_to'] ?? '', array(PouchRefunds::STORE_CREDIT, self::EXCHANGE), true) ? $input['refund_to'] : 'original',
+			'exchange' => array(),
 		);
 		$quantities = isset($input['quantity']) && is_array($input['quantity']) ? $input['quantity'] : array();
 		foreach(self::returnable($db, $order['id']) as $item_id => $left){
@@ -114,6 +130,12 @@ final class PouchReturns{
 		}
 		if(!isset($errors['quantity']) && count($clean['items']) === 0){
 			$errors['quantity'] = 'Choose the items you\'d like to return.';
+		}
+		if($clean['refund_to'] === self::EXCHANGE && count($clean['items']) > 0){
+			list($clean['exchange'], $error) = PouchExchanges::validate($db, $order, $clean['items'], isset($input['exchange']) && is_array($input['exchange']) ? $input['exchange'] : array());
+			if($error !== null){
+				$errors['exchange'] = $error;
+			}
 		}
 		if($clean['reason'] === '' || PouchText::length($clean['reason']) > 500){
 			$errors['reason'] = 'Tell us why you\'re returning them, in up to 500 characters.';
@@ -134,7 +156,8 @@ final class PouchReturns{
 				'updated_at' => $now,
 			));
 			foreach($clean['items'] as $item_id => $quantity){
-				$db->insert('return_request_items', array('return_request_id' => $id, 'order_item_id' => (int)$item_id, 'quantity' => (int)$quantity));
+				$db->insert('return_request_items', array('return_request_id' => $id, 'order_item_id' => (int)$item_id, 'quantity' => (int)$quantity,
+					'exchange_variant_id' => $clean['exchange'][$item_id] ?? null));
 			}
 			PouchOrders::addEvent($db, $order['id'], 'return', 'The customer asked to return '.self::describeItems(self::items($db, $id)).', for '.self::refundToLabel($clean['refund_to']).'. Reason: '.$clean['reason']);
 			PouchWebhooks::returnEvent($db, $id, 'return.requested');
@@ -170,11 +193,14 @@ final class PouchReturns{
 		return true;
 	}
 
-	//Links an approved request to the refund made for it
+	//Links an approved request to the refund made for it (for an exchange, the
+	//returned items being recorded)
 	public static function markRefunded($db, $request_id, $refund_id){
 		$db->where('id', (int)$request_id);
+		$refund_to = $db->getValue('return_requests', 'refund_to');
+		$db->where('id', (int)$request_id);
 		$db->where('status', 'approved');
-		$db->update('return_requests', array('status' => 'refunded', 'refund_id' => (int)$refund_id, 'updated_at' => date('Y-m-d H:i:s')));
+		$db->update('return_requests', array('status' => $refund_to === self::EXCHANGE ? 'exchanged' : 'refunded', 'refund_id' => (int)$refund_id, 'updated_at' => date('Y-m-d H:i:s')));
 		if($db->count !== 1){
 			return false;
 		}
@@ -217,14 +243,23 @@ final class PouchReturns{
 	}
 
 	public static function refundToLabel($refund_to){
-		return $refund_to === PouchRefunds::STORE_CREDIT ? 'store credit' : 'a refund';
+		return array(PouchRefunds::STORE_CREDIT => 'store credit', self::EXCHANGE => 'an exchange')[$refund_to] ?? 'a refund';
 	}
 
-	//"2 × Mug, 1 × Cup (Large)"
+	//"2 × Mug, 1 × Cup (Large)", and for an exchange "1 × Tee (Small) for Large"
 	public static function describeItems(array $items){
 		return implode(', ', array_map(function($item){
-			return $item['quantity'].' × '.$item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : '');
+			$exchange = self::exchangeLabel($item);
+			return $item['quantity'].' × '.$item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : '').($exchange !== null ? ' for '.$exchange : '');
 		}, $items));
+	}
+
+	//The variant an item is exchanged for, such as "Large / Blue", or null when it isn't another variant
+	public static function exchangeLabel(array $item){
+		if(($item['exchange_variant_id'] ?? null) === null || (int)$item['exchange_variant_id'] === (int)$item['variant_id']){
+			return null;
+		}
+		return PouchVariants::label(array('option1' => $item['x1'], 'option2' => $item['x2'], 'option3' => $item['x3']));
 	}
 
 	//What the customer paid for the request's items: the refund form's suggestion

@@ -27,7 +27,7 @@ $filters = array('open' => 'Waiting', 'requested' => 'To review', 'approved' => 
 							<td><a href="<?php echo appUrl('/admin/orders/'.$r['number']); ?>">#<?php echo h($r['number']); ?></a></td>
 							<td><?php echo h($r['customer_name']); ?><div class="muted"><?php echo h($r['email']); ?></div></td>
 							<td><?php echo h(PouchReturns::describeItems($r['items'])); ?></td>
-							<td><?php echo $r['refund_to'] === PouchRefunds::STORE_CREDIT ? 'Store credit' : 'Refund'; ?></td>
+							<td><?php echo ucfirst(str_replace(array('a refund', 'an exchange'), array('refund', 'exchange'), PouchReturns::refundToLabel($r['refund_to']))); ?></td>
 							<td class="tabular"><?php echo h(formatDate($r['created_at'], false)); ?></td>
 							<td><?php echo returnStatusBadge($r['status']); ?></td>
 						</tr>
