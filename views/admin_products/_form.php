@@ -137,6 +137,11 @@ $track_inventory_field = function() use ($p){ ?>
 					<input id="field-is_digital" type="checkbox" name="is_digital" value="1"<?php echo !empty($p['is_digital']) ? ' checked' : ''; ?>>
 					<label for="field-is_digital">Digital product <span class="hint">A download, such as an ebook or a pattern: no shipping. Buyers get the files below once they've paid.</span></label>
 				</div>
+				<div class="field check">
+					<input id="field-is_gift_card" type="checkbox" name="is_gift_card" value="1"<?php echo !empty($p['is_gift_card']) ? ' checked' : ''; ?><?php echo fieldErrorAttrs($e, 'is_gift_card'); ?>>
+					<label for="field-is_gift_card">Gift card <span class="hint">Shoppers choose who it's for, and the price is the card's value. For several values, add an option such as Amount ($25, $50, $100). The code is emailed to the recipient once the order is paid. No shipping, tax, discounts or stock.</span></label>
+					<?php echo fieldError($e, 'is_gift_card'); ?>
+				</div>
 				<div class="field">
 					<label for="field-weight">Weight <span class="muted">(optional)</span></label>
 					<span class="hint">With its packaging, for shipping rates by weight.<?php echo $has_variants ? ' Variants can have their own.' : ''; ?></span>

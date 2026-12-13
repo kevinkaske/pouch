@@ -36,7 +36,7 @@ final class PouchCatalog{
 		}
 
 		if($has_variants){
-			$clean['track_inventory'] = !empty($input['track_inventory']) ? 1 : 0;
+			$clean['track_inventory'] = !empty($input['track_inventory']) && empty($clean['is_gift_card']) ? 1 : 0;
 			self::validateStatusAndCategory($db, $input, $clean, $errors);
 			return array($clean, $errors);
 		}
@@ -68,7 +68,8 @@ final class PouchCatalog{
 			$errors['sku'] = 'Another product or variant already uses this SKU.';
 		}
 
-		$clean['track_inventory'] = !empty($input['track_inventory']) ? 1 : 0;
+		//Gift cards never run out
+		$clean['track_inventory'] = !empty($input['track_inventory']) && empty($clean['is_gift_card']) ? 1 : 0;
 		$inventory = PouchText::input($input['inventory'] ?? '0');
 		if(preg_match('/^\d{1,7}$/', $inventory) !== 1){
 			$errors['inventory'] = 'Enter a whole number of 0 or more.';
@@ -115,8 +116,13 @@ final class PouchCatalog{
 
 	private static function validateShippingAndTax($db, array $input, $weight_unit, array &$clean, array &$errors){
 		//The admin form says it has the checkbox; imports and the API may not
-		if(array_key_exists('is_digital', $input) || !empty($input['has_digital_field'])){
-			$clean['is_digital'] = !empty($input['is_digital']) && $input['is_digital'] !== 'false' ? 1 : 0;
+		foreach(array('is_digital', 'is_gift_card') as $flag){
+			if(array_key_exists($flag, $input) || !empty($input['has_digital_field'])){
+				$clean[$flag] = !empty($input[$flag]) && $input[$flag] !== 'false' ? 1 : 0;
+			}
+		}
+		if(!empty($clean['is_digital']) && !empty($clean['is_gift_card'])){
+			$errors['is_gift_card'] = 'A product can be a gift card or a digital product, not both.';
 		}
 		if(array_key_exists('weight_grams', $input)){
 			$grams = $input['weight_grams'];

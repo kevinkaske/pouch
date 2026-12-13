@@ -17,6 +17,7 @@ class OrdersController extends ApplicationController{
 		//Back from the payment page before the payment service has told us
 		$this->values['confirming_payment'] = $this->values['pay_with'] !== null && ($_GET['payment'] ?? '') === 'done';
 		$this->values['has_downloads'] = PouchDownloads::hasDigitalItems($this->db, $order['id']);
+		$this->values['gift_cards'] = PouchGiftCardSales::forOrder($this->db, $order['id']);
 		$this->values['downloads_problem'] = PouchDownloads::orderProblem($order, $this->settings);
 		$this->values['downloads'] = $this->values['has_downloads'] && $this->values['downloads_problem'] === null ? PouchDownloads::forOrder($this->db, $order, $this->settings) : array();
 		$this->values['returns'] = PouchReturns::forOrder($this->db, $order['id']);

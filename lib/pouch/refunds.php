@@ -242,11 +242,21 @@ final class PouchRefunds{
 		$db->update('orders', array('refunded_cents' => $refunded, 'updated_at' => date('Y-m-d H:i:s')));
 
 		$items = self::items($db, $refund_id);
+		$untracked = false;
 		if($refund['restocked']){
+			$restocked = false;
 			foreach($items as $item){
-				self::restock($db, $item, $order['id'], $admin);
+				$restocked = self::restock($db, $item, $order['id'], $admin) || $restocked;
+			}
+			//Nothing tracks stock (such as gift cards): don't say it went back
+			if(!$restocked){
+				$db->where('id', (int)$refund_id);
+				$db->update('refunds', array('restocked' => 0));
+				$refund['restocked'] = 0;
+				$untracked = true;
 			}
 		}
+		$gift_cards = $status === 'failed' ? '' : PouchGiftCardSales::cancelForRefund($db, $order, $items, $refunded >= (int)$order['total_cents']);
 
 		$amount = PouchMoney::format($refund['amount_cents'], $order['currency']);
 		if((int)$refund['amount_cents'] === 0){
@@ -266,19 +276,23 @@ final class PouchRefunds{
 		if(count($items) > 0){
 			$message .= ' Returned: '.implode(', ', array_map(function($item){
 				return $item['quantity'].' × '.$item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : '');
-			}, $items)).($refund['restocked'] ? ', put back in stock.' : ', not put back in stock.');
+			}, $items)).($refund['restocked'] ? ', put back in stock.' : ($untracked ? '.' : ', not put back in stock.'));
 		}
 		//Refunds from the provider's dashboard have no admin, and their reason is the message
 		if($refund['reason'] !== null && $admin !== null){
 			$message .= ' Reason: '.$refund['reason'];
 		}
+		if($gift_cards !== ''){
+			$message .= ' '.$gift_cards;
+		}
 		PouchOrders::addEvent($db, $order['id'], 'refund', $message, $admin);
 		PouchWebhooks::orderEvent($db, $order['id'], 'order.refunded');
 	}
 
+	//True when the item's stock went back up
 	private static function restock($db, array $item, $order_id, ?array $admin){
 		if($item['product_id'] === null){
-			return;
+			return false;
 		}
 		$quantity = (int)$item['quantity'];
 		if($item['variant_id'] !== null){
@@ -288,14 +302,17 @@ final class PouchRefunds{
 				$db->where('id', $item['variant_id']);
 				PouchInventory::record($db, $item['product_id'], $db->getOne('product_variants'), $quantity, 'returned', $order_id, $admin);
 				PouchVariants::syncProduct($db, $item['product_id']);
+				return true;
 			}
-			return;
+			return false;
 		}
 		$db->rawQuery('UPDATE products SET inventory = inventory + ? WHERE id = ? AND track_inventory = 1
 			AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id)', array($quantity, (int)$item['product_id']));
 		if($db->count === 1){
 			PouchInventory::record($db, $item['product_id'], null, $quantity, 'returned', $order_id, $admin);
+			return true;
 		}
+		return false;
 	}
 
 	//Everything refunded on an order that counts; without store credit, only

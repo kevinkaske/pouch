@@ -105,6 +105,8 @@ management — together in one small, approachable application you host yourself
   total usage limit, and once per customer. Shoppers enter codes in their cart.
 - Gift cards: issue them with any balance and email the code to the customer. Shoppers spend a card's balance at
   checkout and pay the rest as usual. Each card's history is kept, and you can change a balance or disable a card.
+- Sell gift cards in the store: shoppers choose the value, who it's for, a message and a send date, and the code is
+  emailed to the recipient once the order is paid.
 
 **Digital products**
 - Sell downloads such as ebooks and patterns: no shipping or street address, private download links once the order
@@ -263,6 +265,7 @@ ago, since they contain sign-in and password reset links. Sending is handled by
 | `send_email` | Retries emails that couldn't be sent straight away, and deletes ones sent over 30 days ago. | Every 5 minutes |
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `send_cart_reminders` | Emails shoppers who left checkout without ordering (when **Cart reminders** are on in Settings), and deletes saved checkouts after 30 days. | Every 15 minutes |
+| `send_gift_cards` | Issues and emails gift cards bought in the store on their chosen send date. | Every hour |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
 | `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images or after changing `$config['images']['sizes']`. | Once after upgrading, by hand |

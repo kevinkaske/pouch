@@ -28,6 +28,7 @@
 									<div>
 										<a href="<?php echo appUrl('/products/'.$p['slug'].($line['variant'] ? '?variant='.(int)$line['variant']['id'] : '')); ?>"><?php echo h($p['name']); ?></a>
 										<?php if($line['variant_name']){ ?><div class="variant-name"><?php echo h($line['variant_name']); ?></div><?php } ?>
+										<?php if(!empty($line['gift'])){ ?><span class="gift-for"><?php echo h(PouchGiftCardSales::describe($line['gift'])); ?></span><?php } ?>
 										<div class="stock-note tabular"><?php echo h(money($line['unit_price_cents'])); ?> each</div>
 									</div>
 								</div>

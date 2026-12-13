@@ -126,7 +126,7 @@ final class PouchOrders{
 
 		$discount = null;
 		if($discount_code !== null && $discount_code !== ''){
-			list($discount, $reason) = PouchDiscounts::check($db, $discount_code, $subtotal, $settings['currency'], $customer['email']);
+			list($discount, $reason) = PouchDiscounts::check($db, $discount_code, PouchCart::discountable($lines), $settings['currency'], $customer['email']);
 			if($discount === null){
 				throw new PouchCheckoutException($reason);
 			}
@@ -152,6 +152,9 @@ final class PouchOrders{
 			$reason = $card === null ? 'That gift card no longer exists.' : PouchGiftCards::problem($card, $settings['currency']);
 			if($reason !== null){
 				throw new PouchCheckoutException($reason.' Remove it from your cart to continue.');
+			}
+			if($cart->hasGiftCards()){
+				throw new PouchCheckoutException(PouchGiftCardSales::NO_GIFT_CARD_PAYMENT.' Remove the gift card code from your cart to continue.');
 			}
 		}
 		$totals['gift_card_id'] = $card ? (int)$card['id'] : null;
@@ -198,6 +201,7 @@ final class PouchOrders{
 			$low_stock = array();
 			$threshold = (int)($settings['low_stock_threshold'] ?? 3);
 			$stock_changes = array();
+			$item_ids = array();
 			foreach($lines as $n => $line){
 				$product = $line['product'];
 				$variant = $line['variant'];
@@ -219,13 +223,14 @@ final class PouchOrders{
 				if($variant){
 					$variant_products[(int)$product['id']] = true;
 				}
-				$db->insert('order_items', array(
+				$item_ids[$n] = $db->insert('order_items', array(
 					'order_id' => $order_id,
 					'product_id' => $product['id'],
 					'variant_id' => $variant ? $variant['id'] : null,
 					'name' => $product['name'],
 					'variant_name' => $line['variant_name'],
 					'is_digital' => !empty($line['digital']) ? 1 : 0,
+					'is_gift_card' => !empty($line['gift']) ? 1 : 0,
 					'sku' => $variant ? $variant['sku'] : $product['sku'],
 					'unit_price_cents' => $line['unit_price_cents'],
 					'quantity' => $line['quantity'],
@@ -238,6 +243,7 @@ final class PouchOrders{
 			foreach(array_keys($variant_products) as $product_id){
 				PouchVariants::syncProduct($db, $product_id);
 			}
+			PouchGiftCardSales::recordForOrder($db, $order_id, $lines, $item_ids);
 			foreach($stock_changes as list($product_id, $variant, $change, $after)){
 				PouchInventory::record($db, $product_id, $variant, $change, 'order', $order_id, null, $after);
 			}
@@ -336,10 +342,10 @@ final class PouchOrders{
 			$db->rollback();
 			throw $e;
 		}
-		//Nothing to ship: an order of downloads is done once it's paid
+		//Nothing to ship (downloads and gift cards): the order is done once it's paid
 		if($status === 'paid' && isset($order['requires_shipping']) && !(int)$order['requires_shipping']){
 			$db->where('id', $order['id']);
-			self::changeStatus($db, $db->getOne('orders'), 'fulfilled', null, array(), 'Fulfilled automatically: everything on this order is a download.');
+			self::changeStatus($db, $db->getOne('orders'), 'fulfilled', null, array(), 'Fulfilled automatically: nothing on this order ships.');
 		}
 		return true;
 	}

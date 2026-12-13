@@ -11,7 +11,8 @@ final class PouchTotals{
 	//tax class from PouchTaxes::ratesFor(): class id => row or null, where 0 is
 	//the standard rate and a class that isn't listed pays the standard rate.
 	//$lines lists the order's lines as array('cents' => line total,
-	//'tax_class_id' => id or null); without it, the subtotal is one standard line.
+	//'tax_class_id' => id or null, 'exempt' => true for a gift card, which gets
+	//no discount and no tax); without it, the subtotal is one standard line.
 	//Shipping pays the standard rate.
 	//
 	//Settings used: tax_shipping ('1' to tax shipping) and prices_include_tax
@@ -24,27 +25,34 @@ final class PouchTotals{
 			$lines = array(array('cents' => $subtotal, 'tax_class_id' => null));
 		}
 		$line_cents = array_map(function($line){ return max(0, (int)$line['cents']); }, array_values($lines));
+		$exempt = array_map(function($line){ return !empty($line['exempt']); }, array_values($lines));
+		//What discounts apply to: everything but gift cards
+		$eligible_cents = array();
+		foreach($line_cents as $i => $cents){
+			$eligible_cents[$i] = $exempt[$i] ? 0 : $cents;
+		}
+		$eligible = min($subtotal, array_sum($eligible_cents));
 
 		$discount_cents = 0;
 		$free_shipping = false;
 		if($discount !== null){
 			if($discount['kind'] === 'percent'){
 				//Basis points, rounded half up: 1500 = 15%
-				$discount_cents = intdiv($subtotal * (int)$discount['value'] + 5000, 10000);
+				$discount_cents = intdiv($eligible * (int)$discount['value'] + 5000, 10000);
 			}elseif($discount['kind'] === 'fixed'){
 				$discount_cents = (int)$discount['value'];
 			}elseif($discount['kind'] === 'free_shipping'){
 				$free_shipping = true;
 			}
-			$discount_cents = min($subtotal, max(0, $discount_cents));
+			$discount_cents = min($eligible, max(0, $discount_cents));
 		}
 		$goods = $subtotal - $discount_cents;
-		$line_discounts = self::allocate($discount_cents, $line_cents);
+		$line_discounts = self::allocate($discount_cents, $eligible_cents);
 
-		//A rate's free-over amount counts the discounted subtotal
+		//A rate's free-over amount counts the discounted subtotal, without gift cards
 		$shipping = 0;
 		if($shipping_rate !== null && $subtotal > 0 && !$free_shipping){
-			$shipping = PouchShipping::price($shipping_rate, $goods);
+			$shipping = PouchShipping::price($shipping_rate, $eligible - $discount_cents);
 		}
 
 		//Lines with the same rate are taxed together, then their tax is shared
@@ -56,7 +64,7 @@ final class PouchTotals{
 		$line_rates = array();
 		foreach(array_values($lines) as $i => $line){
 			$class = (int)($line['tax_class_id'] ?? 0);
-			$rate = array_key_exists($class, $rates) ? $rates[$class] : $standard;
+			$rate = $exempt[$i] ? null : (array_key_exists($class, $rates) ? $rates[$class] : $standard);
 			$line_rates[$i] = $rate;
 			$key = self::rateKey($rate);
 			$groups[$key]['rate'] = $rate;

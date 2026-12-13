@@ -1,23 +1,33 @@
 <?php
 //The shopping cart lives in the visitor's session as key => quantity, where the
 //key is a product id, or "product id:variant id" for a product with options.
+//A gift card line adds "~tag" for its recipient, whose details are kept
+//alongside (PouchGiftCardSales::SESSION_KEY).
 //Prices are always read fresh from the database, never from the session.
 final class PouchCart{
 	const MAX_QUANTITY = 99;
 	const MAX_LINES = 50;
 
 	private $items;
+	private $gifts;
+	private $no_gifts = array();
 
-	//$items is the array stored in the session, passed by reference so changes stick
-	public function __construct(array &$items){
+	//$items is the array stored in the session, passed by reference so changes
+	//stick, and $gifts the gift card lines' details (key => details)
+	public function __construct(array &$items, &$gifts = null){
 		$this->items = &$items;
+		if(is_array($gifts)){
+			$this->gifts = &$gifts;
+		}else{
+			$this->gifts = &$this->no_gifts;
+		}
 	}
 
 	public static function fromSession(){
 		if(!isset($_SESSION['pouch_cart']) || !is_array($_SESSION['pouch_cart'])){
 			$_SESSION['pouch_cart'] = array();
 		}
-		return new PouchCart($_SESSION['pouch_cart']);
+		return new PouchCart($_SESSION['pouch_cart'], PouchGiftCardSales::sessionDetails());
 	}
 
 	public function items(){
@@ -32,32 +42,46 @@ final class PouchCart{
 		return count($this->items) === 0;
 	}
 
-	//The session key for a product, or for one of its variants: "12" or "12:5"
-	public static function key($product_id, $variant_id = null){
-		return $variant_id === null ? (string)(int)$product_id : (int)$product_id.':'.(int)$variant_id;
+	//The session key for a product, or for one of its variants: "12" or "12:5",
+	//plus "~tag" for a gift card's recipient
+	public static function key($product_id, $variant_id = null, $tag = null){
+		return ($variant_id === null ? (string)(int)$product_id : (int)$product_id.':'.(int)$variant_id).($tag !== null ? '~'.$tag : '');
 	}
 
-	//array($product_id, $variant_id or null), or null for a malformed key
+	//array($product_id, $variant_id or null, $tag or null), or null for a malformed key
 	public static function parseKey($key){
-		if(preg_match('/^([1-9]\d{0,9})(?::([1-9]\d{0,9}))?$/', (string)$key, $m) !== 1){
+		if(preg_match('/^([1-9]\d{0,9})(?::([1-9]\d{0,9}))?(?:~([a-f0-9]{8}))?$/', (string)$key, $m) !== 1){
 			return null;
 		}
-		return array((int)$m[1], isset($m[2]) ? (int)$m[2] : null);
+		return array((int)$m[1], isset($m[2]) && $m[2] !== '' ? (int)$m[2] : null, isset($m[3]) ? $m[3] : null);
 	}
 
-	public function add($product_id, $quantity, $variant_id = null){
+	//$gift is a gift card's recipient details from PouchGiftCardSales::validate()
+	public function add($product_id, $quantity, $variant_id = null, ?array $gift = null){
 		$product_id = (int)$product_id;
 		$quantity = (int)$quantity;
 		if($product_id <= 0 || $quantity <= 0 || ($variant_id !== null && (int)$variant_id <= 0)){
 			return false;
 		}
-		$key = self::key($product_id, $variant_id);
+		$key = self::key($product_id, $variant_id, $gift !== null ? PouchGiftCardSales::tag($gift) : null);
 		if(!isset($this->items[$key]) && count($this->items) >= self::MAX_LINES){
 			return false;
 		}
 		$current = $this->items[$key] ?? 0;
 		$this->items[$key] = min(self::MAX_QUANTITY, $current + $quantity);
+		if($gift !== null){
+			$this->gifts[$key] = $gift;
+		}
 		return true;
+	}
+
+	public function hasGiftCards(){
+		foreach(array_keys($this->items) as $key){
+			if(strpos((string)$key, '~') !== false){
+				return true;
+			}
+		}
+		return false;
 	}
 
 	//Quantity 0 removes the line. $key is from key() (a product id works too).
@@ -68,19 +92,22 @@ final class PouchCart{
 			return;
 		}
 		if($quantity <= 0){
-			unset($this->items[$key]);
+			unset($this->items[$key], $this->gifts[$key]);
 		}else{
 			$this->items[$key] = min(self::MAX_QUANTITY, $quantity);
 		}
 	}
 
 	public function remove($key){
-		unset($this->items[(string)$key]);
+		unset($this->items[(string)$key], $this->gifts[(string)$key]);
 	}
 
 	public function clear(){
 		foreach(array_keys($this->items) as $key){
 			unset($this->items[$key]);
+		}
+		foreach(array_keys($this->gifts) as $key){
+			unset($this->gifts[$key]);
 		}
 	}
 
@@ -126,7 +153,7 @@ final class PouchCart{
 			}
 		}
 
-		foreach($parsed as $key => list($product_id, $variant_id)){
+		foreach($parsed as $key => list($product_id, $variant_id, $tag)){
 			$quantity = (int)$this->items[$key];
 			$product = $products[$product_id] ?? null;
 			$variant = $variant_id !== null ? ($variants[$variant_id] ?? null) : null;
@@ -135,8 +162,17 @@ final class PouchCart{
 				? !$has_options
 				: $variant !== null && (int)$variant['product_id'] === $product_id && $has_options);
 			if(!$valid){
-				unset($this->items[$key]);
+				unset($this->items[$key], $this->gifts[$key]);
 				$notices[] = 'An item in your cart is no longer available and was removed.';
+				continue;
+			}
+			//A gift card needs its recipient; anything else mustn't have one
+			$gift = $tag !== null && is_array($this->gifts[$key] ?? null) ? $this->gifts[$key] : null;
+			if(!empty($product['is_gift_card']) !== ($gift !== null)){
+				unset($this->items[$key], $this->gifts[$key]);
+				$notices[] = !empty($product['is_gift_card'])
+					? 'A '.$product['name'].' in your cart was missing who it\'s for, so it was removed. Add it again from its page.'
+					: 'An item in your cart is no longer available and was removed.';
 				continue;
 			}
 			$name = $product['name'].($variant ? ' ('.PouchVariants::label($variant).')' : '');
@@ -166,8 +202,10 @@ final class PouchCart{
 				'line_total_cents' => $line_total,
 				//Per unit: a variant without its own weight weighs what its product does.
 				//Downloads weigh nothing.
-				'weight_grams' => !empty($product['is_digital']) ? 0 : (int)($variant !== null && $variant['weight_grams'] !== null ? $variant['weight_grams'] : ($product['weight_grams'] ?? 0)),
+				'weight_grams' => !empty($product['is_digital']) || $gift !== null ? 0 : (int)($variant !== null && $variant['weight_grams'] !== null ? $variant['weight_grams'] : ($product['weight_grams'] ?? 0)),
 				'digital' => !empty($product['is_digital']),
+				//A gift card's recipient details, or null
+				'gift' => $gift,
 				'tax_class_id' => $product['tax_class_id'] !== null ? (int)$product['tax_class_id'] : null,
 			);
 		}
@@ -184,20 +222,31 @@ final class PouchCart{
 		return $grams;
 	}
 
-	//False when every line is a download: nothing to ship, so no address or rate
+	//False when every line is a download or gift card: nothing to ship, so no address or rate
 	public static function needsShipping(array $lines){
 		foreach($lines as $line){
-			if(empty($line['digital'])){
+			if(empty($line['digital']) && empty($line['gift'])){
 				return true;
 			}
 		}
 		return false;
 	}
 
+	//The subtotal discounts apply to: everything but gift cards
+	public static function discountable(array $lines){
+		$cents = 0;
+		foreach($lines as $line){
+			if(empty($line['gift'])){
+				$cents += (int)$line['line_total_cents'];
+			}
+		}
+		return $cents;
+	}
+
 	//Lines as PouchTotals takes them
 	public static function taxLines(array $lines){
 		return array_map(function($line){
-			return array('cents' => (int)$line['line_total_cents'], 'tax_class_id' => $line['tax_class_id'] ?? null);
+			return array('cents' => (int)$line['line_total_cents'], 'tax_class_id' => $line['tax_class_id'] ?? null, 'exempt' => !empty($line['gift']));
 		}, $lines);
 	}
 }

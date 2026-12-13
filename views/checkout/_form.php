@@ -28,7 +28,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 		<?php $ships = $view_data['needs_shipping'] ?? true; ?>
 		<fieldset>
 			<legend><?php echo $ships ? 'Shipping address' : 'Your details'; ?></legend>
-			<?php if(!$ships){ ?><p class="stock-note">Everything in your cart is a download, so there's nothing to ship. Your country is used for tax.</p><?php } ?>
+			<?php if(!$ships){ ?><p class="stock-note">Nothing in your cart needs shipping, so there's no address to give. Your country is used for tax.</p><?php } ?>
 			<div class="field">
 				<label for="field-country">Country</label>
 				<select id="field-country" name="country" autocomplete="country"<?php echo fieldErrorAttrs($e, 'country'); ?>>
@@ -103,7 +103,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 		<h2>Summary</h2>
 		<table>
 			<?php foreach($view_data['lines'] as $line){ ?>
-				<tr><td><?php echo h($line['product']['name']); ?><?php if($line['variant_name']){ ?> <span class="variant-name"><?php echo h($line['variant_name']); ?></span><?php } ?> × <?php echo (int)$line['quantity']; ?></td><td><?php echo h(money($line['line_total_cents'])); ?></td></tr>
+				<tr><td><?php echo h($line['product']['name']); ?><?php if($line['variant_name']){ ?> <span class="variant-name"><?php echo h($line['variant_name']); ?></span><?php } ?> × <?php echo (int)$line['quantity']; ?><?php if(!empty($line['gift'])){ ?><span class="gift-for"><?php echo h(PouchGiftCardSales::describe($line['gift'])); ?></span><?php } ?></td><td><?php echo h(money($line['line_total_cents'])); ?></td></tr>
 			<?php } ?>
 		</table>
 		<hr>

@@ -26,7 +26,7 @@
 						<tr>
 							<td><a href="<?php echo appUrl('/admin/gift-cards/'.(int)$c['id']); ?>"><code><?php echo h(PouchGiftCards::label($c)); ?></code></a></td>
 							<td><?php echo $c['email'] !== null ? h($c['email']) : '<span class="muted">None</span>'; ?></td>
-							<td><?php echo $c['source'] === 'refund' ? 'Store credit' : 'Gift card'; ?></td>
+							<td><?php echo array('refund' => 'Store credit', 'purchase' => 'Bought in store')[$c['source']] ?? 'Gift card'; ?></td>
 							<td><span class="badge <?php echo h(array('Active' => 'badge-product-active', 'Used up' => 'badge-product-draft')[$status] ?? 'badge-cancelled'); ?>"><?php echo h($status); ?></span></td>
 							<td class="tabular"><?php echo h(formatDate($c['created_at'], false)); ?></td>
 							<td class="num"><?php echo h(money($c['balance_cents'], $c['currency'])); ?> <span class="muted">of <?php echo h(money($c['initial_cents'], $c['currency'])); ?></span></td>

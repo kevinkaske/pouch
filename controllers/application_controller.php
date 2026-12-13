@@ -64,6 +64,9 @@ class ApplicationController extends Controller{
 		}
 		$card = PouchGiftCards::findById($this->db, $id);
 		$reason = $card === null ? 'That gift card no longer exists.' : PouchGiftCards::problem($card, $this->settings['currency']);
+		if($reason === null && PouchCart::fromSession()->hasGiftCards()){
+			$reason = PouchGiftCardSales::NO_GIFT_CARD_PAYMENT;
+		}
 		if($reason !== null){
 			unset($_SESSION[PouchGiftCards::SESSION_KEY]);
 			return array(null, $reason);

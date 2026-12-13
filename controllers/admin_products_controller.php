@@ -31,7 +31,7 @@ class AdminProductsController extends AdminController{
 		$this->form(array(
 			'id' => null, 'name' => '', 'slug' => '', 'description' => '', 'price_cents' => '', 'compare_at_cents' => null,
 			'sku' => '', 'track_inventory' => 1, 'inventory' => 0, 'status' => 'draft', 'category_id' => null, 'image_path' => null,
-			'options_json' => null, 'weight_grams' => null, 'tax_class_id' => null, 'is_digital' => 0,
+			'options_json' => null, 'weight_grams' => null, 'tax_class_id' => null, 'is_digital' => 0, 'is_gift_card' => 0,
 		), array(), 'New product');
 	}
 

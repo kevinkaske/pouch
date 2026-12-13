@@ -83,10 +83,11 @@ security review and docs cover everything. A hosted multi-store version (decisio
 currencies (decision 8) stay open until after 1.0.
 
 Build order:
-1. **Sell gift cards in the store.** A gift card product with amounts the merchant chooses (and optionally a custom
-   amount), the recipient's email, a message and a send date. Paid cards are issued and emailed to the recipient, with
-   the buyer copied. No shipping, like a digital product. A gift card can't pay for another gift card. Refunding the
-   order disables the unspent card.
+1. **Sell gift cards in the store** (done). A gift card product whose price, or each variant's (with an option such
+   as Amount), is the card's value. Shoppers add the recipient's email, an optional name, message and send date.
+   Paid cards are issued and emailed to the recipient, with the buyer told it was sent. No shipping, tax, discount
+   or stock, and a gift card can't pay for another. Refunding the order cancels unsent cards and disables sent ones.
+   A custom amount chosen by the shopper was left out for now.
 2. **Exchanges.** A return request can ask for another variant of the same product instead of a refund. When the
    merchant approves it, Pouch makes a linked replacement order at no charge, holding its stock. The returned item is
    then recorded as returned, without a refund. A price difference is either charged on the replacement order or
@@ -119,7 +120,7 @@ Build order:
 
 ## Known limitations in 0.1.0
 - Stripe is the only online payment provider so far. There's no exchange flow: a return is refunded, and the customer
-  orders again. Gift cards can't be bought in the store yet: the merchant issues them.
+  orders again. Gift cards sold in the store have the values the merchant sets; shoppers can't choose their own amount.
 - A digital product has one set of files for all its variants. Downloads are streamed by PHP unless you set
   `$config['send_file_header']` so Apache or nginx sends them (see Pooch's README, Sending Files).
 - Replacing one option choice with another in the same save (say "Red" for "Slate") counts as a rename, so the variant

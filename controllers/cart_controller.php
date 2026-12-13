@@ -6,7 +6,7 @@ class CartController extends ApplicationController{
 	function index(){
 		$cart = PouchCart::fromSession();
 		list($lines, $subtotal, $notices) = $cart->lines($this->db);
-		list($discount, $reason) = count($lines) > 0 ? $this->cartDiscount($subtotal) : array(null, null);
+		list($discount, $reason) = count($lines) > 0 ? $this->cartDiscount(PouchCart::discountable($lines)) : array(null, null);
 		if($reason !== null){
 			$notices[] = $reason.' It was removed from your cart.';
 		}
@@ -23,7 +23,7 @@ class CartController extends ApplicationController{
 		$this->values['has_discounts'] = $this->db->has('discounts');
 		$this->db->where('disabled_at', null, 'IS');
 		$this->values['has_gift_cards'] = $gift_card === null && $this->db->has('gift_cards');
-		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount);
+		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount, null, null, PouchCart::taxLines($lines));
 		$this->addToApplicationData('cart_count', $cart->count());
 		$this->title('Your cart');
 		$this->seo(array('noindex' => true));
@@ -57,12 +57,23 @@ class CartController extends ApplicationController{
 			$name .= ' ('.PouchVariants::label($variant).')';
 		}
 
+		$gift = null;
+		if($product['is_gift_card']){
+			list($gift, $errors) = PouchGiftCardSales::validate($_POST);
+			if(count($errors) > 0){
+				$_SESSION[PouchGiftCardSales::FORM_KEY] = array('product_id' => (int)$product['id'], 'errors' => $errors, 'fields' => array_map(function($field){
+					return PouchText::input(is_string($_POST[$field] ?? null) ? $_POST[$field] : '');
+				}, array_combine(array('recipient_email', 'recipient_name', 'sender_name', 'message', 'send_on'), array('recipient_email', 'recipient_name', 'sender_name', 'message', 'send_on'))));
+				flash('error', 'Check who the gift card is for: '.lcfirst(reset($errors)));
+				$this->redirect('/products/'.$product['slug'].($variant ? '?variant='.$variant['id'] : ''));
+			}
+		}
 		$cart = PouchCart::fromSession();
 		if($product['track_inventory'] && (int)($variant ? $variant['inventory'] : $product['inventory']) <= 0){
 			flash('error', $name.' is sold out.');
 			$this->redirect('/products/'.$product['slug'].($variant ? '?variant='.$variant['id'] : ''));
 		}
-		if(!$cart->add($product_id, $quantity, $variant ? $variant['id'] : null)){
+		if(!$cart->add($product_id, $quantity, $variant ? $variant['id'] : null, $gift)){
 			flash('error', 'Your cart is full. Check out or remove something first.');
 			$this->redirect('/cart');
 		}
@@ -87,7 +98,9 @@ class CartController extends ApplicationController{
 		//Gift card codes are long and random, so they can't be mistaken for a discount code
 		if(strlen(PouchGiftCards::normalize($code)) === PouchGiftCards::CODE_LENGTH && PouchGiftCards::find($this->db, $code) !== null){
 			list($card, $reason) = PouchGiftCards::check($this->db, $code, $this->settings['currency']);
-			if($card === null){
+			if($card !== null && PouchCart::fromSession()->hasGiftCards()){
+				flash('error', PouchGiftCardSales::NO_GIFT_CARD_PAYMENT.' Check out the gift card on its own order to use yours.');
+			}elseif($card === null){
 				flash('error', $reason);
 			}else{
 				$_SESSION[PouchGiftCards::SESSION_KEY] = (int)$card['id'];
@@ -95,8 +108,8 @@ class CartController extends ApplicationController{
 			}
 			$this->redirect('/cart');
 		}
-		list(, $subtotal) = PouchCart::fromSession()->lines($this->db);
-		list($discount, $reason) = PouchDiscounts::check($this->db, $_POST['code'] ?? '', $subtotal, $this->settings['currency']);
+		list($lines) = PouchCart::fromSession()->lines($this->db);
+		list($discount, $reason) = PouchDiscounts::check($this->db, $_POST['code'] ?? '', PouchCart::discountable($lines), $this->settings['currency']);
 		if($discount === null){
 			flash('error', PouchDiscounts::normalize($_POST['code'] ?? '') === '' ? 'Enter a discount code.' : $reason);
 		}else{

@@ -79,6 +79,37 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 						<?php } ?>
 					</div>
 				<?php } ?>
+				<?php if($p['is_gift_card']){ $gf = $view_data['gift_form']['fields']; $ge = $view_data['gift_form']['errors']; ?>
+					<fieldset class="gift-card-fields">
+						<legend>Who's it for?</legend>
+						<div class="field">
+							<label for="field-recipient_email">Recipient's email</label>
+							<input id="field-recipient_email" type="email" name="recipient_email" value="<?php echo h($gf['recipient_email'] ?? ''); ?>" autocomplete="off" required maxlength="190"<?php echo fieldErrorAttrs($ge, 'recipient_email'); ?>>
+							<?php echo fieldError($ge, 'recipient_email'); ?>
+						</div>
+						<div class="field">
+							<label for="field-recipient_name">Recipient's name <span class="muted">(optional)</span></label>
+							<input id="field-recipient_name" type="text" name="recipient_name" value="<?php echo h($gf['recipient_name'] ?? ''); ?>" autocomplete="off" maxlength="120"<?php echo fieldErrorAttrs($ge, 'recipient_name'); ?>>
+							<?php echo fieldError($ge, 'recipient_name'); ?>
+						</div>
+						<div class="field">
+							<label for="field-sender_name">From <span class="muted">(optional)</span></label>
+							<input id="field-sender_name" type="text" name="sender_name" value="<?php echo h($gf['sender_name'] ?? ''); ?>" autocomplete="name" maxlength="120"<?php echo fieldErrorAttrs($ge, 'sender_name'); ?>>
+							<?php echo fieldError($ge, 'sender_name'); ?>
+						</div>
+						<div class="field">
+							<label for="field-message">Message <span class="muted">(optional)</span></label>
+							<textarea id="field-message" name="message" rows="3" maxlength="<?php echo PouchGiftCardSales::MAX_MESSAGE; ?>"<?php echo fieldErrorAttrs($ge, 'message'); ?>><?php echo h($gf['message'] ?? ''); ?></textarea>
+							<?php echo fieldError($ge, 'message'); ?>
+						</div>
+						<div class="field">
+							<label for="field-send_on">Send on <span class="muted">(optional)</span></label>
+							<span class="hint" id="send_on-hint">Leave it blank to send it as soon as your payment is confirmed.</span>
+							<input id="field-send_on" type="date" name="send_on" value="<?php echo h($gf['send_on'] ?? ''); ?>" min="<?php echo date('Y-m-d'); ?>" max="<?php echo date('Y-m-d', strtotime('+'.PouchGiftCardSales::MAX_SEND_DAYS.' days')); ?>" aria-describedby="send_on-hint"<?php echo fieldErrorAttrs($ge, 'send_on'); ?>>
+							<?php echo fieldError($ge, 'send_on'); ?>
+						</div>
+					</fieldset>
+				<?php } ?>
 				<div class="add-to-cart-row">
 					<div class="field">
 						<label for="quantity">Quantity</label>
@@ -90,6 +121,7 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 			<p class="stock-note" data-variant-note role="status"><?php echo h($sold_out ? '' : $stock_note($stock)); ?></p>
 		<?php } ?>
 		<div class="description"><?php echo paragraphs($p['description']); ?></div>
+		<?php if($p['is_gift_card']){ ?><p class="stock-note">A gift card is emailed to its recipient with a code to spend here. It can't be bought with another gift card.</p><?php } ?>
 		<?php if($p['is_digital']){ ?><p class="stock-note">Digital download: no shipping. You'll get the files once your payment is confirmed.</p><?php } ?>
 		<p class="stock-note" data-variant-sku<?php echo $current['sku'] ? '' : ' hidden'; ?>>SKU <span><?php echo h((string)$current['sku']); ?></span></p>
 	</div>

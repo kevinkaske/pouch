@@ -132,6 +132,35 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 				</form>
 			</section>
 		<?php } ?>
+		<?php if(count($view_data['gift_cards']) > 0){ ?>
+			<section class="card" aria-labelledby="order-gift-cards-heading">
+				<h2 id="order-gift-cards-heading">Gift cards bought</h2>
+				<div class="table-wrap">
+					<table class="data">
+						<thead><tr><th scope="col">For</th><th scope="col" class="num">Value</th><th scope="col">Status</th></tr></thead>
+						<tbody>
+							<?php foreach($view_data['gift_cards'] as $g){ ?>
+								<tr>
+									<td><?php echo h($g['recipient_name'] !== null ? $g['recipient_name'].' ' : ''); ?><span class="muted"><?php echo h($g['recipient_email']); ?></span><?php if($g['message'] !== null){ ?><div class="muted">“<?php echo h($g['message']); ?>”</div><?php } ?></td>
+									<td class="num"><?php echo (int)$g['quantity'] > 1 ? (int)$g['quantity'].' × ' : ''; ?><?php echo h(money($g['amount_cents'], $o['currency'])); ?></td>
+									<td>
+										<?php if($g['status'] === 'sent'){ ?>
+											Sent <?php echo h(formatDate($g['sent_at'], false)); ?>:
+											<?php echo implode(', ', array_map(function($card){ return '<a href="'.appUrl('/admin/gift-cards/'.(int)$card['id']).'">'.h(PouchGiftCards::label($card)).'</a> ('.h(PouchGiftCards::status($card)).')'; }, $g['cards'])); ?>
+										<?php }elseif($g['status'] === 'cancelled'){ ?>
+											Cancelled
+										<?php }else{ ?>
+											<?php echo $o['paid_at'] === null ? 'Sent once paid' : 'Scheduled'; ?><?php echo $g['send_on'] !== null ? ' for '.h(formatDate($g['send_on'].' 12:00:00', false)) : ''; ?>
+										<?php } ?>
+									</td>
+								</tr>
+							<?php } ?>
+						</tbody>
+					</table>
+				</div>
+				<p class="hint">Refunding a gift card on this order cancels it, or disables it if it was already sent.</p>
+			</section>
+		<?php } ?>
 		<?php if(count($view_data['downloads']) > 0){ ?>
 			<section class="card" aria-labelledby="order-downloads-heading">
 				<h2 id="order-downloads-heading">Downloads</h2>
@@ -208,7 +237,7 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 		</section>
 		<section class="card" aria-labelledby="ship-heading">
 			<h2 id="ship-heading"><?php echo $o['requires_shipping'] ? 'Ship to' : 'Address'; ?></h2>
-			<?php if(!$o['requires_shipping']){ ?><p class="hint">Nothing to ship: everything on this order is a download.</p><?php } ?>
+			<?php if(!$o['requires_shipping']){ ?><p class="hint">Nothing on this order ships.</p><?php } ?>
 			<address class="address"><?php echo orderAddress($o); ?></address>
 			<?php if($o['shipping_rate_name'] !== null || $o['weight_grams'] !== null){ ?>
 				<p class="muted"><?php echo h(implode(' · ', array_filter(array($o['shipping_rate_name'], $o['weight_grams'] !== null ? PouchWeight::format($o['weight_grams'], $application_data['settings']['weight_unit']) : null)))); ?></p>

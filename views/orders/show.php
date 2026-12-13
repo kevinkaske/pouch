@@ -48,6 +48,33 @@ $settings = $application_data['settings'];
 				<?php echo paragraphs($settings['payment_instructions']); ?>
 			</div>
 		<?php } ?>
+		<?php if(count($view_data['gift_cards']) > 0){ ?>
+			<section class="downloads" aria-labelledby="gift-cards-heading">
+				<h2 id="gift-cards-heading">Gift cards</h2>
+				<ul class="download-list">
+					<?php foreach($view_data['gift_cards'] as $g){ $to = $g['recipient_name'] !== null ? $g['recipient_name'].' ('.$g['recipient_email'].')' : $g['recipient_email']; ?>
+						<li>
+							<span><?php echo (int)$g['quantity'] > 1 ? (int)$g['quantity'].' × ' : ''; ?><?php echo h(money($g['amount_cents'], $o['currency'])); ?> for <?php echo h($to); ?></span>
+							<span class="stock-note"><?php
+								$all_disabled = count($g['cards']) > 0 && count(array_filter($g['cards'], function($c){ return $c['disabled_at'] === null; })) === 0;
+								if($g['status'] === 'sent' && $all_disabled){
+									echo 'Sent '.h(formatDate($g['sent_at'], false)).', then cancelled';
+								}elseif($g['status'] === 'sent'){
+									echo 'Sent '.h(formatDate($g['sent_at'], false));
+								}elseif($g['status'] === 'cancelled'){
+									echo 'Cancelled';
+								}elseif($o['paid_at'] === null){
+									echo 'Sent once your payment is confirmed'.($g['send_on'] !== null ? ', on '.h(formatDate($g['send_on'].' 12:00:00', false)) : '');
+								}else{
+									echo 'Will be sent '.($g['send_on'] !== null ? 'on '.h(formatDate($g['send_on'].' 12:00:00', false)) : 'shortly');
+								}
+							?></span>
+						</li>
+					<?php } ?>
+				</ul>
+				<p class="stock-note">The codes go only to the recipients.</p>
+			</section>
+		<?php } ?>
 		<?php if($view_data['has_downloads']){ ?>
 			<section class="downloads" aria-labelledby="downloads-heading">
 				<h2 id="downloads-heading">Downloads</h2>

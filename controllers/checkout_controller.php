@@ -96,6 +96,8 @@ class CheckoutController extends ApplicationController{
 					$this->sendToPayment($provider, $order);
 				}
 				$this->notify('orderPlaced', $order['id']);
+				//Only sends anything when a gift card paid for the order in full
+				$this->notify('giftCardsDue', $order['id']);
 				$this->redirect('/orders/'.$order['access_token']);
 			}catch(PouchCheckoutException $e){
 				flash('error', $e->getMessage());
@@ -159,7 +161,7 @@ class CheckoutController extends ApplicationController{
 			}
 			return false;
 		}
-		list($discount, $reason) = $this->cartDiscount($subtotal);
+		list($discount, $reason) = $this->cartDiscount(PouchCart::discountable($lines));
 		if($reason !== null){
 			flash('error', $reason.' It was removed from your cart.');
 			return false;

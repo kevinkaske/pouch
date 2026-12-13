@@ -21,6 +21,7 @@ class PaymentsController extends ApplicationController{
 			$paid_order_id = PouchPayments::handle($this->db, $provider, $event);
 			if($paid_order_id !== null){
 				$this->notify('orderPlaced', $paid_order_id);
+				$this->notify('giftCardsDue', $paid_order_id);
 			}
 		}
 		$this->halt(200, json_encode(array('received' => true)));

@@ -141,6 +141,15 @@ each release says how to upgrade.
 - Products: renaming an option's choice (say "Sm" to "Small") keeps its variants' price, SKU, stock and image.
   Choices removed and added in the same save, in the same number, count as renamed, in order. Adding an option after
   the existing ones keeps the variants too, as its first choice.
+- Gift cards in the store: tick **Gift card** on a product, and its price (or each variant's, with an option such as
+  Amount) is the card's value. Shoppers add the recipient's email, and optionally their name, who it's from, a message
+  and a send date (up to a year ahead); each recipient is its own cart line. Gift cards aren't shipped, taxed,
+  discounted or stock-tracked, and can't be paid for with a gift card. Once the order is paid, Pouch issues each card
+  and emails the code to the recipient (only they ever see it), and tells the buyer it was sent; cards with a later
+  send date go out with the new `send_gift_cards` job (run it hourly). Order pages and the admin show each card's
+  recipient and status. Refunding a gift card cancels it if it hasn't been sent, or disables it. The API shows
+  `gift_card` on products and order items.
+- Refunds no longer say returned items went back in stock when they don't track stock.
 - Pooch 1.8: downloads are sent with its `sendFile()`, so they're streamed in chunks and can be handed to the web
   server (`$config['send_file_header']`, X-Sendfile or X-Accel-Redirect) instead of PHP.
 - Fixed: the Settings page showed the new return window empty and couldn't be saved until it was filled in. Its

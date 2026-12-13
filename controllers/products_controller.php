@@ -43,6 +43,10 @@ class ProductsController extends ApplicationController{
 		if(!$product){
 			$this->notFound();
 		}
+		//A gift card's recipient fields as last typed, with any errors, after a failed add
+		$form = $_SESSION[PouchGiftCardSales::FORM_KEY] ?? null;
+		unset($_SESSION[PouchGiftCardSales::FORM_KEY]);
+		$this->values['gift_form'] = is_array($form) && (int)($form['product_id'] ?? 0) === (int)$product['id'] ? $form : array('fields' => array(), 'errors' => array());
 		$category = null;
 		if($product['category_id']){
 			$this->db->where('id', $product['category_id']);

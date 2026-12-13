@@ -14,6 +14,11 @@ final class PouchNotifications{
 		}
 	}
 
+	//Once an order is paid: issues and emails its gift cards that are due today
+	public static function giftCardsDue($db, $order_id, array $settings, array $config){
+		PouchGiftCardSales::deliver($db, $settings, $config, $order_id);
+	}
+
 	//When an order with downloads is marked paid by the store (online payments
 	//and gift cards send them with the order confirmation instead)
 	public static function downloadsReady($db, $order_id, array $settings, array $config){

@@ -170,3 +170,8 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .downloads { margin-bottom: var(--space-6); }
 .download-list { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: var(--space-3); }
 .download-list li { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+
+/* A gift card's recipient, on its product page and in the cart */
+.gift-card-fields { border: 0; padding: 0; margin: 0 0 var(--space-4); }
+.gift-card-fields legend { font-weight: 600; margin-bottom: var(--space-3); }
+.gift-for { display: block; color: var(--store-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
