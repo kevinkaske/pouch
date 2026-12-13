@@ -128,6 +128,13 @@ $config['images'] = array(
 	'sizes' => array('small' => 400, 'large' => 1000),
 	'max_bytes' => 5 * 1024 * 1024,
 );
+//Files for digital products: kept outside public/, so they're only reachable
+//through buyers' download links. PHP's upload_max_filesize and post_max_size
+//also limit uploads.
+$config['downloads'] = array(
+	'dir' => ROOT.'/storage/downloads',
+	'max_bytes' => 200 * 1024 * 1024,
+);
 //Developer themes (docs/THEMES.md)
 $config['pouch_themes_dir'] = ROOT.'/themes';
 //Lets webhooks go to http:// and private network addresses, such as a test

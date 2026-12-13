@@ -62,8 +62,13 @@ class AdminOrdersController extends AdminController{
 		if(PouchOrders::changeStatus($this->db, $order, $status, $this->admin, $tracking)){
 			if($status === 'fulfilled'){
 				$this->notify('orderShipped', $order['id']);
+			}elseif($status === 'paid' && PouchDownloads::hasDigitalItems($this->db, $order['id'])){
+				$this->notify('downloadsReady', $order['id']);
 			}
-			flash('notice', 'Order '.$order['number'].' is now '.strtolower(PouchOrders::label($status)).'.'.($status === 'cancelled' ? ' Stock was returned to inventory.' : ''));
+			$this->db->where('id', $order['id']);
+			$now = $this->db->getValue('orders', 'status');
+			flash('notice', 'Order '.$order['number'].' is now '.strtolower(PouchOrders::label($status)).'.'.($status === 'cancelled' ? ' Stock was returned to inventory.' : '')
+				.($now === 'fulfilled' && $status === 'paid' ? ' Everything on it is a download, so it was fulfilled and the customer was emailed their links.' : ''));
 		}else{
 			flash('error', 'Order '.$order['number'].' can\'t move from '.strtolower(PouchOrders::label($order['status'])).' to '.strtolower(PouchOrders::label($status)).'.');
 		}
@@ -201,6 +206,8 @@ class AdminOrdersController extends AdminController{
 		$this->values['returns'] = PouchReturns::forOrder($this->db, $order['id']);
 		$this->values['gift_card'] = $order['gift_card_id'] !== null ? PouchGiftCards::findById($this->db, $order['gift_card_id']) : null;
 		$this->values['events'] = PouchOrders::events($this->db, $order['id']);
+		$this->values['downloads'] = PouchDownloads::forOrder($this->db, $order, $this->settings);
+		$this->values['downloads_problem'] = PouchDownloads::orderProblem($order, $this->settings);
 		$this->values['order'] = $order;
 		$this->values['errors'] = $errors;
 		$this->values['tracking'] = count($tracking) > 0 ? $tracking : array(

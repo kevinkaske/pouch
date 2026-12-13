@@ -105,6 +105,10 @@ management — together in one small, approachable application you host yourself
 - Gift cards: issue them with any balance and email the code to the customer. Shoppers spend a card's balance at
   checkout and pay the rest as usual. Each card's history is kept, and you can change a balance or disable a card.
 
+**Digital products**
+- Sell downloads such as ebooks and patterns: no shipping or street address, private download links once the order
+  is paid, with a limit on downloads and days. Orders of only downloads are fulfilled automatically.
+
 **Cart reminders**
 - Optionally email shoppers who start checking out but don't finish: one reminder with a link back to their cart, a
   link to stop reminders, and a count of recovered orders.

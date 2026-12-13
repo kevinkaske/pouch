@@ -90,6 +90,7 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 			<p class="stock-note" data-variant-note role="status"><?php echo h($sold_out ? '' : $stock_note($stock)); ?></p>
 		<?php } ?>
 		<div class="description"><?php echo paragraphs($p['description']); ?></div>
+		<?php if($p['is_digital']){ ?><p class="stock-note">Digital download: no shipping. You'll get the files once your payment is confirmed.</p><?php } ?>
 		<p class="stock-note" data-variant-sku<?php echo $current['sku'] ? '' : ' hidden'; ?>>SKU <span><?php echo h((string)$current['sku']); ?></span></p>
 	</div>
 </article>

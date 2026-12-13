@@ -15,6 +15,7 @@ $config['routes'] = array(
 	array('/cart/reminders/stop/confirm/:id', 'cart', 'confirm_stop_reminders'),
 	array('/cart/reminders/stop/:id', 'cart', 'stop_reminders'),
 	array('/orders/pay/:id', 'orders', 'pay'),
+	array('/downloads/:id', 'downloads', 'file'),
 	array('/orders/return/create/:id', 'orders', 'create_return'),
 	array('/orders/return/:id', 'orders', 'request_return'),
 	array('/orders/:id', 'orders', 'show'),
@@ -77,6 +78,7 @@ $config['routes'] = array(
 	array('/admin/products/delete/:id', 'admin_products', 'delete'),
 	array('/admin/products/remove-image/:id', 'admin_products', 'remove_image'),
 	array('/admin/products/move-image/:id', 'admin_products', 'move_image'),
+	array('/admin/products/remove-file/:id', 'admin_products', 'remove_file'),
 
 	array('/admin/shipping', 'admin_shipping', 'index'),
 	array('/admin/shipping/new', 'admin_shipping', 'new'),

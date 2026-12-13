@@ -164,8 +164,10 @@ final class PouchCart{
 				'unit_price_cents' => $unit,
 				'quantity' => $quantity,
 				'line_total_cents' => $line_total,
-				//Per unit: a variant without its own weight weighs what its product does
-				'weight_grams' => (int)($variant !== null && $variant['weight_grams'] !== null ? $variant['weight_grams'] : ($product['weight_grams'] ?? 0)),
+				//Per unit: a variant without its own weight weighs what its product does.
+				//Downloads weigh nothing.
+				'weight_grams' => !empty($product['is_digital']) ? 0 : (int)($variant !== null && $variant['weight_grams'] !== null ? $variant['weight_grams'] : ($product['weight_grams'] ?? 0)),
+				'digital' => !empty($product['is_digital']),
 				'tax_class_id' => $product['tax_class_id'] !== null ? (int)$product['tax_class_id'] : null,
 			);
 		}
@@ -180,6 +182,16 @@ final class PouchCart{
 			$grams += (int)($line['weight_grams'] ?? 0) * (int)$line['quantity'];
 		}
 		return $grams;
+	}
+
+	//False when every line is a download: nothing to ship, so no address or rate
+	public static function needsShipping(array $lines){
+		foreach($lines as $line){
+			if(empty($line['digital'])){
+				return true;
+			}
+		}
+		return false;
 	}
 
 	//Lines as PouchTotals takes them

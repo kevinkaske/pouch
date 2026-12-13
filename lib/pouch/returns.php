@@ -35,10 +35,26 @@ final class PouchReturns{
 		if(self::open($db, $order['id']) !== null){
 			return 'There\'s already a return request for this order.';
 		}
-		if(PouchRefunds::remaining($order) <= 0 || array_sum(PouchRefunds::returnable($db, $order['id'])) === 0){
+		$returnable = self::returnable($db, $order['id']);
+		if(count($returnable) === 0 && PouchDownloads::hasDigitalItems($db, $order['id'])){
+			return 'Downloads can\'t be returned. Contact us if there\'s a problem with your files.';
+		}
+		if(PouchRefunds::remaining($order) <= 0 || array_sum($returnable) === 0){
 			return 'Everything on this order has been returned or refunded.';
 		}
 		return null;
+	}
+
+	//What a customer can send back: PouchRefunds::returnable() without
+	//downloads, which the store can still refund itself
+	public static function returnable($db, $order_id){
+		$returnable = PouchRefunds::returnable($db, $order_id);
+		$db->where('order_id', (int)$order_id);
+		$db->where('is_digital', 1);
+		foreach($db->getValue('order_items', 'id', null) ?: array() as $digital_id){
+			unset($returnable[(int)$digital_id]);
+		}
+		return $returnable;
 	}
 
 	//The order's request that's still waiting on the store, or null
@@ -85,7 +101,7 @@ final class PouchReturns{
 			'refund_to' => ($input['refund_to'] ?? '') === PouchRefunds::STORE_CREDIT ? PouchRefunds::STORE_CREDIT : 'original',
 		);
 		$quantities = isset($input['quantity']) && is_array($input['quantity']) ? $input['quantity'] : array();
-		foreach(PouchRefunds::returnable($db, $order['id']) as $item_id => $left){
+		foreach(self::returnable($db, $order['id']) as $item_id => $left){
 			$value = PouchText::input((string)($quantities[$item_id] ?? '0'));
 			if($value === '' || $value === '0'){
 				continue;

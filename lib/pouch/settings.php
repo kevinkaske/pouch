@@ -19,6 +19,10 @@ final class PouchSettings{
 		//Email shoppers who gave an email at checkout but didn't finish, once, after this many hours
 		'cart_reminders' => '0',
 		'cart_reminder_hours' => '4',
+		//Times each file can be downloaded per order (0: no limit), and days after
+		//payment that download links work (0: no limit)
+		'download_limit' => '5',
+		'download_days' => '30',
 		//Days after an order ships (or is paid) that customers can ask for a return; 0 turns it off
 		'return_window_days' => '30',
 		'return_instructions' => 'Reply to your approval email and we\'ll tell you where to send the items. Please pack them carefully and include your order number.',
@@ -131,6 +135,16 @@ final class PouchSettings{
 			$clean['cart_reminder_hours'] = '4';
 		}else{
 			$clean['cart_reminder_hours'] = (string)(int)$clean['cart_reminder_hours'];
+		}
+
+		foreach(array('download_limit' => array('5', 100, 'Enter a number of downloads from 0 to 100.'), 'download_days' => array('30', 3650, 'Enter a number of days from 0 to 3650.')) as $name => list($default, $max, $message)){
+			$clean[$name] = PouchText::input($input[$name] ?? $default);
+			if(preg_match('/^\d{1,4}$/', $clean[$name]) !== 1 || (int)$clean[$name] > $max){
+				$errors[$name] = $message;
+				$clean[$name] = $default;
+			}else{
+				$clean[$name] = (string)(int)$clean[$name];
+			}
 		}
 
 		$clean['return_window_days'] = PouchText::input($input['return_window_days'] ?? '30');

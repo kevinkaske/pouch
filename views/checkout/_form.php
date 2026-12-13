@@ -25,8 +25,10 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 			<?php if($view_data['cart_reminders']){ ?><p class="stock-note" id="cart-reminder-note">If you don't finish checking out, we may email you one reminder about your cart.</p><?php } ?>
 			<?php echo $field('phone', 'Phone', 'tel', 'tel', true); ?>
 		</fieldset>
+		<?php $ships = $view_data['needs_shipping'] ?? true; ?>
 		<fieldset>
-			<legend>Shipping address</legend>
+			<legend><?php echo $ships ? 'Shipping address' : 'Your details'; ?></legend>
+			<?php if(!$ships){ ?><p class="stock-note">Everything in your cart is a download, so there's nothing to ship. Your country is used for tax.</p><?php } ?>
 			<div class="field">
 				<label for="field-country">Country</label>
 				<select id="field-country" name="country" autocomplete="country"<?php echo fieldErrorAttrs($e, 'country'); ?>>
@@ -37,10 +39,12 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<?php echo fieldError($e, 'country'); ?>
 			</div>
 			<?php echo $field('customer_name', 'Full name', 'text', 'name'); ?>
-			<?php echo $field('address_line1', 'Address', 'text', 'address-line1'); ?>
-			<?php echo $field('address_line2', 'Apartment, suite, etc.', 'text', 'address-line2', true); ?>
+			<?php if($ships){ ?>
+				<?php echo $field('address_line1', 'Address', 'text', 'address-line1'); ?>
+				<?php echo $field('address_line2', 'Apartment, suite, etc.', 'text', 'address-line2', true); ?>
+			<?php } ?>
 			<div class="field-row">
-				<?php echo $field('city', 'City', 'text', 'address-level2'); ?>
+				<?php if($ships){ echo $field('city', 'City', 'text', 'address-level2'); } ?>
 				<?php $region_list = PouchRegions::LIST[$c['country']] ?? null; ?>
 				<div class="field" id="region-field">
 					<label for="field-region"><span id="region-label"><?php echo h(PouchRegions::label($c['country'])); ?></span><?php if($region_list === null){ ?> <span class="muted" id="region-optional">(optional)</span><?php } ?></label>
@@ -56,10 +60,10 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 					<?php } ?>
 					<?php echo fieldError($e, 'region'); ?>
 				</div>
-				<?php echo $field('postal_code', 'Postal code', 'text', 'postal-code'); ?>
+				<?php if($ships){ echo $field('postal_code', 'Postal code', 'text', 'postal-code'); } ?>
 			</div>
 		</fieldset>
-		<?php if($account !== null){ ?>
+		<?php if($account !== null && $ships){ ?>
 			<div class="field check">
 				<input id="field-save_address" type="checkbox" name="save_address" value="1"<?php echo $view_data['save_address'] ? ' checked' : ''; ?>>
 				<label for="field-save_address">Save this address to my account</label>

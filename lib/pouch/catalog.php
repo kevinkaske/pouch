@@ -114,6 +114,10 @@ final class PouchCatalog{
 	}
 
 	private static function validateShippingAndTax($db, array $input, $weight_unit, array &$clean, array &$errors){
+		//The admin form says it has the checkbox; imports and the API may not
+		if(array_key_exists('is_digital', $input) || !empty($input['has_digital_field'])){
+			$clean['is_digital'] = !empty($input['is_digital']) && $input['is_digital'] !== 'false' ? 1 : 0;
+		}
 		if(array_key_exists('weight_grams', $input)){
 			$grams = $input['weight_grams'];
 			if($grams === null || $grams === ''){

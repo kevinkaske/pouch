@@ -6,7 +6,9 @@ Subtotal: <?php echo PouchMoney::format($order['subtotal_cents'], $order['curren
 <?php if((int)$order['discount_cents'] > 0){ ?>
 Discount (<?php echo $order['discount_code']; ?>): -<?php echo PouchMoney::format($order['discount_cents'], $order['currency']); ?> 
 <?php } ?>
+<?php if($order['requires_shipping']){ ?>
 <?php echo PouchOrders::shippingLabel($order); ?>: <?php echo (int)$order['shipping_cents'] === 0 ? 'Free' : PouchMoney::format($order['shipping_cents'], $order['currency']); ?> 
+<?php } ?>
 <?php if((int)$order['tax_cents'] > 0 && !$order['tax_included']){ ?>
 <?php echo PouchOrders::taxLabel($order); ?>: <?php echo PouchMoney::format($order['tax_cents'], $order['currency']); ?> 
 <?php } ?>

@@ -89,6 +89,12 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			<label for="field-low_stock_alerts">Email me when an order brings stock down to this level <span class="hint">Sent to the contact email, or to every admin if there isn't one.</span></label>
 		</div>
 	</section>
+	<section class="card" aria-labelledby="downloads-heading">
+		<h2 id="downloads-heading">Downloads</h2>
+		<p class="hint">For digital products. Buyers get download links on their order page and in their email once they've paid.</p>
+		<?php echo $text('download_limit', 'Downloads per file', 'How many times a buyer can download each file. 0 means no limit.', 'number', ' min="0" max="100" inputmode="numeric" style="max-width: 160px"'); ?>
+		<?php echo $text('download_days', 'Links work for (days)', 'After payment. 0 means the links don\'t expire.', 'number', ' min="0" max="3650" inputmode="numeric" style="max-width: 160px"'); ?>
+	</section>
 	<section class="card" aria-labelledby="reminders-heading">
 		<h2 id="reminders-heading">Cart reminders</h2>
 		<div class="field check">

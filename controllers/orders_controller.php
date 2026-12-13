@@ -16,6 +16,9 @@ class OrdersController extends ApplicationController{
 		$this->values['pay_with'] = PouchPayments::canPay($order, $this->config) ? $provider->name() : null;
 		//Back from the payment page before the payment service has told us
 		$this->values['confirming_payment'] = $this->values['pay_with'] !== null && ($_GET['payment'] ?? '') === 'done';
+		$this->values['has_downloads'] = PouchDownloads::hasDigitalItems($this->db, $order['id']);
+		$this->values['downloads_problem'] = PouchDownloads::orderProblem($order, $this->settings);
+		$this->values['downloads'] = $this->values['has_downloads'] && $this->values['downloads_problem'] === null ? PouchDownloads::forOrder($this->db, $order, $this->settings) : array();
 		$this->values['returns'] = PouchReturns::forOrder($this->db, $order['id']);
 		$this->values['can_return'] = PouchReturns::problem($this->db, $order, $this->settings) === null;
 		$this->values['return_ends'] = PouchReturns::windowEnds($order, $this->settings);
@@ -76,7 +79,7 @@ class OrdersController extends ApplicationController{
 	private function returnForm(array $order, array $fields, array $errors){
 		$this->db->where('order_id', $order['id']);
 		$this->values['items'] = $this->db->get('order_items');
-		$this->values['returnable'] = PouchRefunds::returnable($this->db, $order['id']);
+		$this->values['returnable'] = PouchReturns::returnable($this->db, $order['id']);
 		$this->values['order'] = $order;
 		$this->values['fields'] = $fields;
 		$this->values['errors'] = $errors;

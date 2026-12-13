@@ -165,3 +165,8 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .return-form fieldset { margin: 0 0 var(--space-6); }
 .return-form .cart-table input { width: 80px; }
 .return-status { margin-bottom: var(--space-4); }
+
+/* Downloads on the order page */
+.downloads { margin-bottom: var(--space-6); }
+.download-list { list-style: none; padding: 0; margin: 0 0 var(--space-3); display: grid; gap: var(--space-3); }
+.download-list li { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }

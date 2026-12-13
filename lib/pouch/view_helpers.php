@@ -27,6 +27,22 @@ function pouchLogo(){
 	return '<span class="pouch-logo">'.pouchIcon('pouch-logo-icon').'<span class="pouch-wordmark">pouch<span class="pouch-wordmark-dot">.</span></span></span>';
 }
 
+//An order's address as HTML lines, leaving out what an order of downloads didn't ask for
+function orderAddress(array $o){
+	$lines = array(h($o['customer_name']));
+	foreach(array('address_line1', 'address_line2') as $field){
+		if(($o[$field] ?? '') !== ''){
+			$lines[] = h($o[$field]);
+		}
+	}
+	$place = trim(h($o['city']).($o['region'] ? ($o['city'] !== '' ? ', ' : '').h($o['region']) : '').' '.h($o['postal_code']));
+	if($place !== ''){
+		$lines[] = $place;
+	}
+	$lines[] = h(PouchCountries::LIST[$o['country']] ?? $o['country']);
+	return implode('<br>', $lines);
+}
+
 function returnStatusBadge($status){
 	$class = array('requested' => 'badge-pending', 'approved' => 'badge-paid', 'refunded' => 'badge-fulfilled')[$status] ?? 'badge-cancelled';
 	return '<span class="badge '.$class.'">'.h(PouchReturns::STATUSES[$status] ?? $status).'</span>';

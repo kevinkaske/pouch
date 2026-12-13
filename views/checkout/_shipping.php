@@ -6,6 +6,9 @@ $chosen = $view_data['rate'];
 $e = $view_data['errors'] ?? array();
 $currency = $application_data['settings']['currency'];
 ?>
+<?php if(!($view_data['needs_shipping'] ?? true)){ ?>
+<div id="shipping-options" hidden></div>
+<?php return; } ?>
 <fieldset id="shipping-options" class="shipping-options" aria-live="polite">
 	<legend>Shipping method</legend>
 	<?php if(!$view_data['ships_to']){ ?>

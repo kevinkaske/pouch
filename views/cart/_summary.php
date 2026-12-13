@@ -15,7 +15,7 @@ $tax_label = $t['tax_name'] !== null ? h($t['tax_name']).((int)$t['tax_rate_bps'
 		<tr class="discount"><td>Discount <span class="tag"><?php echo h($view_data['discount']['code']); ?></span></td><td>−<?php echo h(money($t['discount_cents'])); ?></td></tr>
 	<?php } ?>
 	<?php if($at_checkout){ ?>
-		<tr><td>Shipping<?php if($t['shipping_rate_name'] !== null){ ?> <span class="muted">(<?php echo h($t['shipping_rate_name']); ?>)</span><?php } ?></td><td><?php echo $view_data['rate'] === null ? '—' : ($t['shipping_cents'] === 0 ? 'Free' : h(money($t['shipping_cents']))); ?></td></tr>
+		<?php if($view_data['needs_shipping'] ?? true){ ?><tr><td>Shipping<?php if($t['shipping_rate_name'] !== null){ ?> <span class="muted">(<?php echo h($t['shipping_rate_name']); ?>)</span><?php } ?></td><td><?php echo $view_data['rate'] === null ? '—' : ($t['shipping_cents'] === 0 ? 'Free' : h(money($t['shipping_cents']))); ?></td></tr><?php } ?>
 		<?php if($t['tax_cents'] > 0 && !$t['tax_included']){ ?>
 			<tr><td><?php echo $tax_label; ?></td><td><?php echo h(money($t['tax_cents'])); ?></td></tr>
 		<?php } ?>

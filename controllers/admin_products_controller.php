@@ -1,6 +1,6 @@
 <?php
 class AdminProductsController extends AdminController{
-	public $post_only_actions = array('create', 'update', 'delete', 'remove_image', 'move_image', 'import_upload');
+	public $post_only_actions = array('create', 'update', 'delete', 'remove_image', 'move_image', 'import_upload', 'remove_file');
 
 	//GET /admin/products, with optional ?status= and ?q=
 	function index(){
@@ -31,7 +31,7 @@ class AdminProductsController extends AdminController{
 		$this->form(array(
 			'id' => null, 'name' => '', 'slug' => '', 'description' => '', 'price_cents' => '', 'compare_at_cents' => null,
 			'sku' => '', 'track_inventory' => 1, 'inventory' => 0, 'status' => 'draft', 'category_id' => null, 'image_path' => null,
-			'options_json' => null, 'weight_grams' => null, 'tax_class_id' => null,
+			'options_json' => null, 'weight_grams' => null, 'tax_class_id' => null, 'is_digital' => 0,
 		), array(), 'New product');
 	}
 
@@ -44,6 +44,10 @@ class AdminProductsController extends AdminController{
 		if($image_error){
 			$errors['images'] = $image_error;
 		}
+		list($files, $file_error) = count($errors) === 0 ? PouchDownloads::saveUploads($this->config, $_FILES['downloads'] ?? null, PouchDownloads::MAX_PER_PRODUCT) : array(array(), null);
+		if($file_error){
+			$errors['downloads'] = $file_error;
+		}
 		if(count($errors) === 0){
 			$now = date('Y-m-d H:i:s');
 			$product['created_at'] = $now;
@@ -54,6 +58,7 @@ class AdminProductsController extends AdminController{
 				PouchInventory::record($this->db, $id, null, $product['inventory'], 'created', null, $this->admin);
 			}
 			PouchImages::attach($this->db, $id, $images);
+			PouchDownloads::attach($this->db, $id, $files);
 			if(count($options) > 0){
 				PouchVariants::sync($this->db, $id, $options, array(), array('price_cents' => $product['price_cents'], 'compare_at_cents' => $product['compare_at_cents'], 'inventory' => 0));
 			}
@@ -83,6 +88,11 @@ class AdminProductsController extends AdminController{
 		if($image_error){
 			$errors['images'] = $image_error;
 		}
+		//Saved only when everything else is fine, so a big file isn't uploaded twice for nothing
+		list($files, $file_error) = count($errors) === 0 ? PouchDownloads::saveUploads($this->config, $_FILES['downloads'] ?? null, PouchDownloads::MAX_PER_PRODUCT - PouchDownloads::count($this->db, $existing['id'])) : array(array(), null);
+		if($file_error){
+			$errors['downloads'] = $file_error;
+		}
 		if(count($errors) === 0){
 			$product['updated_at'] = date('Y-m-d H:i:s');
 			$product['options_json'] = count($options) > 0 ? json_encode($options, JSON_UNESCAPED_UNICODE) : null;
@@ -93,6 +103,7 @@ class AdminProductsController extends AdminController{
 			}
 			PouchImages::saveAltText($this->db, $existing['id'], isset($_POST['image_alt']) && is_array($_POST['image_alt']) ? $_POST['image_alt'] : array());
 			PouchImages::attach($this->db, $existing['id'], $images);
+			PouchDownloads::attach($this->db, $existing['id'], $files);
 			$message = $product['name'].' was saved.';
 			if(count($options) > 0 || $has_variants){
 				//New variants start at the lowest current price, with no stock
@@ -172,6 +183,14 @@ class AdminProductsController extends AdminController{
 		$this->redirect('/admin/products/edit/'.$image['product_id'].'#images');
 	}
 
+	//POST /admin/products/remove-file/{file id}
+	function remove_file(){
+		$file = $this->findOr404('product_files');
+		PouchDownloads::remove($this->db, $this->config, $file);
+		flash('notice', $file['name'].' was removed.');
+		$this->redirect('/admin/products/edit/'.$file['product_id'].'#downloads');
+	}
+
 	//POST /admin/products/move-image/{image id} with direction=up or down
 	function move_image(){
 		$image = $this->findOr404('product_images');
@@ -190,6 +209,7 @@ class AdminProductsController extends AdminController{
 			flash('notice', $product['name'].' appears on orders, so it was archived instead of deleted.');
 		}else{
 			PouchImages::deleteFilesFor($this->db, array($product['id']), PouchImages::files($this->config));
+			PouchDownloads::deleteFilesFor($this->db, $this->config, array($product['id']));
 			$this->db->where('id', $product['id']);
 			$this->db->delete('products');
 			flash('notice', $product['name'].' was deleted.');
@@ -236,6 +256,7 @@ class AdminProductsController extends AdminController{
 		$this->values['categories'] = PouchCatalog::categories($this->db);
 		$this->values['history'] = $product['id'] ? PouchInventory::history($this->db, $product['id'], 25) : array();
 		$this->values['images'] = $product['id'] ? PouchImages::forProduct($this->db, $product['id']) : array();
+		$this->values['files'] = $product['id'] ? PouchDownloads::filesFor($this->db, $product['id']) : array();
 		//Alt text as typed, when the form is shown again with errors
 		$this->values['image_alt'] = $raw !== null && isset($raw['image_alt']) && is_array($raw['image_alt']) ? $raw['image_alt'] : array();
 		$this->title($title);

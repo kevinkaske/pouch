@@ -136,6 +136,7 @@ final class PouchApi{
 			'sku' => $product['sku'],
 			'track_inventory' => (bool)$product['track_inventory'],
 			'inventory' => (int)$product['inventory'],
+			'digital' => (bool)$product['is_digital'],
 			'weight_grams' => $product['weight_grams'] === null ? null : (int)$product['weight_grams'],
 			'tax_class' => self::taxClass($db, $product['tax_class_id']),
 			'options' => array_map(function($option){ return $option['name']; }, $options),
@@ -175,6 +176,7 @@ final class PouchApi{
 			'currency' => $order['currency'],
 			'subtotal_cents' => (int)$order['subtotal_cents'],
 			'discount' => $order['discount_code'] === null ? null : array('code' => $order['discount_code'], 'amount_cents' => (int)$order['discount_cents']),
+			'requires_shipping' => (bool)$order['requires_shipping'],
 			'shipping' => array('name' => $order['shipping_rate_name'], 'amount_cents' => (int)$order['shipping_cents'], 'weight_grams' => $order['weight_grams'] === null ? null : (int)$order['weight_grams']),
 			'tax' => array(
 				'name' => $order['tax_name'],
@@ -213,6 +215,7 @@ final class PouchApi{
 					'id' => (int)$item['id'],
 					'product_id' => $item['product_id'] === null ? null : (int)$item['product_id'],
 					'variant_id' => $item['variant_id'] === null ? null : (int)$item['variant_id'],
+					'digital' => (bool)$item['is_digital'],
 					'name' => $item['name'],
 					'variant_name' => $item['variant_name'],
 					'sku' => $item['sku'],
@@ -290,7 +293,7 @@ final class PouchApi{
 		'name' => 'name', 'slug' => 'handle', 'description' => 'description', 'price' => 'price_cents',
 		'compare_at' => 'compare_at_cents', 'sku' => 'sku', 'track_inventory' => 'track_inventory',
 		'inventory' => 'inventory', 'status' => 'status', 'category_id' => 'category_id',
-		'weight_grams' => 'weight_grams', 'tax_class_id' => 'tax_class_id',
+		'weight_grams' => 'weight_grams', 'tax_class_id' => 'tax_class_id', 'is_digital' => 'digital',
 	);
 
 	//Turns an API product body into the admin form's input for
@@ -348,11 +351,13 @@ final class PouchApi{
 				}
 			}
 		}
-		if(array_key_exists('track_inventory', $body)){
-			if(!is_bool($body['track_inventory'])){
-				$errors['track_inventory'] = 'Must be true or false.';
-			}else{
-				$input['track_inventory'] = $body['track_inventory'] ? '1' : '';
+		foreach(array('track_inventory' => 'track_inventory', 'digital' => 'is_digital') as $field => $form){
+			if(array_key_exists($field, $body)){
+				if(!is_bool($body[$field])){
+					$errors[$field] = 'Must be true or false.';
+				}else{
+					$input[$form] = $body[$field] ? '1' : '';
+				}
 			}
 		}
 		return array($input, $errors);

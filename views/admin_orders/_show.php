@@ -64,7 +64,7 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 				<table class="totals">
 					<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
 					<?php if($o['discount_code'] !== null){ ?><tr><td>Discount <code><?php echo h($o['discount_code']); ?></code></td><td><?php echo (int)$o['discount_cents'] > 0 ? '−'.h(money($o['discount_cents'], $o['currency'])) : 'Free shipping'; ?></td></tr><?php } ?>
-					<tr><td><?php echo h(PouchOrders::shippingLabel($o)); ?></td><td><?php echo h(money($o['shipping_cents'], $o['currency'])); ?></td></tr>
+					<?php if($o['requires_shipping']){ ?><tr><td><?php echo h(PouchOrders::shippingLabel($o)); ?></td><td><?php echo h(money($o['shipping_cents'], $o['currency'])); ?></td></tr><?php } ?>
 					<?php if(!$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 					<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
 					<?php if($o['tax_included']){ ?><tr><td class="muted"><?php echo h(PouchOrders::taxLabel($o)); ?></td><td class="muted"><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
@@ -131,7 +131,24 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 					<button class="button" type="submit">Mark as fulfilled</button>
 				</form>
 			</section>
-		<?php }elseif($o['status'] === 'fulfilled'){ ?>
+		<?php } ?>
+		<?php if(count($view_data['downloads']) > 0){ ?>
+			<section class="card" aria-labelledby="order-downloads-heading">
+				<h2 id="order-downloads-heading">Downloads</h2>
+				<?php if($view_data['downloads_problem'] !== null){ ?><p class="muted"><?php echo h($view_data['downloads_problem']); ?></p><?php } ?>
+				<div class="table-wrap">
+					<table class="data">
+						<thead><tr><th scope="col">File</th><th scope="col" class="num">Downloads</th></tr></thead>
+						<tbody>
+							<?php foreach($view_data['downloads'] as $file){ ?>
+								<tr><td><?php echo h($file['name']); ?></td><td class="num"><?php echo (int)$file['download_count']; ?><?php echo $file['remaining'] !== null ? ' of '.(int)$application_data['settings']['download_limit'] : ''; ?></td></tr>
+							<?php } ?>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		<?php } ?>
+		<?php if($o['status'] === 'fulfilled' && $o['requires_shipping']){ ?>
 			<section class="card" aria-labelledby="tracking-heading">
 				<h2 id="tracking-heading">Shipment</h2>
 				<?php if($o['tracking_number']){ ?>
@@ -190,14 +207,9 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 			</dl>
 		</section>
 		<section class="card" aria-labelledby="ship-heading">
-			<h2 id="ship-heading">Ship to</h2>
-			<address class="address">
-				<?php echo h($o['customer_name']); ?><br>
-				<?php echo h($o['address_line1']); ?><br>
-				<?php if($o['address_line2']){ ?><?php echo h($o['address_line2']); ?><br><?php } ?>
-				<?php echo h($o['city']); ?><?php if($o['region']){ ?>, <?php echo h($o['region']); ?><?php } ?> <?php echo h($o['postal_code']); ?><br>
-				<?php echo h(PouchCountries::LIST[$o['country']] ?? $o['country']); ?>
-			</address>
+			<h2 id="ship-heading"><?php echo $o['requires_shipping'] ? 'Ship to' : 'Address'; ?></h2>
+			<?php if(!$o['requires_shipping']){ ?><p class="hint">Nothing to ship: everything on this order is a download.</p><?php } ?>
+			<address class="address"><?php echo orderAddress($o); ?></address>
 			<?php if($o['shipping_rate_name'] !== null || $o['weight_grams'] !== null){ ?>
 				<p class="muted"><?php echo h(implode(' · ', array_filter(array($o['shipping_rate_name'], $o['weight_grams'] !== null ? PouchWeight::format($o['weight_grams'], $application_data['settings']['weight_unit']) : null)))); ?></p>
 			<?php } ?>

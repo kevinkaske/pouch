@@ -58,11 +58,13 @@ class CheckoutController extends ApplicationController{
 
 	//POST /checkout/place
 	function place(){
-		list($customer, $errors) = PouchOrders::validateCustomer($_POST);
+		$lines = PouchCart::fromSession()->lines($this->db)[0];
+		$needs_shipping = PouchCart::needsShipping($lines);
+		list($customer, $errors) = PouchOrders::validateCustomer($_POST, $needs_shipping);
 		$rate_id = PouchText::input($_POST['shipping_rate'] ?? '');
-		if(count($errors) === 0){
-			$weight = PouchCart::weight(PouchCart::fromSession()->lines($this->db)[0]);
-			list($rate, $problem) = PouchOrders::shippingFor($this->db, $customer, $rate_id !== '' ? $rate_id : null, $weight);
+		$rate = null;
+		if(count($errors) === 0 && $needs_shipping){
+			list($rate, $problem) = PouchOrders::shippingFor($this->db, $customer, $rate_id !== '' ? $rate_id : null, PouchCart::weight($lines));
 			if($rate === null){
 				$errors[PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']) === null ? 'country' : 'shipping_rate'] = $problem;
 			}
@@ -70,7 +72,7 @@ class CheckoutController extends ApplicationController{
 		if(count($errors) === 0){
 			try{
 				$provider = PouchPayments::active($this->settings, $this->config);
-				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null, $rate['id'], $_SESSION[PouchGiftCards::SESSION_KEY] ?? null);
+				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null, $rate ? $rate['id'] : null, $_SESSION[PouchGiftCards::SESSION_KEY] ?? null);
 				unset($_SESSION[PouchDiscounts::SESSION_KEY], $_SESSION[PouchGiftCards::SESSION_KEY]);
 				$this->db->where('id', $order['id']);
 				PouchCartReminders::orderPlaced($this->db, $_SESSION[PouchCartReminders::SESSION_KEY] ?? null, $this->db->getOne('orders'));
@@ -79,7 +81,8 @@ class CheckoutController extends ApplicationController{
 					//The order belongs to the account it was placed from, whatever email was typed
 					$this->db->where('id', $order['id']);
 					$this->db->update('orders', array('customer_id' => $this->customer['id']));
-					if(!empty($_POST['save_address'])){
+					//An order of downloads may have no street address to save
+					if(!empty($_POST['save_address']) && $needs_shipping){
 						PouchCustomers::saveAddress($this->db, $this->customer, $customer);
 					}
 				}
@@ -166,18 +169,20 @@ class CheckoutController extends ApplicationController{
 			flash('error', $reason.' It was removed from your cart.');
 			return false;
 		}
-		$zone = PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']);
+		$needs_shipping = PouchCart::needsShipping($lines);
+		$zone = $needs_shipping ? PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']) : null;
 		$weight = PouchCart::weight($lines);
 		$rates = $zone ? PouchShipping::available($zone['rates'], $weight) : array();
 		$rate = PouchShipping::choose($rates, $rate_id !== null && $rate_id !== '' ? $rate_id : null) ?? ($rates[0] ?? null);
+		$this->values['needs_shipping'] = $needs_shipping;
 		$tax_rates = PouchTaxes::ratesFor($this->db, $customer['country'], $customer['region'], array_column($lines, 'tax_class_id'));
 		$this->values['lines'] = $lines;
 		$this->values['discount'] = $discount;
 		$this->values['rates'] = $rates;
 		$this->values['rate'] = $rate;
-		$this->values['ships_to'] = $zone !== null;
+		$this->values['ships_to'] = $zone !== null || !$needs_shipping;
 		$this->values['country_name'] = PouchCountries::LIST[$customer['country']] ?? $customer['country'];
-		$this->values['too_heavy'] = $zone !== null && count($rates) === 0;
+		$this->values['too_heavy'] = $needs_shipping && $zone !== null && count($rates) === 0;
 		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount, $rate, $tax_rates, PouchCart::taxLines($lines));
 		$this->values['goods_cents'] = $subtotal - $this->values['totals']['discount_cents'];
 		$this->values['gift_card'] = $gift_card;

@@ -13,7 +13,7 @@ $settings = $application_data['settings'];
 	<div>
 		<?php if($o['status'] === 'fulfilled'){ ?>
 			<div class="notice-box">
-				<strong>Your order has shipped.</strong>
+				<strong><?php echo $o['requires_shipping'] ? 'Your order has shipped.' : 'Your order is complete.'; ?></strong>
 				<?php if($o['tracking_number']){ ?>
 					<p>
 						<?php if($o['tracking_carrier']){ ?><?php echo h($o['tracking_carrier']); ?> tracking number:<?php }else{ ?>Tracking number:<?php } ?>
@@ -48,6 +48,30 @@ $settings = $application_data['settings'];
 				<?php echo paragraphs($settings['payment_instructions']); ?>
 			</div>
 		<?php } ?>
+		<?php if($view_data['has_downloads']){ ?>
+			<section class="downloads" aria-labelledby="downloads-heading">
+				<h2 id="downloads-heading">Downloads</h2>
+				<?php if($view_data['downloads_problem'] !== null){ ?>
+					<p class="muted"><?php echo h($view_data['downloads_problem']); ?></p>
+				<?php }elseif(count($view_data['downloads']) === 0){ ?>
+					<p class="muted">The files aren't ready yet. We'll email you when they are.</p>
+				<?php }else{ ?>
+					<ul class="download-list">
+						<?php foreach($view_data['downloads'] as $file){ ?>
+							<li>
+								<?php if($file['remaining'] === 0){ ?>
+									<span><?php echo h($file['name']); ?></span> <span class="stock-note">Downloaded the most times allowed</span>
+								<?php }else{ ?>
+									<a class="button button-secondary" href="<?php echo h($file['url']); ?>" download>Download <?php echo h($file['name']); ?></a>
+									<span class="stock-note"><?php echo h(PouchDownloads::size($file['size_bytes'])); ?><?php echo $file['remaining'] !== null ? ' · '.(int)$file['remaining'].' '.($file['remaining'] === 1 ? 'download' : 'downloads').' left' : ''; ?></span>
+								<?php } ?>
+							</li>
+						<?php } ?>
+					</ul>
+					<?php $expires = PouchDownloads::expiresAt($o, $settings); if($expires !== null){ ?><p class="stock-note">Links work until <?php echo h(formatDate($expires, false)); ?>.</p><?php } ?>
+				<?php } ?>
+			</section>
+		<?php } ?>
 		<?php foreach($view_data['returns'] as $r){ if(!in_array($r['status'], array('requested', 'approved', 'declined'), true)){ continue; } ?>
 			<div class="notice-box return-status">
 				<?php if($r['status'] === 'requested'){ ?>
@@ -77,20 +101,14 @@ $settings = $application_data['settings'];
 				<?php } ?>
 			</tbody>
 		</table>
-		<h2 style="margin-top: 32px">Shipping to</h2>
-		<address class="address">
-			<?php echo h($o['customer_name']); ?><br>
-			<?php echo h($o['address_line1']); ?><br>
-			<?php if($o['address_line2']){ ?><?php echo h($o['address_line2']); ?><br><?php } ?>
-			<?php echo h($o['city']); ?><?php if($o['region']){ ?>, <?php echo h($o['region']); ?><?php } ?> <?php echo h($o['postal_code']); ?><br>
-			<?php echo h(PouchCountries::LIST[$o['country']] ?? $o['country']); ?>
-		</address>
+		<h2 style="margin-top: 32px"><?php echo $o['requires_shipping'] ? 'Shipping to' : 'Your details'; ?></h2>
+		<address class="address"><?php echo orderAddress($o); ?></address>
 	</div>
 	<aside class="summary" aria-label="Order total">
 		<table>
 			<tr><td>Subtotal</td><td><?php echo h(money($o['subtotal_cents'], $o['currency'])); ?></td></tr>
 			<?php if((int)$o['discount_cents'] > 0){ ?><tr><td>Discount <span class="tag"><?php echo h($o['discount_code']); ?></span></td><td>−<?php echo h(money($o['discount_cents'], $o['currency'])); ?></td></tr><?php } ?>
-			<tr><td><?php echo h(PouchOrders::shippingLabel($o)); ?></td><td><?php echo (int)$o['shipping_cents'] === 0 ? 'Free' : h(money($o['shipping_cents'], $o['currency'])); ?></td></tr>
+			<?php if($o['requires_shipping']){ ?><tr><td><?php echo h(PouchOrders::shippingLabel($o)); ?></td><td><?php echo (int)$o['shipping_cents'] === 0 ? 'Free' : h(money($o['shipping_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<?php if((int)$o['tax_cents'] > 0 && !$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
 			<?php if((int)$o['tax_cents'] > 0 && $o['tax_included']){ ?><tr class="included"><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>

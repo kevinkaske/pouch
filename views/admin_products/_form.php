@@ -132,6 +132,11 @@ $track_inventory_field = function() use ($p){ ?>
 			</section>
 			<section class="card" aria-labelledby="shipping-tax-heading">
 				<h2 id="shipping-tax-heading">Shipping and tax</h2>
+				<input type="hidden" name="has_digital_field" value="1">
+				<div class="field check">
+					<input id="field-is_digital" type="checkbox" name="is_digital" value="1"<?php echo !empty($p['is_digital']) ? ' checked' : ''; ?>>
+					<label for="field-is_digital">Digital product <span class="hint">A download, such as an ebook or a pattern: no shipping. Buyers get the files below once they've paid.</span></label>
+				</div>
 				<div class="field">
 					<label for="field-weight">Weight <span class="muted">(optional)</span></label>
 					<span class="hint">With its packaging, for shipping rates by weight.<?php echo $has_variants ? ' Variants can have their own.' : ''; ?></span>
@@ -152,6 +157,29 @@ $track_inventory_field = function() use ($p){ ?>
 					</div>
 				<?php }else{ ?>
 					<p class="hint">Taxed at your standard rates. To tax some products differently, such as reduced-rate or exempt items, add a tax class in <a href="<?php echo appUrl('/admin/taxes'); ?>">Taxes</a>.</p>
+				<?php } ?>
+			</section>
+			<section class="card" id="downloads" aria-labelledby="downloads-heading">
+				<h2 id="downloads-heading">Downloads</h2>
+				<?php $files = $view_data['files']; ?>
+				<?php if(count($files) > 0){ ?>
+					<ul class="file-list">
+						<?php foreach($files as $file){ ?>
+							<li>
+								<span><?php echo h($file['name']); ?> <span class="muted"><?php echo h(PouchDownloads::size($file['size_bytes'])); ?></span></span>
+								<button class="button-link danger" type="submit" formaction="<?php echo appUrl('/admin/products/remove-file/'.(int)$file['id']); ?>" formnovalidate data-confirm="Remove <?php echo h($file['name']); ?>? Buyers who haven't downloaded it yet won't be able to.">Remove<span class="visually-hidden"> <?php echo h($file['name']); ?></span></button>
+							</li>
+						<?php } ?>
+					</ul>
+					<?php if(empty($p['is_digital'])){ ?><p class="notice-inline">These files are only sent when <strong>Digital product</strong> is ticked.</p><?php } ?>
+				<?php } ?>
+				<?php if(count($files) < PouchDownloads::MAX_PER_PRODUCT){ ?>
+					<div class="field">
+						<label for="field-downloads"><?php echo count($files) > 0 ? 'Add files' : 'Upload files'; ?></label>
+						<span class="hint">For digital products: what buyers download. Any type, up to <?php echo h(PouchDownloads::size(PouchDownloads::maxBytes($config))); ?> each, <?php echo PouchDownloads::MAX_PER_PRODUCT; ?> per product. Every variant gets the same files.</span>
+						<input id="field-downloads" type="file" name="downloads[]" multiple<?php echo fieldErrorAttrs($e, 'downloads'); ?>>
+						<?php echo fieldError($e, 'downloads'); ?>
+					</div>
 				<?php } ?>
 			</section>
 			<section class="card" id="images" aria-labelledby="image-heading">

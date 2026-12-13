@@ -39,17 +39,19 @@ final class PouchOrders{
 		return isset(self::TRANSITIONS[$from]) && in_array($to, self::TRANSITIONS[$from], true);
 	}
 
-	//Validates the checkout form. Returns array($clean, $errors).
-	public static function validateCustomer(array $input){
+	//Validates the checkout form. Returns array($clean, $errors). Without
+	//$needs_shipping (only downloads), the street address is optional: the
+	//country and region are still needed for tax.
+	public static function validateCustomer(array $input, $needs_shipping = true){
 		$fields = array(
 			'email' => array('Email', 190, true),
 			'phone' => array('Phone', 40, false),
 			'customer_name' => array('Full name', 190, true),
-			'address_line1' => array('Address', 190, true),
+			'address_line1' => array('Address', 190, $needs_shipping),
 			'address_line2' => array('Apartment, suite, etc.', 190, false),
-			'city' => array('City', 120, true),
+			'city' => array('City', 120, $needs_shipping),
 			'region' => array('State / province / region', 120, false),
-			'postal_code' => array('Postal code', 20, true),
+			'postal_code' => array('Postal code', 20, $needs_shipping),
 			'country' => array('Country', 2, true),
 			'notes' => array('Order notes', 1000, false),
 		);
@@ -130,15 +132,20 @@ final class PouchOrders{
 			}
 		}
 		$weight = PouchCart::weight($lines);
-		list($rate, $problem) = self::shippingFor($db, $customer, $shipping_rate_id, $weight);
-		if($rate === null){
-			throw new PouchCheckoutException($problem);
+		$needs_shipping = PouchCart::needsShipping($lines);
+		$rate = null;
+		if($needs_shipping){
+			list($rate, $problem) = self::shippingFor($db, $customer, $shipping_rate_id, $weight);
+			if($rate === null){
+				throw new PouchCheckoutException($problem);
+			}
 		}
 		$tax_rates = PouchTaxes::ratesFor($db, $customer['country'], $customer['region'], array_column($lines, 'tax_class_id'));
 		$totals = PouchTotals::calculate($subtotal, $settings, $discount, $rate, $tax_rates, PouchCart::taxLines($lines));
 		$line_shares = $totals['lines'];
 		unset($totals['lines']);
 		$totals['weight_grams'] = $weight > 0 ? $weight : null;
+		$totals['requires_shipping'] = $needs_shipping ? 1 : 0;
 		$card = null;
 		if($gift_card_id !== null){
 			$card = PouchGiftCards::findById($db, $gift_card_id);
@@ -218,6 +225,7 @@ final class PouchOrders{
 					'variant_id' => $variant ? $variant['id'] : null,
 					'name' => $product['name'],
 					'variant_name' => $line['variant_name'],
+					'is_digital' => !empty($line['digital']) ? 1 : 0,
 					'sku' => $variant ? $variant['sku'] : $product['sku'],
 					'unit_price_cents' => $line['unit_price_cents'],
 					'quantity' => $line['quantity'],
@@ -327,6 +335,11 @@ final class PouchOrders{
 		}catch(Throwable $e){
 			$db->rollback();
 			throw $e;
+		}
+		//Nothing to ship: an order of downloads is done once it's paid
+		if($status === 'paid' && isset($order['requires_shipping']) && !(int)$order['requires_shipping']){
+			$db->where('id', $order['id']);
+			self::changeStatus($db, $db->getOne('orders'), 'fulfilled', null, array(), 'Fulfilled automatically: everything on this order is a download.');
 		}
 		return true;
 	}

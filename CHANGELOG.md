@@ -124,6 +124,15 @@ each release says how to upgrade.
   and on the new **Abandoned checkouts** page (from Orders), which also shows reminders sent and paid recovered
   orders. Run the new `send_cart_reminders` job every 15 minutes; saved checkouts are deleted after 30 days, and when
   a customer deletes their account.
+- Digital products: tick **Digital product** on a product and upload its files (up to 10, 200 MB each by default,
+  set in `$config['downloads']`; PHP's upload limits apply too). Files are kept in `storage/downloads/`, outside
+  `public/`, so they're only reachable through a buyer's download link. A cart of downloads checks out with just a
+  name, email, country and region (for tax), and no shipping; a mixed cart ships only the physical items. Once an
+  order is paid, its download links appear on the order page and in the confirmation email (or a "downloads ready"
+  email when the store marks a manual order paid), and an order of only downloads is fulfilled automatically.
+  **Settings → Downloads** sets how many times each file can be downloaded (5 by default) and for how many days (30).
+  Cancelled and fully refunded orders lose their downloads, and downloads can't be returned through the return form.
+  The API has `digital` on products and order items, and `requires_shipping` on orders.
 - Fixed: the Settings page showed the new return window empty and couldn't be saved until it was filled in. Its
   fields now come from the settings validator, so new settings can't be left out.
 - Fixed: finishing a refund also wrote its order's refunded total onto every other order. Upgrading recounts each
