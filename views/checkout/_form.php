@@ -10,7 +10,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 ?>
 <h1>Checkout</h1>
 <div class="checkout">
-	<form method="post" action="<?php echo appUrl('/checkout/place'); ?>" novalidate id="checkout-form" data-quote-url="<?php echo h(appUrl('/checkout/quote')); ?>">
+	<form method="post" action="<?php echo appUrl('/checkout/place'); ?>" novalidate id="checkout-form" data-quote-url="<?php echo h(appUrl('/checkout/quote')); ?>"<?php echo $view_data['cart_reminders'] ? ' data-remember-url="'.h(appUrl('/checkout/remember')).'"' : ''; ?>>
 		<?php echo csrfField(); ?>
 		<?php echo errorSummary($e); ?>
 		<?php $account = $application_data['customer']; ?>
@@ -22,6 +22,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 		<fieldset>
 			<legend>Contact</legend>
 			<?php echo $field('email', 'Email', 'email', 'email'); ?>
+			<?php if($view_data['cart_reminders']){ ?><p class="stock-note" id="cart-reminder-note">If you don't finish checking out, we may email you one reminder about your cart.</p><?php } ?>
 			<?php echo $field('phone', 'Phone', 'tel', 'tel', true); ?>
 		</fieldset>
 		<fieldset>

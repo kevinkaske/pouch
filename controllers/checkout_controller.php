@@ -1,6 +1,6 @@
 <?php
 class CheckoutController extends ApplicationController{
-	public $post_only_actions = array('place');
+	public $post_only_actions = array('place', 'remember');
 
 	//GET /checkout
 	function index(){
@@ -17,6 +17,17 @@ class CheckoutController extends ApplicationController{
 		}
 		$this->values['save_address'] = true;
 		$this->prepare($customer, array(), null);
+		if($this->customer !== null){
+			$this->rememberCheckout($this->customer['email']);
+		}
+	}
+
+	//POST /checkout/remember with email: saves the checkout for a cart reminder,
+	//called by the checkout page's script when the email is filled in
+	function remember(){
+		header('Cache-Control: no-store');
+		$this->rememberCheckout(PouchText::input($_POST['email'] ?? ''));
+		$this->halt(204, '');
 	}
 
 	//GET /checkout/quote?country=&region=&shipping_rate=: the shipping choices
@@ -61,6 +72,9 @@ class CheckoutController extends ApplicationController{
 				$provider = PouchPayments::active($this->settings, $this->config);
 				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null, $rate['id'], $_SESSION[PouchGiftCards::SESSION_KEY] ?? null);
 				unset($_SESSION[PouchDiscounts::SESSION_KEY], $_SESSION[PouchGiftCards::SESSION_KEY]);
+				$this->db->where('id', $order['id']);
+				PouchCartReminders::orderPlaced($this->db, $_SESSION[PouchCartReminders::SESSION_KEY] ?? null, $this->db->getOne('orders'));
+				unset($_SESSION[PouchCartReminders::SESSION_KEY]);
 				if($this->customer !== null){
 					//The order belongs to the account it was placed from, whatever email was typed
 					$this->db->where('id', $order['id']);
@@ -86,8 +100,26 @@ class CheckoutController extends ApplicationController{
 			}
 		}
 		//Show the form again with the shopper's answers (views/checkout/place.php)
+		if(!isset($errors['email'])){
+			$this->rememberCheckout($customer['email']);
+		}
 		$this->values['save_address'] = !empty($_POST['save_address']);
 		$this->prepare($customer, $errors, $rate_id);
+	}
+
+	private function rememberCheckout($email){
+		if(!PouchCartReminders::enabled($this->settings)){
+			return;
+		}
+		$cart = PouchCart::fromSession();
+		list($lines, $subtotal) = $cart->lines($this->db);
+		if(count($lines) === 0){
+			return;
+		}
+		$id = PouchCartReminders::remember($this->db, $this->settings, $email, $this->customer !== null ? (int)$this->customer['id'] : null, $cart->items(), $subtotal, $_SESSION[PouchCartReminders::SESSION_KEY] ?? null);
+		if($id !== null){
+			$_SESSION[PouchCartReminders::SESSION_KEY] = $id;
+		}
 	}
 
 	private function sendToPayment(PouchPaymentProvider $provider, array $order){
@@ -107,6 +139,7 @@ class CheckoutController extends ApplicationController{
 		$this->values['customer'] = $customer;
 		$this->values['errors'] = $errors;
 		$provider = PouchPayments::active($this->settings, $this->config);
+		$this->values['cart_reminders'] = PouchCartReminders::enabled($this->settings);
 		$this->values['pay_online'] = $provider !== null && $this->values['totals']['due_cents'] > 0 ? $provider->name() : null;
 		$this->title('Checkout');
 		$this->seo(array('noindex' => true));

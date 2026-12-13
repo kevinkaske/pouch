@@ -1,6 +1,6 @@
 <?php
 class CartController extends ApplicationController{
-	public $post_only_actions = array('add', 'update', 'remove', 'apply_discount', 'remove_discount', 'remove_gift_card');
+	public $post_only_actions = array('add', 'update', 'remove', 'apply_discount', 'remove_discount', 'remove_gift_card', 'confirm_stop_reminders');
 
 	//GET /cart
 	function index(){
@@ -104,6 +104,47 @@ class CartController extends ApplicationController{
 			flash('notice', 'Discount code '.$discount['code'].' was applied: '.PouchDiscounts::describe($discount, $this->settings['currency']).'.');
 		}
 		$this->redirect('/cart');
+	}
+
+	//GET /cart/restore/{token}: the link in a cart reminder. Puts the saved
+	//items back in this browser's cart.
+	function restore(){
+		$checkout = PouchCartReminders::findByToken($this->db, $this->id);
+		if($checkout === null){
+			flash('error', 'That cart link has expired. Your items may still be in the store.');
+			$this->redirect('/products');
+		}
+		PouchCartReminders::restoreInto(PouchCart::fromSession(), $checkout);
+		//An order from here counts as recovered by the reminder
+		if(in_array($checkout['status'], array('open', 'reminded'), true)){
+			$_SESSION[PouchCartReminders::SESSION_KEY] = (int)$checkout['id'];
+		}
+		flash('notice', 'Welcome back! Your cart is ready.');
+		$this->redirect('/cart');
+	}
+
+	//GET /cart/reminders/stop/{token}: asks before stopping, so link checkers
+	//in email apps can't do it by opening the link
+	function stop_reminders(){
+		$this->values['checkout'] = $this->reminderCheckout();
+		$this->title('Stop cart reminders');
+		$this->seo(array('noindex' => true));
+	}
+
+	//POST /cart/reminders/stop/confirm/{token}
+	function confirm_stop_reminders(){
+		$checkout = $this->reminderCheckout();
+		PouchCartReminders::optOut($this->db, $checkout['email']);
+		flash('notice', 'Done. We won\'t send cart reminders to '.$checkout['email'].' again.');
+		$this->redirect('/products');
+	}
+
+	private function reminderCheckout(){
+		$checkout = PouchCartReminders::findByToken($this->db, $this->id);
+		if($checkout === null){
+			$this->notFound();
+		}
+		return $checkout;
 	}
 
 	//POST /cart/gift-card/remove

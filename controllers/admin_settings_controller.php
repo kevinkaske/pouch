@@ -2,21 +2,12 @@
 class AdminSettingsController extends AdminController{
 	public $post_only_actions = array('update', 'test_email');
 
+	//The settings this form edits: every one the validator checks
+	const CHECKBOXES = array('low_stock_alerts', 'cart_reminders');
+
 	//GET /admin/settings
 	function index(){
-		$s = $this->settings;
-		$this->form(array(
-			'store_name' => $s['store_name'],
-			'store_tagline' => $s['store_tagline'],
-			'store_description' => $s['store_description'],
-			'contact_email' => $s['contact_email'],
-			'currency' => $s['currency'],
-			'weight_unit' => $s['weight_unit'],
-			'payment_provider' => $s['payment_provider'],
-			'payment_instructions' => $s['payment_instructions'],
-			'low_stock_threshold' => $s['low_stock_threshold'],
-			'low_stock_alerts' => $s['low_stock_alerts'],
-		), array());
+		$this->form(array_intersect_key($this->settings, array_flip(self::fieldNames())), array());
 	}
 
 	//POST /admin/settings/update
@@ -27,12 +18,16 @@ class AdminSettingsController extends AdminController{
 			flash('notice', 'Settings were saved.');
 			$this->redirect('/admin/settings');
 		}
+		//Show the form again with what was typed
 		$fields = array();
-		foreach(array('store_name', 'store_tagline', 'store_description', 'contact_email', 'currency', 'weight_unit', 'payment_provider', 'payment_instructions', 'low_stock_threshold') as $name){
-			$fields[$name] = PouchText::input($_POST[$name] ?? '');
+		foreach(self::fieldNames() as $name){
+			$fields[$name] = in_array($name, self::CHECKBOXES, true) ? (!empty($_POST[$name]) ? '1' : '0') : PouchText::input($_POST[$name] ?? '');
 		}
-		$fields['low_stock_alerts'] = !empty($_POST['low_stock_alerts']) ? '1' : '0';
 		$this->form($fields, $errors);
+	}
+
+	private static function fieldNames(){
+		return array_keys(PouchSettings::validate(array())[0]);
 	}
 
 	//POST /admin/settings/test-email: send a test to the signed-in admin

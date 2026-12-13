@@ -152,6 +152,24 @@ document.addEventListener('DOMContentLoaded', function () {
       }).catch(function () {});
     };
 
+    // Cart reminders: save the checkout once the shopper gives an email
+    var rememberUrl = checkout.getAttribute('data-remember-url');
+    var email = document.getElementById('field-email');
+    if (rememberUrl && email) {
+      var remembered = '';
+      email.addEventListener('change', function () {
+        var value = email.value.trim();
+        if (value === remembered || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) { return; }
+        remembered = value;
+        fetch(rememberUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content },
+          body: new URLSearchParams({ email: value })
+        }).catch(function () {});
+      });
+    }
+
     country.addEventListener('change', function () { swapRegionField(); refresh(); });
     regionInput().addEventListener('change', refresh);
     checkout.addEventListener('change', function (event) {

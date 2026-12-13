@@ -117,6 +117,15 @@ each release says how to upgrade.
   dashboard list requests waiting. Approve or decline on the order page, with an optional message: the customer is
   emailed, and approving also sends the store's return instructions (a new setting). **Refund this return** opens the
   refund form with the items, amount and refund method filled in, and marks the request refunded.
+- Cart reminders: turn on **Settings → Cart reminders** to email shoppers who give their email at checkout but don't
+  order. Each checkout gets one reminder after a delay you choose (4 hours by default; none for checkouts over 3 days
+  old), listing the cart with a link that puts it back in the shopper's cart. Checkout tells shoppers about it, and
+  every reminder has a link to stop them. Orders placed after a reminder are marked as recovered, on their timeline
+  and on the new **Abandoned checkouts** page (from Orders), which also shows reminders sent and paid recovered
+  orders. Run the new `send_cart_reminders` job every 15 minutes; saved checkouts are deleted after 30 days, and when
+  a customer deletes their account.
+- Fixed: the Settings page showed the new return window empty and couldn't be saved until it was filled in. Its
+  fields now come from the settings validator, so new settings can't be left out.
 - Fixed: finishing a refund also wrote its order's refunded total onto every other order. Upgrading recounts each
   order's refunded total from its own refunds.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.

@@ -71,7 +71,7 @@ provider, a hosted multi-store version) stay open.
   a code's balance at checkout (online payment covers the rest).
 - Customer returns (done): customers request a return from their order page within the store's return window;
   merchants approve or decline it, then refund it (to the original payment or store credit).
-- Abandoned cart emails: a reminder with a link back to the cart for shoppers who left checkout unfinished.
+- Abandoned cart emails (done): a reminder with a link back to the cart for shoppers who left checkout unfinished.
 - Digital products: downloads with no shipping, delivered by a private link after payment, with a download limit.
 - API and option fixes: API coverage for categories, discounts and refunds, a rate limit, and renaming an option's
   choice without losing its variant's price, SKU and stock.

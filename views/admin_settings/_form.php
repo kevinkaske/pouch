@@ -89,6 +89,14 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			<label for="field-low_stock_alerts">Email me when an order brings stock down to this level <span class="hint">Sent to the contact email, or to every admin if there isn't one.</span></label>
 		</div>
 	</section>
+	<section class="card" aria-labelledby="reminders-heading">
+		<h2 id="reminders-heading">Cart reminders</h2>
+		<div class="field check">
+			<input id="field-cart_reminders" type="checkbox" name="cart_reminders" value="1"<?php echo $f['cart_reminders'] === '1' ? ' checked' : ''; ?>>
+			<label for="field-cart_reminders">Email shoppers who start checking out but don't finish <span class="hint">One reminder, with a link back to their cart. Checkout tells shoppers about it, and every reminder has a link to stop them. Needs the <code>send_cart_reminders</code> job (see the README). Check your local rules on marketing emails first.</span></label>
+		</div>
+		<?php echo $text('cart_reminder_hours', 'Send the reminder after (hours)', 'How long after the shopper leaves checkout. Reminders aren\'t sent for checkouts over 3 days old.', 'number', ' min="1" max="48" inputmode="numeric" style="max-width: 160px"'); ?>
+	</section>
 	<section class="card" aria-labelledby="returns-heading">
 		<h2 id="returns-heading">Returns</h2>
 		<?php echo $text('return_window_days', 'Return window (days)', 'How long after an order ships (or is paid, if it isn\'t shipped) customers can ask for a return from their order page. 0 turns return requests off.', 'number', ' min="0" max="365" inputmode="numeric" style="max-width: 160px"'); ?>

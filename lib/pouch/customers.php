@@ -143,6 +143,7 @@ final class PouchCustomers{
 	//Removes the account. Orders stay (the store needs them) but are no longer
 	//linked to it.
 	public static function delete($db, array $customer){
+		PouchCartReminders::deleteFor($db, $customer['email']);
 		$db->where('email', self::normalizeEmail($customer['email']));
 		$db->delete('customer_sign_in_links');
 		$db->where('id', $customer['id']);

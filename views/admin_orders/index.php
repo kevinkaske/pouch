@@ -1,6 +1,9 @@
 <div class="page-header">
 	<h1>Orders</h1>
-	<a class="button button-secondary" href="<?php echo appUrl('/admin/orders/export'.($view_data['status'] !== '' ? '?status='.urlencode($view_data['status']) : '')); ?>">Export<?php echo $view_data['status'] !== '' ? ' '.h(strtolower(PouchOrders::label($view_data['status']))) : ''; ?> orders</a>
+	<div class="actions" style="margin: 0">
+		<?php if(PouchRoles::can($application_data['admin']['role'], 'admin_abandoned_checkouts')){ ?><a class="button button-secondary" href="<?php echo appUrl('/admin/abandoned-checkouts'); ?>">Abandoned checkouts</a><?php } ?>
+		<a class="button button-secondary" href="<?php echo appUrl('/admin/orders/export'.($view_data['status'] !== '' ? '?status='.urlencode($view_data['status']) : '')); ?>">Export<?php echo $view_data['status'] !== '' ? ' '.h(strtolower(PouchOrders::label($view_data['status']))) : ''; ?> orders</a>
+	</div>
 </div>
 <?php if($view_data['customer'] !== null){ ?>
 	<p class="filter-note">Orders from the account <strong><?php echo h($view_data['customer']['email']); ?></strong> · <a href="<?php echo appUrl('/admin/orders'); ?>">Show all orders</a></p>

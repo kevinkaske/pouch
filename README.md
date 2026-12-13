@@ -105,6 +105,10 @@ management — together in one small, approachable application you host yourself
 - Gift cards: issue them with any balance and email the code to the customer. Shoppers spend a card's balance at
   checkout and pay the rest as usual. Each card's history is kept, and you can change a balance or disable a card.
 
+**Cart reminders**
+- Optionally email shoppers who start checking out but don't finish: one reminder with a link back to their cart, a
+  link to stop reminders, and a count of recovered orders.
+
 **Payments**
 - Online payments with [Stripe Checkout](https://stripe.com/payments/checkout): shoppers pay on Stripe's hosted page,
   so card details never reach your server, and orders are marked paid automatically from Stripe's signed webhooks.
@@ -253,6 +257,7 @@ ago, since they contain sign-in and password reset links. Sending is handled by
 | --- | --- | --- |
 | `send_email` | Retries emails that couldn't be sent straight away, and deletes ones sent over 30 days ago. | Every 5 minutes |
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
+| `send_cart_reminders` | Emails shoppers who left checkout without ordering (when **Cart reminders** are on in Settings), and deletes saved checkouts after 30 days. | Every 15 minutes |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
 | `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images or after changing `$config['images']['sizes']`. | Once after upgrading, by hand |

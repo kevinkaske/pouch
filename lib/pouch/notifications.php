@@ -32,6 +32,16 @@ final class PouchNotifications{
 		), $settings, $config);
 	}
 
+	//One reminder about a checkout the shopper didn't finish. $lines are the
+	//cart's current lines (PouchCart::lines).
+	public static function cartReminder($db, array $checkout, array $lines, array $settings, array $config){
+		PouchMail::send($db, $checkout['email'], 'You left something in your '.$settings['store_name'].' cart', 'cart_reminder', array(
+			'lines' => $lines,
+			'cart_url' => appUrl('/cart/restore/'.$checkout['token']),
+			'stop_url' => appUrl('/cart/reminders/stop/'.$checkout['token']),
+		), $settings, $config);
+	}
+
 	//A customer asked for a return: tell the store
 	public static function returnRequested($db, $request_id, array $settings, array $config){
 		$request = PouchReturns::find($db, $request_id);

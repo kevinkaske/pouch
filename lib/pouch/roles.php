@@ -22,6 +22,7 @@ final class PouchRoles{
 		'admin_customers' => array('owner', 'manager'),
 		'admin_discounts' => array('owner', 'manager'),
 		'admin_gift_cards' => array('owner', 'manager'),
+		'admin_abandoned_checkouts' => array('owner', 'manager'),
 		'admin_reports' => array('owner', 'manager'),
 		'admin_shipping' => array('owner', 'manager'),
 		'admin_taxes' => array('owner', 'manager'),

@@ -16,6 +16,9 @@ final class PouchSettings{
 		'payment_instructions' => 'Thanks for your order! We will contact you by email with payment details before we ship.',
 		'low_stock_threshold' => '3',
 		'low_stock_alerts' => '1',
+		//Email shoppers who gave an email at checkout but didn't finish, once, after this many hours
+		'cart_reminders' => '0',
+		'cart_reminder_hours' => '4',
 		//Days after an order ships (or is paid) that customers can ask for a return; 0 turns it off
 		'return_window_days' => '30',
 		'return_instructions' => 'Reply to your approval email and we\'ll tell you where to send the items. Please pack them carefully and include your order number.',
@@ -120,6 +123,15 @@ final class PouchSettings{
 			$clean['low_stock_threshold'] = (string)(int)$clean['low_stock_threshold'];
 		}
 		$clean['low_stock_alerts'] = !empty($input['low_stock_alerts']) ? '1' : '0';
+
+		$clean['cart_reminders'] = !empty($input['cart_reminders']) ? '1' : '0';
+		$clean['cart_reminder_hours'] = PouchText::input($input['cart_reminder_hours'] ?? '4');
+		if(preg_match('/^\d{1,2}$/', $clean['cart_reminder_hours']) !== 1 || (int)$clean['cart_reminder_hours'] < 1 || (int)$clean['cart_reminder_hours'] > 48){
+			$errors['cart_reminder_hours'] = 'Enter a number of hours from 1 to 48.';
+			$clean['cart_reminder_hours'] = '4';
+		}else{
+			$clean['cart_reminder_hours'] = (string)(int)$clean['cart_reminder_hours'];
+		}
 
 		$clean['return_window_days'] = PouchText::input($input['return_window_days'] ?? '30');
 		if(preg_match('/^\d{1,3}$/', $clean['return_window_days']) !== 1 || (int)$clean['return_window_days'] > 365){
