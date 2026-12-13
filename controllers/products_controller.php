@@ -2,18 +2,17 @@
 class ProductsController extends ApplicationController{
 	const PER_PAGE = 24;
 
-	//GET /products, with optional ?q=search and ?page=2
+	//GET /products, with optional ?q=search, filters (see PouchListing) and ?page=2
 	function index(){
-		$q = PouchText::input($this->query_string['q'] ?? '');
-		$this->listProducts(null, $q);
-		$this->values['q'] = $q;
+		$filters = $this->listProducts(null);
+		$q = $filters['q'];
 		$this->values['heading'] = $q === '' ? 'All products' : 'Results for “'.$q.'”';
 		$this->title($q === '' ? 'Shop' : 'Search');
 		$this->seo(array(
 			'description' => 'Shop all products from '.$this->settings['store_name'].'.',
 			'canonical' => $this->pagedPath('/products'),
-			//Search results are endless and thin, so keep them out of search engines
-			'noindex' => $q !== '',
+			//Search results and filtered lists are endless and thin, so keep them out of search engines
+			'noindex' => $q !== '' || PouchListing::filtered($filters),
 		));
 	}
 
@@ -24,14 +23,14 @@ class ProductsController extends ApplicationController{
 		if(!$category){
 			$this->notFound();
 		}
-		$this->listProducts($category, '');
+		$filters = $this->listProducts($category);
 		$this->values['category'] = $category;
-		$this->values['heading'] = $category['name'];
-		$this->values['q'] = '';
+		$this->values['heading'] = $filters['q'] === '' ? $category['name'] : 'Results for “'.$filters['q'].'” in '.$category['name'];
 		$this->title($category['name']);
 		$this->seo(array(
 			'description' => $category['description'] !== null && $category['description'] !== '' ? PouchText::excerpt($category['description']) : 'Shop '.$category['name'].' at '.$this->settings['store_name'].'.',
 			'canonical' => $this->pagedPath('/category/'.$category['slug']),
+			'noindex' => $filters['q'] !== '' || PouchListing::filtered($filters),
 		));
 	}
 
@@ -102,23 +101,24 @@ class ProductsController extends ApplicationController{
 		return $page > 1 ? $path.'?page='.$page : $path;
 	}
 
-	private function listProducts($category, $q){
+	//Lists the page's products with the query string's filters, which it returns
+	private function listProducts($category){
 		$page = max(1, (int)($this->query_string['page'] ?? 1));
-		$this->db->where('status', 'active');
-		if($category){
-			$this->db->where('category_id', $category['id']);
-		}
-		if($q !== ''){
-			$like = '%'.addcslashes($q, '%_\\').'%';
-			$this->db->where('(name LIKE ? OR description LIKE ? OR sku LIKE ?)', array($like, $like, $like));
-		}
-		$this->db->orderBy('name', 'asc');
-		$this->db->pageLimit = self::PER_PAGE;
-		$this->values['products'] = $this->db->paginate('products', $page);
+		$filters = PouchListing::filters($this->query_string);
+		$category_id = $category ? (int)$category['id'] : null;
+		$facets = PouchListing::facets($this->db, $category_id, $filters['q']);
+		list($products, $total) = PouchListing::find($this->db, $filters, $category_id, $page, self::PER_PAGE, $facets);
+		$this->values['products'] = $products;
+		$this->values['total'] = $total;
 		$this->values['page'] = $page;
-		$this->values['total_pages'] = (int)$this->db->totalPages;
+		$this->values['total_pages'] = max(1, (int)ceil($total / self::PER_PAGE));
+		$this->values['filters'] = $filters;
+		$this->values['facets'] = $facets;
+		$this->values['q'] = $filters['q'];
 		$this->values['categories'] = PouchCatalog::categories($this->db);
 		$this->values['current_category'] = $category;
+		$this->values['listing_path'] = $category ? '/category/'.$category['slug'] : '/products';
+		return $filters;
 	}
 }
 ?>

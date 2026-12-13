@@ -141,6 +141,14 @@ each release says how to upgrade.
 - Products: renaming an option's choice (say "Sm" to "Small") keeps its variants' price, SKU, stock and image.
   Choices removed and added in the same save, in the same number, count as renamed, in order. Adding an option after
   the existing ones keeps the variants too, as its first choice.
+- Catalog filters and search: all-products, category and search pages have a **Filter and sort** panel. Shoppers
+  narrow by price range, in stock, and option choices (each option with two or more choices among the products
+  listed, such as Color or Size, with counts); choices and stock must hold for the same variant. Sort by name,
+  newest, price either way or best selling (paid and fulfilled orders), or best match when searching. Every filter is
+  in the address (`?color=Black&in_stock=1&sort=newest`), so it works without JavaScript; filtered and sorted pages
+  aren't indexed by search engines. Search now also matches option values and variant SKUs, and ranks products
+  whose name matches first, using MySQL full-text search on names and descriptions, with plain matching for short
+  words and SKUs. Listings show how many products they have.
 - Product reviews: once an order is fulfilled, its page links to a review page where the customer rates each product
   (1–5 stars), with an optional title, their review and the name to show it under (first name and last initial to
   start). The store is emailed about each new review, which waits on the new **Reviews** admin page to be approved or

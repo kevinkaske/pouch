@@ -97,11 +97,11 @@ Build order:
    page, where the merchant can also reply or delete them. Product pages show approved reviews, the average and a
    breakdown, which also go into the structured data. Reviews can be turned off in Settings. The API lists and
    moderates them, with a `review.created` webhook.
-4. **Catalog filters and search.** Category, search and all-products pages can be filtered by price range, option
-   choices (size, color) and "in stock", and sorted by newest, price or best selling. Search also matches SKUs,
-   descriptions and option values, and ranks name matches first, with no new services: MySQL full-text search with a
-   LIKE fallback. Filters are links (`?color=Black`), so they work without JavaScript and are excluded from the
-   sitemap.
+4. **Catalog filters and search** (done). Category, search and all-products pages can be filtered by price range,
+   option choices and "in stock", and sorted by newest, price or best selling. Search also matches SKUs, descriptions
+   and option values, and ranks name matches first, with MySQL full-text search and a LIKE fallback. Filters are
+   links (`?color=Black`), so they work without JavaScript, and filtered pages aren't indexed. An option value
+   containing a comma can't be filtered on yet, since commas separate choices in the link.
 5. **A second payment provider: PayPal Checkout**, through the provider interface. Checkout offers each enabled
    provider, and Settings → Payments lists them. PayPal covers verified webhooks, refunds from the order page and
    gift-card partial payments, as Stripe does. This settles decision 2 for 1.0.

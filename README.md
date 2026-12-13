@@ -48,6 +48,9 @@ management — together in one small, approachable application you host yourself
 
 **For shoppers (the storefront)**
 - Home page, product listing with search and categories, and product pages.
+- Search that matches names, descriptions, SKUs and option values, with name matches first. Listings can be filtered
+  by price, option choices (such as size and color) and stock, and sorted by newest, price or best selling. Filters
+  are plain links, so they work without JavaScript and stay out of search engines.
 - Search-engine friendly: page descriptions, link previews when shared, product structured data, and a generated sitemap.
 - A cart that keeps up with stock: sold-out or removed products are taken out, and quantities are capped at what's available.
 - Guest checkout. Each order gets a private page showing its status and, once shipped, its tracking details.

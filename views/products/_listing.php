@@ -13,10 +13,16 @@
 	</nav>
 <?php } ?>
 
+<?php storePartial('products/_filters'); ?>
+
 <?php if(count($view_data['products']) === 0){ ?>
 	<div class="empty">
 		<?php echo bagIcon(); ?>
-		<p><?php echo $view_data['q'] !== '' ? 'No products match your search.' : 'There are no products here yet.'; ?></p>
+		<?php if(PouchListing::filtered($view_data['filters'])){ ?>
+			<p>No products match these filters. <a href="<?php echo h(appUrl($view_data['listing_path']).PouchListing::link(array('q' => $view_data['q']), array())); ?>">Clear filters</a></p>
+		<?php }else{ ?>
+			<p><?php echo $view_data['q'] !== '' ? 'No products match your search.' : 'There are no products here yet.'; ?></p>
+		<?php } ?>
 	</div>
 <?php }else{ ?>
 	<?php storePartial('products/_grid'); ?>

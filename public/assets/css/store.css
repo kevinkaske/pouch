@@ -212,3 +212,28 @@ body.store { background: var(--store-background); color: var(--store-text); font
 @media (max-width: 760px) {
   .reviews-layout { grid-template-columns: 1fr; }
 }
+/* Listing filters */
+.listing-bar { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-4); margin: var(--space-4) 0 var(--space-6); }
+.listing-count { margin: 0; padding-top: 6px; color: var(--store-muted); font-size: 14px; flex: 0 0 auto; }
+.listing-filters { flex: 1 1 auto; }
+.listing-filters summary { cursor: pointer; display: inline-block; padding: 6px 14px; border: 1px solid var(--store-border); border-radius: 999px; font-weight: 600; font-size: 14px; list-style: none; }
+.listing-filters summary::-webkit-details-marker { display: none; }
+.listing-filters summary::after { content: " ▾"; }
+.listing-filters[open] summary::after { content: " ▴"; }
+.listing-filters summary:focus-visible { outline: 2px solid var(--store-accent); outline-offset: 2px; }
+.filter-count { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: var(--store-accent); color: var(--store-accent-contrast); font-size: 12px; text-align: center; }
+.listing-filters-body { margin-top: var(--space-3); padding: var(--space-4); border: 1px solid var(--store-border); border-radius: 8px; display: grid; gap: var(--space-4); }
+.filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); }
+.filter-form .field { margin: 0; }
+.filter-form .check { margin: 0 0 10px; }
+.price-range { border: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: var(--space-2); }
+.price-range legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+.price-range input { width: 96px; }
+.filter-label { margin: 0 0 var(--space-2); font-weight: 600; font-size: 14px; }
+.filter-choices { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.filter-choices a { display: inline-block; padding: 4px 12px; border: 1px solid var(--store-border); border-radius: var(--store-radius); color: var(--store-text); text-decoration: none; font-size: 14px; }
+.filter-choices a:hover { border-color: var(--store-text); }
+.filter-choices a[aria-current="true"] { background: var(--store-text); border-color: var(--store-text); color: var(--store-background); }
+.choice-count { color: var(--store-muted); font-size: 12px; }
+.filter-choices a[aria-current="true"] .choice-count { color: inherit; opacity: 0.8; }
+.filter-form .field label, .filter-form .price-range legend { font-size: 14px; font-weight: 600; }
