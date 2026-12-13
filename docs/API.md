@@ -176,7 +176,9 @@ rate it paid (items can differ when products are in tax classes; the order's `ta
 
 `status` is `pending` (awaiting payment), `paid`, `fulfilled` or `cancelled`. `discount` is `null` without a code.
 `gift_card_cents` is what a gift card (or store credit) paid, and `due_cents` the rest, paid online or by the store's
-payment instructions. A refund's `method` is `store_credit` when it went onto a gift card. `requires_shipping` is
+payment instructions. `payment.method` is `manual`, `stripe` or `paypal`; its `reference` is the provider's id for
+the payment (a Stripe PaymentIntent or a PayPal capture), or for the latest attempt while the order is pending. A
+refund's `method` is `store_credit` when it went onto a gift card. `requires_shipping` is
 `false` when every item is a download: such an order is fulfilled as soon as it's paid.
 
 `POST /orders/{id}/fulfill` marks a paid order fulfilled. Send `tracking_number`, `tracking_carrier` and `tracking_url`

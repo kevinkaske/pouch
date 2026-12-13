@@ -166,6 +166,13 @@ $config['mail'] = array(
 //webhook pointing at /payments/webhook/stripe.
 $config['stripe_secret_key'] = env('STRIPE_SECRET_KEY', '');
 $config['stripe_webhook_secret'] = env('STRIPE_WEBHOOK_SECRET', '');
+//Online payments with PayPal Checkout. From a REST app in the PayPal developer
+//dashboard: its client ID and secret, and the ID of a webhook pointing at
+///payments/webhook/paypal. PAYPAL_ENVIRONMENT is sandbox (the default) or live.
+$config['paypal_client_id'] = env('PAYPAL_CLIENT_ID', '');
+$config['paypal_client_secret'] = env('PAYPAL_CLIENT_SECRET', '');
+$config['paypal_webhook_id'] = env('PAYPAL_WEBHOOK_ID', '');
+$config['paypal_environment'] = env('PAYPAL_ENVIRONMENT', 'sandbox');
 
 
 //---------------------------------------------

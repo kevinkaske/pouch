@@ -11,7 +11,7 @@ These shape the architecture and should be settled before the related work start
 | # | Decision | What 0.1.0 does | Why it matters |
 | --- | --- | --- | --- |
 | 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install. Revisit after 1.0. | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
-| 2 | **Payment provider(s)** and how payment fits checkout | **Decided and done:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. PayPal Checkout is planned for Phase 6. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
+| 2 | **Payment provider(s)** and how payment fits checkout | **Decided and done:** a pluggable provider interface, with Stripe Checkout first, then PayPal Checkout; merchants turn on either or both and shoppers choose at checkout. Manual payment stays available. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
 | 3 | **Email delivery:** SMTP, an API provider, or pluggable | **Decided and done:** SMTP via Symfony Mailer, with retries by a Pooch job | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
 | 4 | **Customer accounts** or guest checkout only | **Decided and done:** optional accounts with one-time email sign-in links; guest checkout stays. | Accounts add sign-up, password reset, order history and privacy obligations. |
 | 5 | **Variants** (size, color) | **Decided and done:** up to 3 options per product; each combination is a variant with its own price, compare-at price, SKU, stock and image. Products without options are unchanged. | |
@@ -102,9 +102,11 @@ Build order:
    and option values, and ranks name matches first, with MySQL full-text search and a LIKE fallback. Filters are
    links (`?color=Black`), so they work without JavaScript, and filtered pages aren't indexed. An option value
    containing a comma can't be filtered on yet, since commas separate choices in the link.
-5. **A second payment provider: PayPal Checkout**, through the provider interface. Checkout offers each enabled
-   provider, and Settings → Payments lists them. PayPal covers verified webhooks, refunds from the order page and
-   gift-card partial payments, as Stripe does. This settles decision 2 for 1.0.
+5. **A second payment provider: PayPal Checkout** (done), through the provider interface. Settings → Payment turns
+   each provider on, and checkout offers each one that's on. PayPal covers verified webhooks, refunds from the
+   order page and gift-card partial payments, as Stripe does. Pouch takes the payment when the shopper comes back
+   (or from the approval webhook), and the `check_payments` job takes care of payments never finished. This settles
+   decision 2 for 1.0. A pending order can't switch to the other provider yet.
 6. **More API coverage.**
    - Create orders (for a point of sale or marketplace), with stock taken and webhooks sent. They're marked paid,
      or pending with manual payment.
@@ -120,7 +122,7 @@ Build order:
    - Docs cleanup: install, deploy, jobs and backups.
 
 ## Known limitations in 0.1.0
-- Stripe is the only online payment provider so far. Exchanges are for the same price or less: to swap for
+- Stripe and PayPal are the only online payment providers so far. Exchanges are for the same price or less: to swap for
   something that costs more, the customer returns the item and orders the other. Gift cards sold in the store have
   the values the merchant sets; shoppers can't choose their own amount.
 - A digital product has one set of files for all its variants. Downloads are streamed by PHP unless you set

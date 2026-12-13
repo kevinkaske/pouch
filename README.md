@@ -120,11 +120,13 @@ management — together in one small, approachable application you host yourself
   link to stop reminders, and a count of recovered orders.
 
 **Payments**
-- Online payments with [Stripe Checkout](https://stripe.com/payments/checkout): shoppers pay on Stripe's hosted page,
-  so card details never reach your server, and orders are marked paid automatically from Stripe's signed webhooks.
+- Online payments with [Stripe Checkout](https://stripe.com/payments/checkout) and
+  [PayPal Checkout](https://developer.paypal.com/docs/checkout/): shoppers pay on the provider's hosted page, so card
+  details never reach your server, and orders are marked paid automatically from verified webhooks. Turn on either
+  or both; with both, shoppers choose at checkout.
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
-- Full and partial refunds from the order page: through Stripe for online payments, or recorded for manual ones.
+- Full and partial refunds from the order page: through Stripe or PayPal for online payments, or recorded for manual ones.
   Mark items as returned and put them back in stock, and email the customer. Or refund as store credit on a gift card.
 - Return requests: customers ask for a return from their order page within your return window, and choose a refund,
   store credit or an exchange. Approve or decline each one, and refund it from the request once the items arrive.
@@ -223,7 +225,7 @@ To take card payments online with **Stripe Checkout**:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`
    and `checkout.session.expired`, plus `charge.refunded` so refunds made in Stripe's dashboard show up in Pouch.
    Copy its signing secret (`whsec_…`).
-3. Set both on the server and choose **Online with Stripe** in **Settings → Payment**:
+3. Set both on the server and turn on **Stripe** in **Settings → Payment**:
 
    ```shell
    STRIPE_SECRET_KEY=sk_test_...
@@ -243,9 +245,36 @@ secret it prints:
 stripe listen --forward-to localhost:8000/payments/webhook/stripe
 ```
 
+To take payments with **PayPal Checkout**:
+
+1. In the [PayPal developer dashboard](https://developer.paypal.com/dashboard/), create a REST app (start under
+   **Sandbox**) and copy its client ID and secret.
+2. Add a webhook to the app at `https://your-store.example/payments/webhook/paypal` with these events:
+   `Checkout order approved`, `Payment capture completed`, `Payment capture denied` and `Payment capture refunded`.
+   Copy its webhook ID.
+3. Set them on the server, schedule the `check_payments` job, and turn on **PayPal** in **Settings → Payment**:
+
+   ```shell
+   PAYPAL_CLIENT_ID=...
+   PAYPAL_CLIENT_SECRET=...
+   PAYPAL_WEBHOOK_ID=...
+   PAYPAL_ENVIRONMENT=sandbox   # live when you're ready
+   ```
+
+The shopper approves the payment on PayPal's page and comes back to your store, which takes the payment, checks the
+amount, and marks the order paid. If they close the window after approving, PayPal's webhook does the same. Pouch
+verifies every webhook with PayPal before trusting it. Payments that are never finished don't expire on their own,
+so the `check_payments` job asks PayPal about any started more than a day ago: it takes approved ones and cancels
+abandoned orders, which returns their stock. Refunds work as they do with Stripe. PayPal needs your store on HTTPS
+too, and its webhooks can't reach `localhost`; to try it locally, use a tunnel such as ngrok, or rely on the return
+to your store and the job.
+
+With both providers on, checkout asks the shopper which to use. An order stays with the provider it was placed with.
+
 **Adding a provider:** implement `PouchPaymentProvider` (in `lib/pouch/payments.php`): start a payment on the
-provider's hosted page, verify and read its webhooks, and link to its dashboard. Then list it in
-`PouchPayments::PROVIDERS`. Pouch handles the orders, stock, timeline and emails. Never collect card details in
+provider's hosted page, verify and read its webhooks, and link to its dashboard. Add `PouchRefundingProvider` for
+refunds, and `PouchCapturingProvider` if Pouch takes the payment after the shopper approves it (as with PayPal). Then
+list it in `PouchPayments::PROVIDERS`. Pouch handles the orders, stock, timeline and emails. Never collect card details in
 Pouch itself.
 
 ### Email
@@ -275,6 +304,7 @@ ago, since they contain sign-in and password reset links. Sending is handled by
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `send_cart_reminders` | Emails shoppers who left checkout without ordering (when **Cart reminders** are on in Settings), and deletes saved checkouts after 30 days. | Every 15 minutes |
 | `send_gift_cards` | Issues and emails gift cards bought in the store on their chosen send date. | Every hour |
+| `check_payments` | Asks PayPal about payments started more than a day ago that never finished: takes approved ones and cancels abandoned orders, returning their stock. Only needed with PayPal. | Every hour |
 | `send_review_requests` | Emails customers asking for a review, once per order, some days after it's fulfilled (when **Email customers asking for a review** is on in Settings). | Every hour |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
@@ -319,7 +349,7 @@ vendor/bin/pooch-build
 ```
 
 Set `MAIL_DSN` and `MAIL_FROM` too (see [Email](#email)), and schedule the `send_email` and `send_webhooks` jobs. For online payments, set
-the Stripe keys (see [Payments](#payments)); Stripe needs your store on HTTPS.
+the Stripe or PayPal keys (see [Payments](#payments)); both need your store on HTTPS.
 Make sure the web server can write to `public/uploads/products` and `public/uploads/store`, and back them up along with the database.
 The API reads keys from the `Authorization` header; Pouch's `.htaccess` passes it on for Apache, and Nginx passes it by default.
 Configure your web server never to run scripts from `public/uploads/` (an `.htaccess` file there does this for Apache; on Nginx, add a matching rule).

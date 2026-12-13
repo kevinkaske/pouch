@@ -237,3 +237,8 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .choice-count { color: var(--store-muted); font-size: 12px; }
 .filter-choices a[aria-current="true"] .choice-count { color: inherit; opacity: 0.8; }
 .filter-form .field label, .filter-form .price-range legend { font-size: 14px; font-weight: 600; }
+
+/* Checkout payment choices (laid out like the shipping choices) */
+.payment-options { margin: 0 0 var(--space-4); }
+.payment-options legend { font-weight: 600; margin-bottom: var(--space-3); }
+.payment-options .muted { margin: var(--space-3) 0 0; font-size: 14px; }

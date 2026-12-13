@@ -78,10 +78,24 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<?php echo fieldError($e, 'notes'); ?>
 			</div>
 		</fieldset>
-		<?php if($view_data['pay_online'] !== null){ ?>
+		<?php if(count($view_data['pay_options']) > 1){ ?>
+			<fieldset class="shipping-options payment-options">
+				<legend>Payment</legend>
+				<?php foreach($view_data['pay_options'] as $id => $provider){ ?>
+					<label class="rate-option">
+						<input type="radio" name="payment_provider" value="<?php echo h($id); ?>"<?php echo $view_data['pay_choice'] === $id ? ' checked' : ''; ?>>
+						<span class="rate-name"><?php echo h($provider->name()); ?>
+							<span class="hint"><?php echo h(PouchPayments::hint($provider)); ?></span>
+						</span>
+					</label>
+				<?php } ?>
+				<p class="muted">You'll pay on the next page. Your card details never reach this store.</p>
+			</fieldset>
+			<button class="button" type="submit">Continue to payment</button>
+		<?php }elseif(count($view_data['pay_options']) === 1){ ?>
 			<div class="notice-box">
 				<strong>Payment</strong>
-				<p>You'll pay securely with <?php echo h($view_data['pay_online']); ?> on the next page. Your card details never reach this store.</p>
+				<p>You'll pay securely with <?php echo h(reset($view_data['pay_options'])->name()); ?> on the next page. Your card details never reach this store.</p>
 			</div>
 			<button class="button" type="submit">Continue to payment</button>
 		<?php }elseif(!empty($view_data['gift_card']) && $view_data['totals']['due_cents'] === 0){ ?>

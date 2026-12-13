@@ -226,3 +226,4 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .review-reply { padding: var(--space-3) var(--space-4); background: var(--pouch-background); border-radius: var(--pouch-radius-sm); margin-bottom: var(--space-3); }
 .review-reply p:last-child { margin-bottom: 0; }
 .review-reply-form summary { cursor: pointer; color: var(--pouch-primary); font-weight: 600; }
+#field-payment_providers > .hint { margin-bottom: var(--space-3); }

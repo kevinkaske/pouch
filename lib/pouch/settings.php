@@ -12,7 +12,9 @@ final class PouchSettings{
 		'weight_unit' => 'lb',
 		'tax_shipping' => '0',
 		'prices_include_tax' => '0',
-		'payment_provider' => 'manual',
+		//Online payment providers that are on, comma separated (PouchPayments::enabled);
+		//none means manual payment
+		'payment_providers' => '',
 		'payment_instructions' => 'Thanks for your order! We will contact you by email with payment details before we ship.',
 		'low_stock_threshold' => '3',
 		'low_stock_alerts' => '1',
@@ -112,11 +114,16 @@ final class PouchSettings{
 			$clean['weight_unit'] = 'lb';
 		}
 
-		$clean['payment_provider'] = PouchText::input($input['payment_provider'] ?? 'manual');
-		if($clean['payment_provider'] !== 'manual' && !isset($providers[$clean['payment_provider']])){
-			$errors['payment_provider'] = 'That payment option isn\'t set up. Choose manual payment, or add its keys first.';
-			$clean['payment_provider'] = 'manual';
+		$chosen = isset($input['payment_providers']) && is_array($input['payment_providers']) ? array_values(array_filter($input['payment_providers'], 'is_string')) : array();
+		$on = array();
+		foreach(array_unique($chosen) as $id){
+			if(isset($providers[$id])){
+				$on[] = $id;
+			}else{
+				$errors['payment_providers'] = 'That payment option isn\'t set up. Add its keys on the server first.';
+			}
 		}
+		$clean['payment_providers'] = implode(',', $on);
 
 		$clean['payment_instructions'] = PouchText::input($input['payment_instructions'] ?? '');
 		if($clean['payment_instructions'] === '' || PouchText::length($clean['payment_instructions']) > 1000){

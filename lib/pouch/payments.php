@@ -2,8 +2,9 @@
 //Online payments. Each provider sends shoppers to its own hosted payment page,
 //so card details never reach Pouch, and tells Pouch about payments with signed
 //webhooks. To add a provider, implement PouchPaymentProvider and list it in
-//PouchPayments::PROVIDERS. Without one, orders use manual payment: the merchant
-//collects payment and marks orders paid.
+//PouchPayments::PROVIDERS. The merchant turns providers on in Settings, and
+//checkout offers each one that's on. Without any, orders use manual payment:
+//the merchant collects payment and marks orders paid.
 interface PouchPaymentProvider{
 	//Short id used in URLs, settings and orders.payment_method, such as 'stripe'
 	public function id(): string;
@@ -44,12 +45,35 @@ interface PouchRefundingProvider{
 	public function refund(string $payment_reference, int $amount_cents, string $idempotency_key): array;
 }
 
+//Providers where Pouch itself takes the payment once the shopper approves it on
+//the provider's page (PayPal), rather than the provider taking it alone. The
+//shopper comes back to /payments/complete/{provider}?order={access token}, with
+//the provider's own query parameters added, and the provider's webhook for the
+//approval does the same in case they don't. Their webhooks may also report
+//array('type' => 'approved', 'order_id' => int, 'reference' => the attempt's reference).
+interface PouchCapturingProvider{
+	//Takes the payment the shopper approved for the attempt $reference. Returns a
+	//'paid' or 'failed' event like readWebhook's, or null while the provider is
+	//still processing it. Throws PouchPaymentException.
+	public function capture(string $reference): ?array;
+
+	//Asks the provider what became of an attempt, for attempts that never
+	//finished: an 'approved', 'paid' or 'expired' event, or null when the
+	//shopper can still pay it. Throws PouchPaymentException.
+	public function check(string $reference): ?array;
+}
+
 final class PouchPaymentException extends RuntimeException{}
 
 final class PouchPayments{
 	const PROVIDERS = array(
 		'stripe' => 'PouchStripePayments',
+		'paypal' => 'PouchPayPalPayments',
 	);
+
+	//Hours after a capturing provider's attempt was started that the check_payments
+	//job asks what became of it, and cancels the order if it was never paid
+	const CHECK_AFTER_HOURS = 24;
 
 	//Tests can add their own providers
 	public static $extra = array();
@@ -74,14 +98,37 @@ final class PouchPayments{
 		return $available;
 	}
 
-	//The provider new orders use, or null for manual payment
-	public static function active(array $settings, array $config): ?PouchPaymentProvider{
-		$id = $settings['payment_provider'] ?? 'manual';
-		if($id === 'manual'){
-			return null;
+	//The providers shoppers can choose at checkout: those turned on in Settings
+	//whose keys are set, as id => provider. None means manual payment.
+	public static function enabled(array $settings, array $config){
+		$enabled = array();
+		foreach(self::ids($settings['payment_providers'] ?? '') as $id){
+			$provider = self::provider($id, $config);
+			if($provider !== null && $provider->isConfigured()){
+				$enabled[$id] = $provider;
+			}
 		}
-		$provider = self::provider($id, $config);
-		return $provider !== null && $provider->isConfigured() ? $provider : null;
+		return $enabled;
+	}
+
+	//The provider a new order uses: the shopper's $choice when it's on, otherwise
+	//the first one that's on, or null for manual payment
+	public static function choose(array $settings, array $config, $choice = null): ?PouchPaymentProvider{
+		$enabled = self::enabled($settings, $config);
+		if(is_string($choice) && isset($enabled[$choice])){
+			return $enabled[$choice];
+		}
+		return count($enabled) > 0 ? reset($enabled) : null;
+	}
+
+	//'stripe,paypal' => array('stripe', 'paypal')
+	public static function ids($list){
+		return array_values(array_unique(array_filter(array_map('trim', explode(',', (string)$list)), 'strlen')));
+	}
+
+	//A short line for shoppers choosing how to pay
+	public static function hint(PouchPaymentProvider $provider){
+		return method_exists($provider, 'checkoutHint') ? $provider->checkoutHint() : 'Pay securely on '.$provider->name().'\'s page.';
 	}
 
 	//The provider an existing order is paid through, or null when it's paid manually
@@ -103,13 +150,59 @@ final class PouchPayments{
 		$db->where('order_id', $order['id']);
 		$items = $db->get('order_items');
 		$order_url = appUrl('/orders/'.$order['access_token']);
-		$attempt = $provider->start($order, $items, $settings, $order_url.'?payment=done', $order_url, $order['payment_reference']);
-		if($attempt['reference'] !== $order['payment_reference']){
-			$db->where('id', $order['id']);
-			$db->where('status', 'pending');
-			$db->update('orders', array('payment_reference' => $attempt['reference'], 'updated_at' => date('Y-m-d H:i:s')));
-		}
+		//Capturing providers come back to Pouch first, to take the payment
+		$return_url = $provider instanceof PouchCapturingProvider ? appUrl('/payments/complete/'.$provider->id().'?order='.$order['access_token']) : $order_url.'?payment=done';
+		$attempt = $provider->start($order, $items, $settings, $return_url, $order_url, $order['payment_reference']);
+		$now = date('Y-m-d H:i:s');
+		$db->where('id', $order['id']);
+		$db->where('status', 'pending');
+		$db->update('orders', array('payment_reference' => $attempt['reference'], 'payment_started_at' => $now, 'updated_at' => $now));
 		return $attempt['url'];
+	}
+
+	//The shopper is back from approving a payment with a capturing provider:
+	//takes it, if $reference is still the order's attempt. Returns array(what
+	//happened, the order id when the order was just paid). What happened is
+	//'paid', 'failed', 'pending' (still processing, or the amount needs checking)
+	//or null when there was nothing to take. Throws PouchPaymentException.
+	public static function complete($db, PouchPaymentProvider $provider, array $order, $reference){
+		if(!($provider instanceof PouchCapturingProvider) || $order['payment_method'] !== $provider->id() || !is_string($reference) || $reference === ''){
+			return array(null, null);
+		}
+		return self::capture($db, $provider, $order, $reference);
+	}
+
+	//For the check_payments job: asks capturing providers about attempts started
+	//more than CHECK_AFTER_HOURS ago that never finished. Approved payments are
+	//taken, missed ones recorded, and abandoned orders cancelled, which frees their
+	//stock. Returns the ids of orders that were just paid.
+	public static function checkStale($db, array $config, $now = null){
+		$before = date('Y-m-d H:i:s', ($now ?? time()) - self::CHECK_AFTER_HOURS * 3600);
+		$paid = array();
+		foreach(array_merge(array_keys(self::PROVIDERS), array_keys(self::$extra)) as $id){
+			$provider = self::provider($id, $config);
+			if(!($provider instanceof PouchCapturingProvider) || !$provider->isConfigured()){
+				continue;
+			}
+			$orders = $db->rawQuery('SELECT * FROM orders WHERE status = ? AND payment_method = ? AND payment_reference IS NOT NULL AND payment_started_at < ? ORDER BY id LIMIT 200', array('pending', $id, $before));
+			foreach($orders as $order){
+				try{
+					$event = $provider->check((string)$order['payment_reference']);
+					$order_id = $event === null ? null : self::handle($db, $provider, $event + array('order_id' => (int)$order['id'], 'reference' => (string)$order['payment_reference']));
+				}catch(PouchPaymentException $e){
+					error_log('Pouch: '.$e->getMessage());
+					continue;
+				}
+				//Whatever happened, don't ask about it again for a while
+				$db->where('id', $order['id']);
+				$db->where('status', 'pending');
+				$db->update('orders', array('payment_started_at' => date('Y-m-d H:i:s', $now ?? time())));
+				if($order_id !== null){
+					$paid[] = $order_id;
+				}
+			}
+		}
+		return $paid;
 	}
 
 	//Applies a verified webhook event. Returns the order id when the order was
@@ -126,6 +219,10 @@ final class PouchPayments{
 			return null;
 		}
 		$name = $provider->name();
+
+		if($event['type'] === 'approved'){
+			return $provider instanceof PouchCapturingProvider ? self::capture($db, $provider, $order, $event['reference'])[1] : null;
+		}
 
 		if($event['type'] === 'paid'){
 			$amount = PouchMoney::format((int)$event['amount_cents'], $event['currency']);
@@ -159,6 +256,31 @@ final class PouchPayments{
 			PouchOrders::changeStatus($db, $order, 'cancelled', null, array(), 'The customer didn\'t finish paying in '.$name.', so the order was cancelled. Tracked stock was returned to inventory.');
 		}
 		return null;
+	}
+
+	//Takes an approved payment. Returns what complete() does.
+	private static function capture($db, PouchCapturingProvider $provider, array $order, $reference){
+		//Only the latest attempt, and only once: never take a second payment
+		if($order['status'] !== 'pending' || $reference !== $order['payment_reference']){
+			return array(null, null);
+		}
+		$captured = $provider->capture((string)$reference);
+		if($captured === null){
+			return array('pending', null);
+		}
+		if(!in_array($captured['type'], array('paid', 'failed'), true)){
+			return array(null, null);
+		}
+		//The attempt is this order's, whatever the provider's answer says
+		$captured['order_id'] = (int)$order['id'];
+		$captured['reference'] = (string)$reference;
+		$paid = self::handle($db, $provider, $captured);
+		if($captured['type'] === 'paid'){
+			//Still pending: the amount didn't match, and the timeline says so
+			$db->where('id', $order['id']);
+			return array($db->getValue('orders', 'status') === 'pending' ? 'pending' : 'paid', $paid);
+		}
+		return array('failed', null);
 	}
 
 	private static function alreadyRecorded($db, $order_id, $payment_reference){
@@ -339,6 +461,10 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 			return null;
 		}
 		return 'https://dashboard.stripe.com/'.($this->testMode() ? 'test/' : '').'payments/'.$payment_reference;
+	}
+
+	public function checkoutHint(){
+		return 'Pay by card on Stripe\'s secure page.';
 	}
 }
 ?>

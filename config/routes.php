@@ -22,6 +22,7 @@ $config['routes'] = array(
 	array('/orders/return/:id', 'orders', 'request_return'),
 	array('/orders/:id', 'orders', 'show'),
 	array('/payments/webhook/:id', 'payments', 'webhook'),
+	array('/payments/complete/:id', 'payments', 'complete'),
 	array('/sitemap.xml', 'seo', 'sitemap'),
 	array('/robots.txt', 'seo', 'robots'),
 	array('/theme.css', 'theme', 'css'),

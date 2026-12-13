@@ -64,15 +64,26 @@ final class PaymentsTest extends DatabaseTestCase{
 	public function testOnlyProvidersWithKeysCanBeUsed(): void{
 		$this->assertSame(array('stripe' => 'Stripe', 'fake' => 'FakePay'), PouchPayments::available($this->config));
 		$this->assertSame(array('fake' => 'FakePay'), PouchPayments::available(array()));
-		$this->assertNull(PouchPayments::active(array('payment_provider' => 'manual'), $this->config));
-		$this->assertNull(PouchPayments::active(array('payment_provider' => 'stripe'), array()), 'Stripe without keys falls back to manual');
-		$this->assertSame('stripe', PouchPayments::active(array('payment_provider' => 'stripe'), $this->config)->id());
+		$this->assertNull(PouchPayments::choose(array('payment_providers' => ''), $this->config));
+		$this->assertNull(PouchPayments::choose(array('payment_providers' => 'stripe'), array()), 'Stripe without keys falls back to manual');
+		$this->assertSame('stripe', PouchPayments::choose(array('payment_providers' => 'stripe'), $this->config)->id());
 
-		list($clean, $errors) = PouchSettings::validate(array('payment_provider' => 'stripe') + $this->validSettings(), array());
-		$this->assertArrayHasKey('payment_provider', $errors);
-		list($clean, $errors) = PouchSettings::validate(array('payment_provider' => 'stripe') + $this->validSettings(), array('stripe' => 'Stripe'));
+		list($clean, $errors) = PouchSettings::validate(array('payment_providers' => array('stripe')) + $this->validSettings(), array());
+		$this->assertArrayHasKey('payment_providers', $errors);
+		list($clean, $errors) = PouchSettings::validate(array('payment_providers' => array('stripe')) + $this->validSettings(), array('stripe' => 'Stripe'));
 		$this->assertSame(array(), $errors);
-		$this->assertSame('stripe', $clean['payment_provider']);
+		$this->assertSame('stripe', $clean['payment_providers']);
+		list($clean, $errors) = PouchSettings::validate($this->validSettings(), array('stripe' => 'Stripe'));
+		$this->assertSame('', $clean['payment_providers'], 'none ticked: manual payment');
+	}
+
+	public function testCheckoutOffersEachProviderThatIsOn(): void{
+		$settings = array('payment_providers' => 'fake,stripe,nope');
+		$this->assertSame(array('fake', 'stripe'), array_keys(PouchPayments::enabled($settings, $this->config)));
+		$this->assertSame(array('fake'), array_keys(PouchPayments::enabled($settings, array())), 'only ones with keys');
+		$this->assertSame('stripe', PouchPayments::choose($settings, $this->config, 'stripe')->id());
+		$this->assertSame('fake', PouchPayments::choose($settings, $this->config, 'paypal')->id(), 'one that is off falls back to the first');
+		$this->assertSame('fake', PouchPayments::choose($settings, $this->config)->id());
 	}
 
 	private function validSettings(): array{

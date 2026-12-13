@@ -149,6 +149,16 @@ each release says how to upgrade.
   aren't indexed by search engines. Search now also matches option values and variant SKUs, and ranks products
   whose name matches first, using MySQL full-text search on names and descriptions, with plain matching for short
   words and SKUs. Listings show how many products they have.
+- PayPal Checkout, a second online payment provider. Shoppers approve the payment on PayPal's page and come back
+  to the store, which takes it, checks the amount and marks the order paid. A verified `CHECKOUT.ORDER.APPROVED`
+  webhook does the same if they don't come back. Refunds go through PayPal from the order page, refunds made in
+  PayPal are recorded, and gift cards can pay part of an order. A new hourly `check_payments` job asks PayPal about
+  payments started over a day ago: approved ones are taken, and abandoned orders are cancelled, which returns their
+  stock. Set `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_WEBHOOK_ID` (and `PAYPAL_ENVIRONMENT=live` when
+  ready).
+- Payments: **Settings → Payment** now turns each online provider on or off, and checkout lets shoppers choose
+  between them when more than one is on. With none on, orders use manual payment, as before. The old single choice
+  moves over automatically.
 - Product reviews: once an order is fulfilled, its page links to a review page where the customer rates each product
   (1–5 stars), with an optional title, their review and the name to show it under (first name and last initial to
   start). The store is emailed about each new review, which waits on the new **Reviews** admin page to be approved or
