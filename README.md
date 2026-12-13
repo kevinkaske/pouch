@@ -171,8 +171,9 @@ composer serve              # same as: php -S localhost:8000 router.php
 ```
 
 Open <http://localhost:8000>. The first visit takes you to setup, where you create the admin account. Tick
-**Add sample products** to get a small catalog to experiment with. Sample products and categories are labelled as
-sample data in the store and admin, and the dashboard has a button that removes them all.
+**Add sample products** to get a small catalog to experiment with: ten products in three categories, with images,
+colors and sizes, sale prices, a sold-out product and a gift card in several amounts. Sample products and categories
+are labelled as sample data in the store and admin, and the dashboard has a button that removes them all.
 
 Until you set up email, Pouch saves the emails it would send in `storage/mail/`, so you can read them while developing.
 
@@ -324,6 +325,7 @@ pouch/
 ├── lib/pouch/           # Pouch's business logic: cart, orders, catalog, money, settings…
 ├── migrations/          # Database schema (Phinx)
 ├── pages/               # 404 and 500 pages
+├── sample/              # Sample catalog images, and make-images.mjs, which draws them
 ├── public/              # Web root: index.php, CSS, JavaScript, images, uploads
 │   ├── assets/css/      # tokens.css (design tokens), base, admin and store styles
 │   ├── assets/img/brand # Logo, icon and monochrome variants (SVG)

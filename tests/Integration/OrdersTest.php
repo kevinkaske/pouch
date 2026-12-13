@@ -101,18 +101,18 @@ final class OrdersTest extends DatabaseTestCase{
 	}
 
 	public function testSampleDataLoadsOnceAndDeletesSafely(): void{
-		$this->assertSame(count(PouchSampleData::PRODUCTS) + 1, PouchSampleData::load($this->db));
+		$this->assertSame(count(PouchSampleData::PRODUCTS), PouchSampleData::load($this->db));
 		$this->assertSame(0, PouchSampleData::load($this->db), 'loading again adds nothing');
 		$this->assertTrue(PouchSampleData::exists($this->db));
 
 		//A sample product on an order is archived, not deleted
-		$this->db->where('sku', 'SAMPLE-TOTE');
+		$this->db->where('sku', 'SAMPLE-PENS');
 		$tote = (int)$this->db->getValue('products', 'id');
 		$items = array($tote => 1);
 		PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS);
 
 		$deleted = PouchSampleData::delete($this->db);
-		$this->assertSame(count(PouchSampleData::PRODUCTS), $deleted);
+		$this->assertSame(count(PouchSampleData::PRODUCTS) - 1, $deleted);
 		$this->db->where('id', $tote);
 		$this->assertSame('archived', $this->db->getValue('products', 'status'));
 		$this->assertSame(0, $this->db->getValue('categories', 'COUNT(*)'));

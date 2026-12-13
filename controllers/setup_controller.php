@@ -46,7 +46,7 @@ class SetupController extends ApplicationController{
 				));
 				PouchSettings::save($db, array('store_name' => $store_name, 'contact_email' => $admin['email']));
 				if(!empty($_POST['sample_data'])){
-					PouchSampleData::load($db);
+					PouchSampleData::load($db, PouchImages::files($this->config));
 				}
 				return $id;
 			});

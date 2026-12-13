@@ -212,6 +212,20 @@ final class VariantsTest extends DatabaseTestCase{
 		$this->assertSame(3200, (int)$apron['price_cents']);
 		$this->assertSame(3600, (int)$apron['max_price_cents']);
 		$this->assertSame(15, (int)$apron['inventory']);
+		$this->assertSame(array('SAMPLE-APRON-NAT-SM', 'SAMPLE-APRON-NAT-LXL', 'SAMPLE-APRON-SLA-SM', 'SAMPLE-APRON-SLA-LXL'), array_column(PouchVariants::forProduct($this->db, $apron['id']), 'sku'));
+
+		//Prices, sale prices and stock follow the choices
+		$this->db->where('slug', 'sample-zip-pouch');
+		$zip = $this->db->getOne('products');
+		$variants = array_column(PouchVariants::forProduct($this->db, $zip['id']), null, 'sku');
+		$this->assertSame(array(1600, 2000), array((int)$variants['SAMPLE-ZIP-MUS-SMA']['price_cents'], (int)$variants['SAMPLE-ZIP-MUS-SMA']['compare_at_cents']));
+		$this->assertSame(array(2000, null), array((int)$variants['SAMPLE-ZIP-NAV-LAR']['price_cents'], $variants['SAMPLE-ZIP-NAV-LAR']['compare_at_cents']));
+		$this->assertSame(3, (int)$variants['SAMPLE-ZIP-NAV-LAR']['inventory']);
+		$this->assertSame(array(1600, 2000), array((int)$zip['price_cents'], (int)$zip['max_price_cents']));
+		$this->db->where('slug', 'sample-gift-card');
+		$gift = $this->db->getOne('products');
+		$this->assertSame(array(2500, 10000, 0), array((int)$gift['price_cents'], (int)$gift['max_price_cents'], (int)$gift['track_inventory']));
+		$this->assertSame(0, $this->db->getValue('product_images', 'COUNT(*)'), 'images only when there\'s somewhere to save them');
 		PouchSampleData::delete($this->db);
 		$this->assertSame(0, $this->db->getValue('product_variants', 'COUNT(*)'));
 	}

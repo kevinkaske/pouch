@@ -81,7 +81,7 @@ final class CsvTest extends DatabaseTestCase{
 		list($summary, $errors) = $this->import($csv);
 		$this->assertSame(array(), $errors);
 		$this->assertSame(0, $summary['created']);
-		$this->assertSame(count(PouchSampleData::PRODUCTS) + 1, $summary['updated']);
+		$this->assertSame(count(PouchSampleData::PRODUCTS), $summary['updated']);
 		$this->assertSame($before, PouchProductCsv::rows($this->db));
 		$this->assertSame(0, $this->db->getValue('inventory_movements', 'COUNT(*)'), 'no stock changed');
 	}

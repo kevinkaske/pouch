@@ -5,6 +5,9 @@ each release says how to upgrade.
 
 ## Unreleased
 
+- Sample data: the sample catalog now has ten products in three categories, each with product images. Most come in
+  colors or sizes (each color shows its own image), with sale prices, low stock, a sold-out choice and a gift card in
+  $25, $50 and $100 amounts.
 - Orders: mark an order fulfilled with optional tracking details (carrier, number and link), which customers see on
   their order page. The order page shows whether an order is awaiting payment, paid, shipped or cancelled.
 - Orders: a timeline of everything that happened to an order (placed, paid, fulfilled, cancelled, tracking changes),
