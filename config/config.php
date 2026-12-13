@@ -135,6 +135,11 @@ $config['downloads'] = array(
 	'dir' => ROOT.'/storage/downloads',
 	'max_bytes' => 200 * 1024 * 1024,
 );
+//Downloads are streamed by PHP. To have the web server send them instead, use
+//'X-Sendfile' (Apache with mod_xsendfile), or 'X-Accel-Redirect' (nginx) with
+//$config['send_file_accel_paths'] = array(ROOT.'/storage' => '/protected-storage/')
+//and an internal location for it. See Pooch's README, Sending Files.
+//$config['send_file_header'] = 'X-Sendfile';
 //Requests each API key can make per minute (0: no limit). Over it, the API
 //answers 429 with a Retry-After header.
 $config['api_rate_limit'] = (int)env('POUCH_API_RATE_LIMIT', '120');

@@ -1,6 +1,8 @@
 <?php
 //Buyers' download links: /downloads/{order access token}-{file id}. Every
-//check is in PouchDownloads::find(); the file is always sent as an attachment.
+//check is in PouchDownloads::find(); the file is always sent as an attachment,
+//through Pooch's sendFile(). Set $config['send_file_header'] to let the web
+//server send it instead of PHP (see Pooch's README, Sending Files).
 class DownloadsController extends ApplicationController{
 	//GET /downloads/{link}
 	function file(){
@@ -22,22 +24,8 @@ class DownloadsController extends ApplicationController{
 		if($_SERVER['REQUEST_METHOD'] !== 'HEAD'){
 			PouchDownloads::record($this->db, $order, $file);
 		}
-		while(ob_get_level() > 0){
-			ob_end_clean();
-		}
-		$ascii = preg_replace('/[^A-Za-z0-9._ -]/', '_', $file['name']);
-		header('Content-Type: application/octet-stream');
-		header('Content-Disposition: attachment; filename="'.$ascii.'"; filename*=UTF-8\'\''.rawurlencode($file['name']));
-		header('Content-Length: '.filesize($path));
-		header('X-Content-Type-Options: nosniff');
-		header('Cache-Control: private, no-store');
-		header('Referrer-Policy: no-referrer');
-		if($_SERVER['REQUEST_METHOD'] !== 'HEAD'){
-			readfile($path);
-		}
-		//The response is the file: don't render a view after it
-		poochRenderingStopped(true);
-		exit;
+		//Streamed as an attachment, without rendering a view (Pooch 1.8)
+		$this->sendFile($path, $file['name']);
 	}
 }
 ?>

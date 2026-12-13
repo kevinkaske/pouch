@@ -80,8 +80,8 @@ provider, a hosted multi-store version) stay open.
 ## Known limitations in 0.1.0
 - Stripe is the only online payment provider so far. There's no exchange flow: a return is refunded, and the customer
   orders again. Gift cards can't be bought in the store yet: the merchant issues them.
-- A digital product has one set of files for all its variants, and they're sent through PHP rather than the web
-  server, so very large files tie up a PHP worker while they download.
+- A digital product has one set of files for all its variants. Downloads are streamed by PHP unless you set
+  `$config['send_file_header']` so Apache or nginx sends them (see Pooch's README, Sending Files).
 - Replacing one option choice with another in the same save (say "Red" for "Slate") counts as a rename, so the variant
   keeps its SKU and stock: change them if it's a different item. Past orders keep the variant's old name.
 - Product images are resized but not cropped. Animated GIFs aren't resized. Images uploaded before Pouch used pooch_images keep their

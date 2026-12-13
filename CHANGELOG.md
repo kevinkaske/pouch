@@ -141,6 +141,8 @@ each release says how to upgrade.
 - Products: renaming an option's choice (say "Sm" to "Small") keeps its variants' price, SKU, stock and image.
   Choices removed and added in the same save, in the same number, count as renamed, in order. Adding an option after
   the existing ones keeps the variants too, as its first choice.
+- Pooch 1.8: downloads are sent with its `sendFile()`, so they're streamed in chunks and can be handed to the web
+  server (`$config['send_file_header']`, X-Sendfile or X-Accel-Redirect) instead of PHP.
 - Fixed: the Settings page showed the new return window empty and couldn't be saved until it was filled in. Its
   fields now come from the settings validator, so new settings can't be left out.
 - Fixed: finishing a refund also wrote its order's refunded total onto every other order. Upgrading recounts each

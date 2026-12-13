@@ -15,7 +15,7 @@
         "ext-fileinfo": "*",
         "ext-gd": "*",
         "ext-mysqli": "*",
-        "kevinkaske/pooch": "^1.7",
+        "kevinkaske/pooch": "^1.8",
         "kevinkaske/pooch_images": "^0.1",
         "kevinkaske/pooch_mail": "^0.1",
         "stripe/stripe-php": "^23.1",
