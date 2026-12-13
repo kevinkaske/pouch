@@ -69,17 +69,17 @@ digital products, then the API and option fixes. The bigger open decisions (more
 provider, a hosted multi-store version) stay open.
 - Store credit and gift cards (done): merchants issue gift cards, refunds can go to store credit, and shoppers spend
   a code's balance at checkout (online payment covers the rest).
-- Customer returns: customers request a return from their order page within the store's return window; merchants
-  approve or decline it, then refund it (to the original payment or store credit).
+- Customer returns (done): customers request a return from their order page within the store's return window;
+  merchants approve or decline it, then refund it (to the original payment or store credit).
 - Abandoned cart emails: a reminder with a link back to the cart for shoppers who left checkout unfinished.
 - Digital products: downloads with no shipping, delivered by a private link after payment, with a download limit.
 - API and option fixes: API coverage for categories, discounts and refunds, a rate limit, and renaming an option's
   choice without losing its variant's price, SKU and stock.
 
 ## Known limitations in 0.1.0
-- Stripe is the only online payment provider so far. Returns are recorded by the merchant; customers can't request
-  them from their order page yet, and there's no exchange flow. Gift cards can't be bought in the store yet: the
-  merchant issues them.
+- Stripe is the only online payment provider so far. There's no exchange flow: a return is refunded, and the customer
+  orders again. Gift cards can't be bought in the store yet: the merchant issues them. Return requests aren't in the
+  API or webhooks yet.
 - Renaming an option's choice (say "Sm" to "Small") replaces that variant, so its price, SKU and stock need entering
   again. Past orders keep the variant's name.
 - Product images are resized but not cropped. Animated GIFs aren't resized. Images uploaded before Pouch used pooch_images keep their

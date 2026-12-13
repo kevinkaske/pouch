@@ -159,3 +159,9 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .theme-bold .product-card .product-image { border: 0; }
 .theme-bold .store-name { font-weight: 800; }
 @media (max-width: 760px) { .theme-bold .store-hero h1, .theme-boutique .store-hero h1 { font-size: 34px; } .theme-bold .store-hero { padding: var(--space-8) var(--space-6); } }
+
+/* Return requests */
+.return-form { max-width: 640px; }
+.return-form fieldset { margin: 0 0 var(--space-6); }
+.return-form .cart-table input { width: 80px; }
+.return-status { margin-bottom: var(--space-4); }

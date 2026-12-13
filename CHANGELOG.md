@@ -111,6 +111,12 @@ each release says how to upgrade.
   characters), shown once, and stored only as a hash. Each card keeps a history; admins can change a balance (with a
   reason) or disable a lost card. Cancelling an unpaid order gives its gift card amount back. The API shows each
   order's `gift_card_cents` and `due_cents`, and store credit refunds have the `store_credit` method.
+- Return requests: customers ask to return items from their order page, within a return window set in **Settings →
+  Returns** (30 days after the order ships, or is paid if it isn't shipped; 0 turns it off). They choose the items,
+  say why, and pick a refund or store credit. The store gets an email, and the new **Returns** page and the
+  dashboard list requests waiting. Approve or decline on the order page, with an optional message: the customer is
+  emailed, and approving also sends the store's return instructions (a new setting). **Refund this return** opens the
+  refund form with the items, amount and refund method filled in, and marks the request refunded.
 - Fixed: finishing a refund also wrote its order's refunded total onto every other order. Upgrading recounts each
   order's refunded total from its own refunds.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.

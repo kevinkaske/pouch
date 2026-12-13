@@ -16,6 +16,7 @@ final class PouchRoles{
 		'admin_dashboard' => array('owner', 'manager', 'staff'),
 		'admin_account' => array('owner', 'manager', 'staff'),
 		'admin_orders' => array('owner', 'manager', 'staff'),
+		'admin_returns' => array('owner', 'manager', 'staff'),
 		'admin_products' => array('owner', 'manager', 'staff'),
 		'admin_categories' => array('owner', 'manager', 'staff'),
 		'admin_customers' => array('owner', 'manager'),

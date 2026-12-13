@@ -27,6 +27,11 @@ function pouchLogo(){
 	return '<span class="pouch-logo">'.pouchIcon('pouch-logo-icon').'<span class="pouch-wordmark">pouch<span class="pouch-wordmark-dot">.</span></span></span>';
 }
 
+function returnStatusBadge($status){
+	$class = array('requested' => 'badge-pending', 'approved' => 'badge-paid', 'refunded' => 'badge-fulfilled')[$status] ?? 'badge-cancelled';
+	return '<span class="badge '.$class.'">'.h(PouchReturns::STATUSES[$status] ?? $status).'</span>';
+}
+
 function orderStatusBadge($status){
 	return '<span class="badge badge-'.h($status).'">'.h(PouchOrders::label($status)).'</span>';
 }

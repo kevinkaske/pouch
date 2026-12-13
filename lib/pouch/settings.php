@@ -16,6 +16,9 @@ final class PouchSettings{
 		'payment_instructions' => 'Thanks for your order! We will contact you by email with payment details before we ship.',
 		'low_stock_threshold' => '3',
 		'low_stock_alerts' => '1',
+		//Days after an order ships (or is paid) that customers can ask for a return; 0 turns it off
+		'return_window_days' => '30',
+		'return_instructions' => 'Reply to your approval email and we\'ll tell you where to send the items. Please pack them carefully and include your order number.',
 		'store_accent' => '#3E607B',
 		'show_powered_by' => '1',
 		//Theme (admin Theme page, PouchThemes)
@@ -117,6 +120,21 @@ final class PouchSettings{
 			$clean['low_stock_threshold'] = (string)(int)$clean['low_stock_threshold'];
 		}
 		$clean['low_stock_alerts'] = !empty($input['low_stock_alerts']) ? '1' : '0';
+
+		$clean['return_window_days'] = PouchText::input($input['return_window_days'] ?? '30');
+		if(preg_match('/^\d{1,3}$/', $clean['return_window_days']) !== 1 || (int)$clean['return_window_days'] > 365){
+			$errors['return_window_days'] = 'Enter a number of days from 0 to 365.';
+			$clean['return_window_days'] = '30';
+		}else{
+			$clean['return_window_days'] = (string)(int)$clean['return_window_days'];
+		}
+		//Left empty, the default instructions are used
+		$clean['return_instructions'] = PouchText::input($input['return_instructions'] ?? '');
+		if($clean['return_instructions'] === ''){
+			$clean['return_instructions'] = self::DEFAULTS['return_instructions'];
+		}elseif(PouchText::length($clean['return_instructions']) > 1000){
+			$errors['return_instructions'] = 'Keep the return instructions to 1,000 characters or fewer.';
+		}
 
 		return array($clean, $errors);
 	}

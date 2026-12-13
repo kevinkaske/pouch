@@ -48,6 +48,23 @@ $settings = $application_data['settings'];
 				<?php echo paragraphs($settings['payment_instructions']); ?>
 			</div>
 		<?php } ?>
+		<?php foreach($view_data['returns'] as $r){ if(!in_array($r['status'], array('requested', 'approved', 'declined'), true)){ continue; } ?>
+			<div class="notice-box return-status">
+				<?php if($r['status'] === 'requested'){ ?>
+					<strong>Return requested.</strong>
+					<p>You asked to return <?php echo h(PouchReturns::describeItems($r['items'])); ?> on <?php echo h(formatDate($r['created_at'], false)); ?>. We'll email you once we've looked at it.</p>
+				<?php }elseif($r['status'] === 'approved'){ ?>
+					<strong>Your return is approved.</strong>
+					<p>Please send back <?php echo h(PouchReturns::describeItems($r['items'])); ?>. We'll send <?php echo h(PouchReturns::refundToLabel($r['refund_to'])); ?> once we've received them.</p>
+					<?php if($r['response'] !== null){ ?><?php echo paragraphs($r['response']); ?><?php } ?>
+					<?php echo paragraphs($settings['return_instructions']); ?>
+				<?php }else{ ?>
+					<strong>We couldn't accept your return request.</strong>
+					<?php if($r['response'] !== null){ ?><?php echo paragraphs($r['response']); ?><?php } ?>
+				<?php } ?>
+			</div>
+			<?php break; ?>
+		<?php } ?>
 		<table class="cart-table">
 			<thead><tr><th scope="col">Item</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Total</th></tr></thead>
 			<tbody>
@@ -86,6 +103,10 @@ $settings = $application_data['settings'];
 				<tr class="grand"><td>You paid</td><td><?php echo h(money((int)$o['total_cents'] - (int)$o['refunded_cents'], $o['currency'])); ?></td></tr>
 			<?php } ?>
 		</table>
+		<?php if($view_data['can_return']){ ?>
+			<p><a class="button button-secondary" href="<?php echo appUrl('/orders/return/'.$o['access_token']); ?>">Return items</a></p>
+			<p class="stock-note">Returns are open until <?php echo h(formatDate($view_data['return_ends'], false)); ?>.</p>
+		<?php } ?>
 		<p><a href="<?php echo appUrl('/products'); ?>">Continue shopping</a></p>
 	</aside>
 </div>

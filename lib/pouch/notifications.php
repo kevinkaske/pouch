@@ -32,6 +32,39 @@ final class PouchNotifications{
 		), $settings, $config);
 	}
 
+	//A customer asked for a return: tell the store
+	public static function returnRequested($db, $request_id, array $settings, array $config){
+		$request = PouchReturns::find($db, $request_id);
+		if($request === null){
+			return;
+		}
+		list($order) = self::load($db, $request['order_id']);
+		foreach(self::storeRecipients($db, $settings) as $to){
+			PouchMail::send($db, $to, 'Return requested for order '.$order['number'], 'return_requested', array(
+				'order' => $order,
+				'request' => $request,
+				'admin_url' => appUrl('/admin/orders/'.$order['number']),
+			), $settings, $config);
+		}
+	}
+
+	//The store approved or declined a return: tell the customer
+	public static function returnDecided($db, $request_id, array $settings, array $config){
+		$request = PouchReturns::find($db, $request_id);
+		if($request === null || !in_array($request['status'], array('approved', 'declined'), true)){
+			return;
+		}
+		list($order) = self::load($db, $request['order_id']);
+		$subject = $request['status'] === 'approved'
+			? 'Your return for '.$settings['store_name'].' order '.$order['number'].' is approved'
+			: 'About your return for '.$settings['store_name'].' order '.$order['number'];
+		PouchMail::send($db, $order['email'], $subject, 'return_decided', array(
+			'order' => $order,
+			'request' => $request,
+			'order_url' => appUrl('/orders/'.$order['access_token']),
+		), $settings, $config);
+	}
+
 	//After a refund or return made in the admin
 	//$gift_card_code is the code of a new gift card the refund went on, if any
 	public static function orderRefunded($db, $refund_id, $gift_card_code, array $settings, array $config){

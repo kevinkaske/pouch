@@ -7,6 +7,7 @@ $section = str_replace('admin_', '', $controller);
 $icons = array(
 	'dashboard' => '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
 	'orders' => '<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/>',
+	'returns' => '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
 	'customers' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
 	'reports' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
 	'products' => '<path d="M20 7 12 3 4 7v10l8 4 8-4z"/><path d="m4 7 8 4 8-4M12 11v10"/>',
@@ -24,6 +25,7 @@ $icons = array(
 $nav = array(
 	array('dashboard', '/admin', 'Dashboard'),
 	array('orders', '/admin/orders', 'Orders'),
+	array('returns', '/admin/returns', 'Returns'),
 	array('customers', '/admin/customers', 'Customers'),
 	array('products', '/admin/products', 'Products'),
 	array('categories', '/admin/categories', 'Categories'),

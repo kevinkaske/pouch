@@ -15,6 +15,7 @@ $any_returnable = array_sum($view_data['returnable']) > 0;
 </div>
 <form method="post" action="<?php echo appUrl('/admin/orders/refund/create/'.$o['number']); ?>" novalidate style="max-width: 820px" data-refund-form data-shipping="<?php echo (int)$o['shipping_cents']; ?>" data-remaining="<?php echo (int)$remaining; ?>">
 	<?php echo csrfField(); ?>
+	<?php if(!empty($f['return'])){ ?><input type="hidden" name="return" value="<?php echo (int)$f['return']; ?>"><p class="notice-box">Refunding the customer's approved return. The items and amount are filled in from their request: check them against what arrived.</p><?php } ?>
 	<?php echo errorSummary($e); ?>
 	<section class="card card-flush" aria-labelledby="returned-heading">
 		<h2 id="returned-heading" class="card-title">Items returned</h2>

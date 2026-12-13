@@ -79,6 +79,31 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 				</table>
 			</div>
 		</section>
+		<?php foreach($view_data['returns'] as $r){ if(!in_array($r['status'], PouchReturns::OPEN, true)){ continue; } ?>
+			<section class="card" aria-labelledby="return-heading-<?php echo (int)$r['id']; ?>">
+				<h2 id="return-heading-<?php echo (int)$r['id']; ?>">Return request <?php echo returnStatusBadge($r['status']); ?></h2>
+				<p>The customer asked to return <strong><?php echo h(PouchReturns::describeItems($r['items'])); ?></strong> on <?php echo h(formatDate($r['created_at'])); ?>, and would like <?php echo h(PouchReturns::refundToLabel($r['refund_to'])); ?>.</p>
+				<p class="muted">Reason: <?php echo h($r['reason']); ?></p>
+				<?php if($r['status'] === 'requested'){ ?>
+					<form method="post" action="<?php echo appUrl('/admin/returns/decide/'.(int)$r['id']); ?>">
+						<?php echo csrfField(); ?>
+						<div class="field">
+							<label for="field-response-<?php echo (int)$r['id']; ?>">Message to the customer <span class="muted">(optional)</span></label>
+							<span class="hint">Emailed with your decision. Approving also sends your <a href="<?php echo appUrl('/admin/settings#returns-heading'); ?>">return instructions</a>.</span>
+							<textarea id="field-response-<?php echo (int)$r['id']; ?>" class="short" name="response" rows="2" maxlength="500"></textarea>
+						</div>
+						<div class="actions">
+							<button class="button" type="submit" name="decision" value="approved">Approve return</button>
+							<button class="button button-secondary" type="submit" name="decision" value="declined">Decline</button>
+						</div>
+					</form>
+				<?php }else{ ?>
+					<?php if($r['response'] !== null){ ?><p class="muted">Your message: <?php echo h($r['response']); ?></p><?php } ?>
+					<p>Approved <?php echo h(formatDate($r['decided_at'])); ?><?php echo $r['admin_name'] !== null ? ' by '.h($r['admin_name']) : ''; ?>. Refund it once the items arrive.</p>
+					<?php if($can_refund){ ?><a class="button" href="<?php echo appUrl('/admin/orders/refund/'.$o['number'].'?return='.(int)$r['id']); ?>">Refund this return</a><?php } ?>
+				<?php } ?>
+			</section>
+		<?php } ?>
 		<?php if(count($view_data['refunds']) > 0){ ?>
 			<section class="card" aria-labelledby="refunds-heading">
 				<h2 id="refunds-heading">Refunds and returns</h2>

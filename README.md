@@ -112,6 +112,8 @@ management — together in one small, approachable application you host yourself
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 - Full and partial refunds from the order page: through Stripe for online payments, or recorded for manual ones.
   Mark items as returned and put them back in stock, and email the customer. Or refund as store credit on a gift card.
+- Return requests: customers ask for a return from their order page within your return window, and choose a refund
+  or store credit. Approve or decline each one, and refund it from the request once the items arrive.
 
 
 ## Requirements

@@ -105,7 +105,19 @@ class AdminOrdersController extends AdminController{
 		$order = $this->refundableOrder();
 		//An order paid only by gift card can only be refunded as store credit
 		$to = PouchRefunds::remainingToOriginal($this->db, $order) > 0 ? 'original' : PouchRefunds::STORE_CREDIT;
-		$this->refundForm($order, array('amount' => '', 'quantity' => array(), 'reason' => '', 'restock' => true, 'notify' => true, 'to' => $to), array());
+		$fields = array('amount' => '', 'quantity' => array(), 'reason' => '', 'restock' => true, 'notify' => true, 'to' => $to, 'return' => null);
+		//Refunding an approved return: its items, what they cost, and how the customer wanted it back
+		$request = $this->approvedReturn($order, $this->query_string['return'] ?? null);
+		if($request !== null){
+			$fields['return'] = (int)$request['id'];
+			$fields['quantity'] = PouchReturns::quantities($request);
+			$fields['amount'] = PouchMoney::toDecimalString(PouchReturns::suggestedAmount($this->db, $order, $request));
+			$fields['reason'] = 'Returned: '.$request['reason'];
+			if($request['refund_to'] === PouchRefunds::STORE_CREDIT){
+				$fields['to'] = PouchRefunds::STORE_CREDIT;
+			}
+		}
+		$this->refundForm($order, $fields, array());
 	}
 
 	//POST /admin/orders/refund/create/{number}
@@ -119,6 +131,10 @@ class AdminOrdersController extends AdminController{
 			}else{
 				list($refund_id, $error, $code) = PouchRefunds::create($this->db, $order, $clean, $this->admin, $provider instanceof PouchRefundingProvider ? $provider : null);
 				if($error === null){
+					$request = $this->approvedReturn($order, $_POST['return'] ?? null);
+					if($request !== null){
+						PouchReturns::markRefunded($this->db, $request['id'], $refund_id);
+					}
 					if($clean['notify']){
 						$this->notify('orderRefunded', $refund_id, $code);
 					}
@@ -143,7 +159,17 @@ class AdminOrdersController extends AdminController{
 			'restock' => !empty($_POST['restock']),
 			'notify' => !empty($_POST['notify']),
 			'to' => ($_POST['to'] ?? '') === PouchRefunds::STORE_CREDIT ? PouchRefunds::STORE_CREDIT : 'original',
+			'return' => ($request = $this->approvedReturn($order, $_POST['return'] ?? null)) !== null ? (int)$request['id'] : null,
 		), $errors);
+	}
+
+	//An approved return request on this order, from a form or link, or null
+	private function approvedReturn(array $order, $id){
+		if(!is_string($id) || !ctype_digit($id)){
+			return null;
+		}
+		$request = PouchReturns::find($this->db, (int)$id);
+		return $request !== null && (int)$request['order_id'] === (int)$order['id'] && $request['status'] === 'approved' ? $request : null;
 	}
 
 	private function refundableOrder(){
@@ -172,6 +198,7 @@ class AdminOrdersController extends AdminController{
 		$this->db->where('order_id', $order['id']);
 		$this->values['items'] = $this->db->get('order_items');
 		$this->values['refunds'] = PouchRefunds::forOrder($this->db, $order['id']);
+		$this->values['returns'] = PouchReturns::forOrder($this->db, $order['id']);
 		$this->values['gift_card'] = $order['gift_card_id'] !== null ? PouchGiftCards::findById($this->db, $order['gift_card_id']) : null;
 		$this->values['events'] = PouchOrders::events($this->db, $order['id']);
 		$this->values['order'] = $order;

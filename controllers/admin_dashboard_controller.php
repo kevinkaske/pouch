@@ -33,6 +33,7 @@ class AdminDashboardController extends AdminController{
 		$this->values['sales_30d_cents'] = (int)$this->db->getValue('orders', 'COALESCE(SUM(total_cents), 0)');
 
 		$this->values['has_sample_data'] = PouchSampleData::exists($this->db);
+		$this->values['returns_to_review'] = PouchReturns::countOpen($this->db);
 		$this->title('Dashboard');
 	}
 

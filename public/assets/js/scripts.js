@@ -217,7 +217,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var amount = form.querySelector('[name=amount]');
     var shipping = form.querySelector('[data-include-shipping]');
     var remaining = Number(form.getAttribute('data-remaining'));
-    var typed = amount.value !== '';
+    // An amount filled in from a return request still follows the quantities
+    var typed = amount.value !== '' && !form.querySelector('[name=return]');
     amount.addEventListener('input', function () { typed = amount.value !== ''; });
     function suggest() {
       if (typed) {

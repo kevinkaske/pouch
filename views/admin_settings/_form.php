@@ -89,6 +89,16 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			<label for="field-low_stock_alerts">Email me when an order brings stock down to this level <span class="hint">Sent to the contact email, or to every admin if there isn't one.</span></label>
 		</div>
 	</section>
+	<section class="card" aria-labelledby="returns-heading">
+		<h2 id="returns-heading">Returns</h2>
+		<?php echo $text('return_window_days', 'Return window (days)', 'How long after an order ships (or is paid, if it isn\'t shipped) customers can ask for a return from their order page. 0 turns return requests off.', 'number', ' min="0" max="365" inputmode="numeric" style="max-width: 160px"'); ?>
+		<div class="field">
+			<label for="field-return_instructions">Return instructions</label>
+			<span class="hint">Emailed to the customer when you approve a return, and shown on their order page.</span>
+			<textarea id="field-return_instructions" class="short" name="return_instructions" rows="3"<?php echo fieldErrorAttrs($e, 'return_instructions'); ?>><?php echo h($f['return_instructions']); ?></textarea>
+			<?php echo fieldError($e, 'return_instructions'); ?>
+		</div>
+	</section>
 	<section class="card" aria-labelledby="look-heading">
 		<h2 id="look-heading">Storefront look</h2>
 		<p class="muted">The theme, accent color, logo, homepage banner and footer are on the <a href="<?php echo appUrl('/admin/theme'); ?>">Theme</a> page.</p>

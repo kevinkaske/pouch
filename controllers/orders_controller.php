@@ -2,7 +2,7 @@
 //The shopper's order confirmation page. The URL holds a long random token, so
 //only someone with the link can see the order.
 class OrdersController extends ApplicationController{
-	public $post_only_actions = array('pay');
+	public $post_only_actions = array('pay', 'create_return');
 
 	//GET /orders/{access_token}
 	function show(){
@@ -16,6 +16,9 @@ class OrdersController extends ApplicationController{
 		$this->values['pay_with'] = PouchPayments::canPay($order, $this->config) ? $provider->name() : null;
 		//Back from the payment page before the payment service has told us
 		$this->values['confirming_payment'] = $this->values['pay_with'] !== null && ($_GET['payment'] ?? '') === 'done';
+		$this->values['returns'] = PouchReturns::forOrder($this->db, $order['id']);
+		$this->values['can_return'] = PouchReturns::problem($this->db, $order, $this->settings) === null;
+		$this->values['return_ends'] = PouchReturns::windowEnds($order, $this->settings);
 		header('Cache-Control: no-store');
 		header('Referrer-Policy: no-referrer');
 		$this->title('Order '.$order['number']);
@@ -35,6 +38,53 @@ class OrdersController extends ApplicationController{
 			flash('error', 'We couldn\'t open the payment page. Please try again in a moment.');
 			$this->redirect('/orders/'.$order['access_token']);
 		}
+	}
+
+	//GET /orders/return/{access_token}: the return request form
+	function request_return(){
+		$order = $this->returnableOrder();
+		$this->returnForm($order, array('quantity' => array(), 'reason' => '', 'refund_to' => 'original'), array());
+	}
+
+	//POST /orders/return/create/{access_token}
+	function create_return(){
+		$order = $this->returnableOrder();
+		list($clean, $errors) = PouchReturns::validate($this->db, $order, $_POST);
+		if(count($errors) === 0){
+			$request_id = PouchReturns::create($this->db, $order, $clean);
+			$this->notify('returnRequested', $request_id);
+			flash('notice', 'Thanks, we\'ve got your return request. We\'ll email you once we\'ve looked at it.');
+			$this->redirect('/orders/'.$order['access_token']);
+		}
+		$this->returnForm($order, array(
+			'quantity' => isset($_POST['quantity']) && is_array($_POST['quantity']) ? $_POST['quantity'] : array(),
+			'reason' => $clean['reason'],
+			'refund_to' => $clean['refund_to'],
+		), $errors);
+	}
+
+	private function returnableOrder(){
+		$order = $this->findOrder();
+		$problem = PouchReturns::problem($this->db, $order, $this->settings);
+		if($problem !== null){
+			flash('error', $problem);
+			$this->redirect('/orders/'.$order['access_token']);
+		}
+		return $order;
+	}
+
+	private function returnForm(array $order, array $fields, array $errors){
+		$this->db->where('order_id', $order['id']);
+		$this->values['items'] = $this->db->get('order_items');
+		$this->values['returnable'] = PouchRefunds::returnable($this->db, $order['id']);
+		$this->values['order'] = $order;
+		$this->values['fields'] = $fields;
+		$this->values['errors'] = $errors;
+		$this->values['return_ends'] = PouchReturns::windowEnds($order, $this->settings);
+		header('Cache-Control: no-store');
+		header('Referrer-Policy: no-referrer');
+		$this->title('Return items from order '.$order['number']);
+		$this->seo(array('noindex' => true));
 	}
 
 	private function findOrder(){
