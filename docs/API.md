@@ -135,7 +135,7 @@ Stock can't go below 0, and the product must track stock. Each change appears in
   "discount": {"code": "WELCOME10", "amount_cents": 480},
   "shipping": {"name": "Standard", "amount_cents": 500, "weight_grams": 1200},
   "tax": {"name": "Illinois", "rate_bps": 625, "amount_cents": 270, "included_in_prices": false},
-  "total_cents": 5090, "refunded_cents": 1000,
+  "total_cents": 5090, "gift_card_cents": 0, "due_cents": 5090, "refunded_cents": 1000,
   "refunds": [{"id": 1, "amount_cents": 1000, "method": "stripe", "status": "succeeded", "reference": "re_…",
     "reason": "Chipped", "restocked": true, "items": [{"order_item_id": 3, "quantity": 1}], "created_at": "…"}],
   "payment": {"method": "stripe", "reference": "pi_…"},
@@ -152,6 +152,8 @@ rate it paid (items can differ when products are in tax classes; the order's `ta
 `null` on orders placed before Pouch kept them.
 
 `status` is `pending` (awaiting payment), `paid`, `fulfilled` or `cancelled`. `discount` is `null` without a code.
+`gift_card_cents` is what a gift card (or store credit) paid, and `due_cents` the rest, paid online or by the store's
+payment instructions. A refund's `method` is `store_credit` when it went onto a gift card.
 
 `POST /orders/{id}/fulfill` marks a paid order fulfilled. Send `tracking_number`, `tracking_carrier` and `tracking_url`
 (all optional) and `notify_customer` (default `true`, which sends the shipping email). The order's timeline says it

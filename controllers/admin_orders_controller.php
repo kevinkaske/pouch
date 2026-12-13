@@ -103,7 +103,9 @@ class AdminOrdersController extends AdminController{
 	//GET /admin/orders/refund/{number}: the refund and return form
 	function refund(){
 		$order = $this->refundableOrder();
-		$this->refundForm($order, array('amount' => '', 'quantity' => array(), 'reason' => '', 'restock' => true, 'notify' => true), array());
+		//An order paid only by gift card can only be refunded as store credit
+		$to = PouchRefunds::remainingToOriginal($this->db, $order) > 0 ? 'original' : PouchRefunds::STORE_CREDIT;
+		$this->refundForm($order, array('amount' => '', 'quantity' => array(), 'reason' => '', 'restock' => true, 'notify' => true, 'to' => $to), array());
 	}
 
 	//POST /admin/orders/refund/create/{number}
@@ -112,17 +114,23 @@ class AdminOrdersController extends AdminController{
 		list($clean, $errors) = PouchRefunds::validate($this->db, $order, $_POST);
 		if(count($errors) === 0){
 			$provider = $order['payment_method'] !== 'manual' ? PouchPayments::forOrder($order, $this->config) : null;
-			if($order['payment_method'] !== 'manual' && $clean['amount_cents'] > 0 && !($provider instanceof PouchRefundingProvider)){
+			if($clean['to'] === 'original' && $order['payment_method'] !== 'manual' && $clean['amount_cents'] > 0 && !($provider instanceof PouchRefundingProvider)){
 				$errors['amount'] = 'Pouch can\'t refund this payment, because its payment provider isn\'t set up or can\'t make refunds. Refund it with the provider, then record any returned items here with no amount.';
 			}else{
-				list($refund_id, $error) = PouchRefunds::create($this->db, $order, $clean, $this->admin, $provider instanceof PouchRefundingProvider ? $provider : null);
+				list($refund_id, $error, $code) = PouchRefunds::create($this->db, $order, $clean, $this->admin, $provider instanceof PouchRefundingProvider ? $provider : null);
 				if($error === null){
 					if($clean['notify']){
-						$this->notify('orderRefunded', $refund_id);
+						$this->notify('orderRefunded', $refund_id, $code);
 					}
-					flash('notice', $clean['amount_cents'] > 0
-						? 'Refunded '.PouchMoney::format($clean['amount_cents'], $order['currency']).' on order '.$order['number'].'.'
-						: 'The return on order '.$order['number'].' was recorded.');
+					$amount = PouchMoney::format($clean['amount_cents'], $order['currency']);
+					if($code !== null){
+						//The only time the new card's code can be shown
+						flash('notice', 'Refunded '.$amount.' on order '.$order['number'].' as store credit on a new gift card, code '.$code.'.'.($clean['notify'] ? ' The customer was emailed the code.' : ' Give the customer this code: it isn\'t shown again.'));
+					}else{
+						flash('notice', $clean['amount_cents'] > 0
+							? 'Refunded '.$amount.' on order '.$order['number'].($clean['to'] === PouchRefunds::STORE_CREDIT ? ' as store credit on the customer\'s gift card.' : '.')
+							: 'The return on order '.$order['number'].' was recorded.');
+					}
 					$this->redirect('/admin/orders/'.$order['number']);
 				}
 				$errors['amount'] = $error;
@@ -134,6 +142,7 @@ class AdminOrdersController extends AdminController{
 			'reason' => PouchText::input($_POST['reason'] ?? ''),
 			'restock' => !empty($_POST['restock']),
 			'notify' => !empty($_POST['notify']),
+			'to' => ($_POST['to'] ?? '') === PouchRefunds::STORE_CREDIT ? PouchRefunds::STORE_CREDIT : 'original',
 		), $errors);
 	}
 
@@ -155,6 +164,7 @@ class AdminOrdersController extends AdminController{
 		$this->values['errors'] = $errors;
 		$provider = $order['payment_method'] !== 'manual' ? PouchPayments::forOrder($order, $this->config) : null;
 		$this->values['provider'] = $provider instanceof PouchRefundingProvider ? $provider : null;
+		$this->values['to_original'] = PouchRefunds::remainingToOriginal($this->db, $order);
 		$this->title('Refund order '.$order['number']);
 	}
 
@@ -162,6 +172,7 @@ class AdminOrdersController extends AdminController{
 		$this->db->where('order_id', $order['id']);
 		$this->values['items'] = $this->db->get('order_items');
 		$this->values['refunds'] = PouchRefunds::forOrder($this->db, $order['id']);
+		$this->values['gift_card'] = $order['gift_card_id'] !== null ? PouchGiftCards::findById($this->db, $order['gift_card_id']) : null;
 		$this->values['events'] = PouchOrders::events($this->db, $order['id']);
 		$this->values['order'] = $order;
 		$this->values['errors'] = $errors;

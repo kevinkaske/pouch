@@ -79,6 +79,12 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<p>You'll pay securely with <?php echo h($view_data['pay_online']); ?> on the next page. Your card details never reach this store.</p>
 			</div>
 			<button class="button" type="submit">Continue to payment</button>
+		<?php }elseif(!empty($view_data['gift_card']) && $view_data['totals']['due_cents'] === 0){ ?>
+			<div class="notice-box">
+				<strong>Payment</strong>
+				<p>Your gift card pays for the whole order.</p>
+			</div>
+			<button class="button" type="submit">Place order</button>
 		<?php }else{ ?>
 			<div class="notice-box">
 				<strong>Payment</strong>

@@ -95,7 +95,7 @@ final class PouchPayments{
 
 	//True when the shopper can (still) pay this order online
 	public static function canPay(array $order, array $config){
-		return $order['status'] === 'pending' && (int)$order['total_cents'] > 0 && self::forOrder($order, $config) !== null;
+		return $order['status'] === 'pending' && PouchOrders::due($order) > 0 && self::forOrder($order, $config) !== null;
 	}
 
 	//Sends the shopper to pay: returns the provider's URL and remembers the attempt
@@ -136,8 +136,8 @@ final class PouchPayments{
 				}
 				return null;
 			}
-			if((int)$event['amount_cents'] !== (int)$order['total_cents'] || strtoupper($event['currency']) !== $order['currency']){
-				PouchOrders::addEvent($db, $order['id'], 'payment', $name.' received '.$amount.' ('.$event['payment_reference'].'), which doesn\'t match the order total of '.PouchMoney::format($order['total_cents'], $order['currency']).'. The order wasn\'t marked as paid: check the payment in '.$name.'.');
+			if((int)$event['amount_cents'] !== PouchOrders::due($order) || strtoupper($event['currency']) !== $order['currency']){
+				PouchOrders::addEvent($db, $order['id'], 'payment', $name.' received '.$amount.' ('.$event['payment_reference'].'), which doesn\'t match the '.PouchMoney::format(PouchOrders::due($order), $order['currency']).' due on the order. The order wasn\'t marked as paid: check the payment in '.$name.'.');
 				return null;
 			}
 			if(!PouchOrders::changeStatus($db, $order, 'paid', null, array(), 'Paid with '.$name.' ('.$event['payment_reference'].').')){
@@ -199,13 +199,25 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 		try{
 			if($previous !== null && $previous !== ''){
 				$session = $client->checkout->sessions->retrieve($previous);
-				if($session->status === 'open' && (int)$session->amount_total === (int)$order['total_cents']){
+				if($session->status === 'open' && (int)$session->amount_total === PouchOrders::due($order)){
 					return array('url' => $session->url, 'reference' => $session->id);
 				}
 			}
 			$currency = strtolower($order['currency']);
 			$line_items = array();
-			if((int)$order['discount_cents'] > 0){
+			$items_text = implode(', ', array_map(function($item){
+				return $item['quantity'].' × '.$item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : '');
+			}, $items));
+			if((int)($order['gift_card_cents'] ?? 0) > 0){
+				//Part paid with a gift card: one line for what's left to pay
+				$line_items[] = array(
+					'price_data' => array('currency' => $currency, 'unit_amount' => PouchOrders::due($order), 'product_data' => array(
+						'name' => $settings['store_name'].' order '.$order['number'],
+						'description' => mb_substr($items_text.'. Total '.PouchMoney::format($order['total_cents'], $order['currency']).', less '.PouchMoney::format($order['gift_card_cents'], $order['currency']).' paid with a gift card.', 0, 500),
+					)),
+					'quantity' => 1,
+				);
+			}elseif((int)$order['discount_cents'] > 0){
 				//Checkout lines can't be negative, so a discounted order is one line
 				//for the goods, with the items listed in its description
 				$line_items[] = array(
@@ -222,11 +234,11 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 					$line_items[] = $this->line($currency, $item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : ''), (int)$item['unit_price_cents'], (int)$item['quantity']);
 				}
 			}
-			if((int)$order['shipping_cents'] > 0){
+			if((int)$order['shipping_cents'] > 0 && (int)($order['gift_card_cents'] ?? 0) === 0){
 				$line_items[] = $this->line($currency, PouchOrders::shippingLabel($order), (int)$order['shipping_cents'], 1);
 			}
 			//Tax included in prices is already in the lines above
-			if((int)$order['tax_cents'] > 0 && !$order['tax_included']){
+			if((int)$order['tax_cents'] > 0 && !$order['tax_included'] && (int)($order['gift_card_cents'] ?? 0) === 0){
 				$line_items[] = $this->line($currency, PouchOrders::taxLabel($order), (int)$order['tax_cents'], 1);
 			}
 			$metadata = array('pouch_order_id' => (string)$order['id'], 'pouch_order_number' => (string)$order['number']);
@@ -246,9 +258,9 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 		}catch(\Stripe\Exception\ExceptionInterface $e){
 			throw new PouchPaymentException('Stripe: '.$e->getMessage(), 0, $e);
 		}
-		if((int)$session->amount_total !== (int)$order['total_cents']){
+		if((int)$session->amount_total !== PouchOrders::due($order)){
 			//Never send a shopper to pay a different amount than the order says
-			throw new PouchPaymentException('Stripe calculated '.$session->amount_total.' for an order total of '.$order['total_cents'].'.');
+			throw new PouchPaymentException('Stripe calculated '.$session->amount_total.' for '.PouchOrders::due($order).' due on the order.');
 		}
 		return array('url' => $session->url, 'reference' => $session->id);
 	}

@@ -56,6 +56,21 @@ class ApplicationController extends Controller{
 		return array($discount, $reason);
 	}
 
+	//The gift card applied to the cart: array($card, $reason it was just removed)
+	protected function cartGiftCard(){
+		$id = $_SESSION[PouchGiftCards::SESSION_KEY] ?? null;
+		if(!is_int($id)){
+			return array(null, null);
+		}
+		$card = PouchGiftCards::findById($this->db, $id);
+		$reason = $card === null ? 'That gift card no longer exists.' : PouchGiftCards::problem($card, $this->settings['currency']);
+		if($reason !== null){
+			unset($_SESSION[PouchGiftCards::SESSION_KEY]);
+			return array(null, $reason);
+		}
+		return array($card, null);
+	}
+
 	//Sends an email notification without ever breaking the request: problems are
 	//logged, and unsent messages are retried by the send_email job
 	protected function notify($method, ...$args){

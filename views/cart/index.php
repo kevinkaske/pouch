@@ -57,10 +57,18 @@
 					<?php echo csrfField(); ?>
 					<p><?php echo h($view_data['discount']['code']); ?>: <?php echo h(PouchDiscounts::describe($view_data['discount'], $application_data['settings']['currency'])); ?>. <button class="button-link" type="submit">Remove<span class="visually-hidden"> discount code</span></button></p>
 				</form>
-			<?php }elseif($view_data['has_discounts']){ ?>
+			<?php } ?>
+			<?php if(!empty($view_data['gift_card'])){ ?>
+				<form class="discount-form" method="post" action="<?php echo appUrl('/cart/gift-card/remove'); ?>">
+					<?php echo csrfField(); ?>
+					<p>Gift card <?php echo h(PouchGiftCards::label($view_data['gift_card'])); ?>: <?php echo h(money($view_data['gift_card']['balance_cents'])); ?> to spend at checkout. <button class="button-link" type="submit">Remove<span class="visually-hidden"> gift card</span></button></p>
+				</form>
+			<?php } ?>
+			<?php $code_discount = empty($view_data['discount']) && $view_data['has_discounts']; ?>
+			<?php if($code_discount || $view_data['has_gift_cards']){ ?>
 				<form class="discount-form" method="post" action="<?php echo appUrl('/cart/discount'); ?>">
 					<?php echo csrfField(); ?>
-					<label for="discount-code">Discount code</label>
+					<label for="discount-code"><?php echo $code_discount && $view_data['has_gift_cards'] ? 'Discount or gift card code' : ($code_discount ? 'Discount code' : 'Gift card code'); ?></label>
 					<div class="discount-row">
 						<input id="discount-code" type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false">
 						<button class="button button-secondary" type="submit">Apply</button>

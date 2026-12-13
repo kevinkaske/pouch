@@ -59,8 +59,8 @@ class CheckoutController extends ApplicationController{
 		if(count($errors) === 0){
 			try{
 				$provider = PouchPayments::active($this->settings, $this->config);
-				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null, $rate['id']);
-				unset($_SESSION[PouchDiscounts::SESSION_KEY]);
+				$order = PouchOrders::place($this->db, PouchCart::fromSession(), $customer, $this->settings, $provider ? $provider->id() : 'manual', $_SESSION[PouchDiscounts::SESSION_KEY] ?? null, $rate['id'], $_SESSION[PouchGiftCards::SESSION_KEY] ?? null);
+				unset($_SESSION[PouchDiscounts::SESSION_KEY], $_SESSION[PouchGiftCards::SESSION_KEY]);
 				if($this->customer !== null){
 					//The order belongs to the account it was placed from, whatever email was typed
 					$this->db->where('id', $order['id']);
@@ -107,7 +107,7 @@ class CheckoutController extends ApplicationController{
 		$this->values['customer'] = $customer;
 		$this->values['errors'] = $errors;
 		$provider = PouchPayments::active($this->settings, $this->config);
-		$this->values['pay_online'] = $provider !== null && $this->values['totals']['total_cents'] > 0 ? $provider->name() : null;
+		$this->values['pay_online'] = $provider !== null && $this->values['totals']['due_cents'] > 0 ? $provider->name() : null;
 		$this->title('Checkout');
 		$this->seo(array('noindex' => true));
 	}
@@ -128,6 +128,11 @@ class CheckoutController extends ApplicationController{
 			flash('error', $reason.' It was removed from your cart.');
 			return false;
 		}
+		list($gift_card, $reason) = $this->cartGiftCard();
+		if($reason !== null){
+			flash('error', $reason.' It was removed from your cart.');
+			return false;
+		}
 		$zone = PouchShipping::zoneFor($this->db, $customer['country'], $customer['region']);
 		$weight = PouchCart::weight($lines);
 		$rates = $zone ? PouchShipping::available($zone['rates'], $weight) : array();
@@ -142,6 +147,9 @@ class CheckoutController extends ApplicationController{
 		$this->values['too_heavy'] = $zone !== null && count($rates) === 0;
 		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount, $rate, $tax_rates, PouchCart::taxLines($lines));
 		$this->values['goods_cents'] = $subtotal - $this->values['totals']['discount_cents'];
+		$this->values['gift_card'] = $gift_card;
+		$this->values['totals']['gift_card_cents'] = PouchGiftCards::applied($gift_card, $this->values['totals']['total_cents']);
+		$this->values['totals']['due_cents'] = $this->values['totals']['total_cents'] - $this->values['totals']['gift_card_cents'];
 		return true;
 	}
 }

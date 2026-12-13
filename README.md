@@ -102,6 +102,8 @@ management — together in one small, approachable application you host yourself
 **Discounts**
 - Discount codes for a percentage or amount off, or free shipping. Optional minimum subtotal, start and end dates,
   total usage limit, and once per customer. Shoppers enter codes in their cart.
+- Gift cards: issue them with any balance and email the code to the customer. Shoppers spend a card's balance at
+  checkout and pay the rest as usual. Each card's history is kept, and you can change a balance or disable a card.
 
 **Payments**
 - Online payments with [Stripe Checkout](https://stripe.com/payments/checkout): shoppers pay on Stripe's hosted page,
@@ -109,7 +111,7 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Payment providers are pluggable (see [Payments](#payments)), so others can be added.
 - Full and partial refunds from the order page: through Stripe for online payments, or recorded for manual ones.
-  Mark items as returned and put them back in stock, and email the customer.
+  Mark items as returned and put them back in stock, and email the customer. Or refund as store credit on a gift card.
 
 
 ## Requirements

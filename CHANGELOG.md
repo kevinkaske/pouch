@@ -104,6 +104,15 @@ each release says how to upgrade.
   became `$config['images']` (`max_bytes` and `sizes`).
 - Pouch now needs Pooch 1.7, which provides the form error helpers (`errorSummary()`, `fieldError()` and
   `fieldErrorAttrs()`) Pouch used to define itself.
+- Gift cards and store credit: issue gift cards under **Gift cards** (owners and managers) and email the code to the
+  customer, or refund an order as store credit, either back onto the gift card it was paid with or onto a new one.
+  Shoppers enter a card's code in their cart, and at checkout the card pays what it can; the rest is paid online or
+  by the store's payment instructions, and a card that covers the whole order pays for it. Codes are random (16
+  characters), shown once, and stored only as a hash. Each card keeps a history; admins can change a balance (with a
+  reason) or disable a lost card. Cancelling an unpaid order gives its gift card amount back. The API shows each
+  order's `gift_card_cents` and `due_cents`, and store credit refunds have the `store_credit` method.
+- Fixed: finishing a refund also wrote its order's refunded total onto every other order. Upgrading recounts each
+  order's refunded total from its own refunds.
 - Run `composer install` and `vendor/bin/phinx migrate` to upgrade. Admins who are signed in during the upgrade are signed out once.
 
 ## 0.1.0 (unreleased)

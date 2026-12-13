@@ -68,6 +68,10 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 					<?php if(!$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 					<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
 					<?php if($o['tax_included']){ ?><tr><td class="muted"><?php echo h(PouchOrders::taxLabel($o)); ?></td><td class="muted"><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
+					<?php if((int)$o['gift_card_cents'] > 0){ ?>
+						<tr><td>Paid with gift card <?php echo $o['gift_card_id'] !== null ? '<a href="'.appUrl('/admin/gift-cards/'.(int)$o['gift_card_id']).'">'.h(PouchGiftCards::label($view_data['gift_card'])).'</a>' : ''; ?></td><td><?php echo h(money($o['gift_card_cents'], $o['currency'])); ?></td></tr>
+						<?php if(PouchOrders::due($o) > 0){ ?><tr><td><?php echo $o['payment_method'] === 'manual' ? 'Paid otherwise' : 'Paid online'; ?></td><td><?php echo h(money(PouchOrders::due($o), $o['currency'])); ?></td></tr><?php } ?>
+					<?php } ?>
 					<?php if((int)$o['refunded_cents'] > 0){ ?>
 						<tr><td>Refunded</td><td>−<?php echo h(money($o['refunded_cents'], $o['currency'])); ?></td></tr>
 						<tr class="grand"><td>Net</td><td><?php echo h(money((int)$o['total_cents'] - (int)$o['refunded_cents'], $o['currency'])); ?></td></tr>
@@ -83,7 +87,7 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 						<li>
 							<strong><?php echo (int)$r['amount_cents'] > 0 ? h(money($r['amount_cents'], $o['currency'])) : 'Return, no refund'; ?></strong>
 							<?php if($r['status'] === 'pending'){ ?> <span class="badge badge-pending">Processing</span><?php } ?>
-							<div class="muted"><?php echo h(formatDate($r['created_at'])); ?> · <?php echo $r['method'] === 'manual' ? 'Paid back outside Pouch' : h((PouchPayments::provider($r['method'], $config) ? PouchPayments::provider($r['method'], $config)->name() : $r['method'])).($r['provider_reference'] ? ' <code>'.h($r['provider_reference']).'</code>' : ''); ?><?php if($r['admin_name'] !== null){ ?> · <?php echo h($r['admin_name']); ?><?php } ?></div>
+							<div class="muted"><?php echo h(formatDate($r['created_at'])); ?> · <?php echo $r['method'] === 'manual' ? 'Paid back outside Pouch' : ($r['method'] === PouchRefunds::STORE_CREDIT ? 'Store credit on gift card <a href="'.appUrl('/admin/gift-cards/'.(int)$r['gift_card_id']).'">…'.h($r['gift_card_last4']).'</a>' : h((PouchPayments::provider($r['method'], $config) ? PouchPayments::provider($r['method'], $config)->name() : $r['method'])).($r['provider_reference'] ? ' <code>'.h($r['provider_reference']).'</code>' : '')); ?><?php if($r['admin_name'] !== null){ ?> · <?php echo h($r['admin_name']); ?><?php } ?></div>
 							<?php if(count($r['items']) > 0){ ?><div>Returned <?php echo h(implode(', ', array_map(function($i){ return $i['quantity'].' × '.$i['name'].($i['variant_name'] ? ' ('.$i['variant_name'].')' : ''); }, $r['items']))); ?><?php echo $r['restocked'] ? ', back in stock' : ''; ?></div><?php } ?>
 							<?php if($r['reason'] !== null){ ?><div class="muted"><?php echo h($r['reason']); ?></div><?php } ?>
 						</li>

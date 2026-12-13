@@ -5,6 +5,8 @@
 final class PouchRefunds{
 	//Refunds that count: sent to the provider or done
 	const COUNTED = array('pending', 'succeeded');
+	//The method of a refund given as store credit, on a gift card
+	const STORE_CREDIT = 'store_credit';
 
 	//True when the order was paid and isn't fully refunded yet
 	public static function canRefund(array $order){
@@ -14,6 +16,13 @@ final class PouchRefunds{
 	//Money that can still be refunded
 	public static function remaining(array $order){
 		return max(0, (int)$order['total_cents'] - (int)$order['refunded_cents']);
+	}
+
+	//Money that can still go back to the original payment: never the part a gift
+	//card paid, which can only come back as store credit
+	public static function remainingToOriginal($db, array $order){
+		$paid = PouchOrders::due($order);
+		return max(0, min(self::remaining($order), $paid - self::countedTotal($db, $order['id'], false)));
 	}
 
 	//order_item_id => quantity not yet returned
@@ -49,8 +58,9 @@ final class PouchRefunds{
 		return round($unit, 4);
 	}
 
-	//Validates the refund form: amount ("12.50"), quantity[order_item_id],
-	//reason, restock and notify. Returns array($clean, $errors).
+	//Validates the refund form: amount ("12.50"), to ("original" or
+	//"store_credit"), quantity[order_item_id], reason, restock and notify.
+	//Returns array($clean, $errors).
 	public static function validate($db, array $order, array $input){
 		$errors = array();
 		$clean = array(
@@ -59,6 +69,7 @@ final class PouchRefunds{
 			'reason' => PouchText::input($input['reason'] ?? ''),
 			'restock' => !empty($input['restock']),
 			'notify' => !empty($input['notify']),
+			'to' => ($input['to'] ?? '') === self::STORE_CREDIT ? self::STORE_CREDIT : 'original',
 		);
 		$amount = PouchText::input($input['amount'] ?? '');
 		$cents = $amount === '' ? 0 : PouchMoney::parse($amount);
@@ -67,6 +78,8 @@ final class PouchRefunds{
 			$errors['amount'] = 'Enter an amount, such as 12.50.';
 		}elseif($cents > $remaining){
 			$errors['amount'] = 'You can refund up to '.PouchMoney::format($remaining, $order['currency']).'.';
+		}elseif($clean['to'] === 'original' && $cents > self::remainingToOriginal($db, $order)){
+			$errors['amount'] = 'Up to '.PouchMoney::format(self::remainingToOriginal($db, $order), $order['currency']).' can go back to the original payment. A gift card paid the rest, so refund that as store credit.';
 		}else{
 			$clean['amount_cents'] = (int)$cents;
 		}
@@ -93,11 +106,14 @@ final class PouchRefunds{
 		return array($clean, $errors);
 	}
 
-	//Makes a refund. With a provider (and an amount), the money goes back through
+	//Makes a refund. As store credit, the amount goes on the order's gift card,
+	//or a new one. With a provider (and an amount), the money goes back through
 	//it; otherwise the refund is recorded as paid back by the merchant. Returns
-	//array($refund_id or null, $error or null).
+	//array($refund_id or null, $error or null, the new gift card's code or null).
 	public static function create($db, array $order, array $clean, ?array $admin, ?PouchRefundingProvider $provider){
-		$online = $provider !== null && $clean['amount_cents'] > 0;
+		$credit = ($clean['to'] ?? 'original') === self::STORE_CREDIT && $clean['amount_cents'] > 0;
+		$online = !$credit && $provider !== null && $clean['amount_cents'] > 0;
+		$code = null;
 		$db->startTransaction();
 		try{
 			//Lock the order, so two refunds at once can't give back too much
@@ -108,21 +124,34 @@ final class PouchRefunds{
 				return array(null, 'This order no longer exists.');
 			}
 			$order['refunded_cents'] = self::countedTotal($db, $order['id']);
-			if($clean['amount_cents'] > self::remaining($order)){
+			$limit = $credit ? self::remaining($order) : self::remainingToOriginal($db, $order);
+			if($clean['amount_cents'] > $limit){
 				$db->rollback();
-				return array(null, 'Only '.PouchMoney::format(self::remaining($order), $order['currency']).' can still be refunded. The order may have just been refunded by someone else.');
+				return array(null, 'Only '.PouchMoney::format($limit, $order['currency']).' can still be refunded'.($credit ? '' : ' to the original payment').'. The order may have just been refunded by someone else.', null);
 			}
 			$returnable = self::returnable($db, $order['id']);
 			foreach($clean['items'] as $item_id => $quantity){
 				if($quantity > ($returnable[$item_id] ?? 0)){
 					$db->rollback();
-					return array(null, 'Some of these items have just been returned by someone else. Check the order and try again.');
+					return array(null, 'Some of these items have just been returned by someone else. Check the order and try again.', null);
+				}
+			}
+			$card_id = null;
+			if($credit){
+				//Back on the card the order was paid with, when there is one, or a new card
+				$card = $order['gift_card_id'] !== null ? PouchGiftCards::findById($db, $order['gift_card_id']) : null;
+				if($card !== null && $card['currency'] === $order['currency'] && $card['disabled_at'] === null){
+					$card_id = (int)$card['id'];
+					PouchGiftCards::credit($db, $card_id, $clean['amount_cents'], 'refund', $order['id'], $admin, 'Refund on order '.$order['number'].'.');
+				}else{
+					list($card_id, $code) = PouchGiftCards::issue($db, $clean['amount_cents'], $order['currency'], $order['email'], 'Store credit for order '.$order['number'].'.', 'refund', $admin, $order['id']);
 				}
 			}
 			$refund_id = (int)$db->insert('refunds', array(
 				'order_id' => (int)$order['id'],
 				'amount_cents' => $clean['amount_cents'],
-				'method' => $online ? $provider->id() : 'manual',
+				'gift_card_id' => $card_id,
+				'method' => $credit ? self::STORE_CREDIT : ($online ? $provider->id() : 'manual'),
 				'status' => $online ? 'pending' : 'succeeded',
 				'reason' => $clean['reason'] !== '' ? $clean['reason'] : null,
 				'restocked' => $clean['restock'] && count($clean['items']) > 0 ? 1 : 0,
@@ -141,7 +170,7 @@ final class PouchRefunds{
 			throw $e;
 		}
 		if(!$online){
-			return array($refund_id, null);
+			return array($refund_id, null, $code);
 		}
 
 		//The pending refund is saved first, so the provider's webhook for this
@@ -152,7 +181,7 @@ final class PouchRefunds{
 			$db->where('id', $refund_id);
 			$db->update('refunds', array('status' => 'failed'));
 			PouchOrders::addEvent($db, $order['id'], 'refund', 'A refund of '.PouchMoney::format($clean['amount_cents'], $order['currency']).' with '.$provider->name().' didn\'t go through: '.$e->getMessage(), $admin);
-			return array(null, $provider->name().' couldn\'t make the refund: '.$e->getMessage());
+			return array(null, $provider->name().' couldn\'t make the refund: '.$e->getMessage(), null);
 		}
 		$db->startTransaction();
 		try{
@@ -162,7 +191,7 @@ final class PouchRefunds{
 			$db->rollback();
 			throw $e;
 		}
-		return array($refund_id, null);
+		return array($refund_id, null, null);
 	}
 
 	//Records a refund made in the provider's own dashboard, from its webhook.
@@ -172,9 +201,10 @@ final class PouchRefunds{
 		try{
 			$rows = $db->rawQuery('SELECT * FROM orders WHERE payment_method = ? AND payment_reference = ? FOR UPDATE', array($provider->id(), (string)$payment_reference));
 			$order = $rows[0] ?? null;
-			$counted = $order ? self::countedTotal($db, $order['id']) : 0;
-			//Only what Pouch doesn't know about yet, and never more than the order's total
-			$extra = $order ? min((int)$refunded_total_cents - $counted, (int)$order['total_cents'] - $counted) : 0;
+			//Store credit isn't the provider's to know about
+			$counted = $order ? self::countedTotal($db, $order['id'], false) : 0;
+			//Only what Pouch doesn't know about yet, and never more than the provider was paid
+			$extra = $order ? min((int)$refunded_total_cents - $counted, PouchOrders::due($order) - $counted, self::remaining($order)) : 0;
 			if($extra <= 0){
 				$db->rollback();
 				return null;
@@ -206,8 +236,10 @@ final class PouchRefunds{
 		$refund = $db->getOne('refunds');
 		$db->where('id', $refund['order_id']);
 		$order = $db->getOne('orders');
+		//Counted first: any query clears a where() that's waiting for its update
+		$refunded = self::countedTotal($db, $order['id']);
 		$db->where('id', $order['id']);
-		$db->update('orders', array('refunded_cents' => self::countedTotal($db, $order['id']), 'updated_at' => date('Y-m-d H:i:s')));
+		$db->update('orders', array('refunded_cents' => $refunded, 'updated_at' => date('Y-m-d H:i:s')));
 
 		$items = self::items($db, $refund_id);
 		if($refund['restocked']){
@@ -221,6 +253,9 @@ final class PouchRefunds{
 			$message = 'Items returned without a refund.';
 		}elseif($refund['method'] === 'manual'){
 			$message = 'Refund of '.$amount.' recorded, paid back outside Pouch.';
+		}elseif($refund['method'] === self::STORE_CREDIT){
+			$card = PouchGiftCards::findById($db, $refund['gift_card_id']);
+			$message = 'Refunded '.$amount.' as store credit on gift card '.($card ? PouchGiftCards::label($card) : '').'.';
 		}else{
 			$provider = PouchPayments::provider($refund['method'], array());
 			$message = 'Refunded '.$amount.' with '.($provider ? $provider->name() : $refund['method']).($reference ? ' ('.$reference.')' : '').'.';
@@ -263,8 +298,11 @@ final class PouchRefunds{
 		}
 	}
 
-	private static function countedTotal($db, $order_id){
-		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ? AND status IN (\'pending\', \'succeeded\') LIMIT 1', array((int)$order_id));
+	//Everything refunded on an order that counts; without store credit, only
+	//what went back to the original payment
+	private static function countedTotal($db, $order_id, $with_store_credit = true){
+		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ? AND status IN (\'pending\', \'succeeded\')'
+			.($with_store_credit ? '' : ' AND method <> \''.self::STORE_CREDIT.'\'').' LIMIT 1', array((int)$order_id));
 	}
 
 	//A refund's items, with the order item's name and product
@@ -276,10 +314,11 @@ final class PouchRefunds{
 	//An order's refunds that count, oldest first, each with its items and admin name
 	public static function forOrder($db, $order_id){
 		$db->join('admin_users a', 'a.id = r.admin_user_id', 'LEFT');
+		$db->join('gift_cards g', 'g.id = r.gift_card_id', 'LEFT');
 		$db->where('r.order_id', (int)$order_id);
 		$db->where('r.status', self::COUNTED, 'IN');
 		$db->orderBy('r.id', 'asc');
-		$refunds = $db->get('refunds r', null, array('r.*', 'a.name AS admin_name'));
+		$refunds = $db->get('refunds r', null, array('r.*', 'a.name AS admin_name', 'g.last4 AS gift_card_last4'));
 		foreach($refunds as &$refund){
 			$refund['items'] = self::items($db, $refund['id']);
 		}

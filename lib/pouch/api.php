@@ -183,6 +183,9 @@ final class PouchApi{
 				'included_in_prices' => (bool)$order['tax_included'],
 			),
 			'total_cents' => (int)$order['total_cents'],
+			//What a gift card paid; the rest (due_cents) is paid as usual
+			'gift_card_cents' => (int)$order['gift_card_cents'],
+			'due_cents' => PouchOrders::due($order),
 			'refunded_cents' => (int)$order['refunded_cents'],
 			'refunds' => array_map(function($refund){
 				return array(

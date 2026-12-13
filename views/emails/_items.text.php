@@ -14,3 +14,9 @@ Total: <?php echo PouchMoney::format($order['total_cents'], $order['currency']);
 <?php if((int)$order['tax_cents'] > 0 && $order['tax_included']){ ?>
 <?php echo PouchOrders::taxLabel($order); ?>: <?php echo PouchMoney::format($order['tax_cents'], $order['currency']); ?> 
 <?php } ?>
+<?php if((int)$order['gift_card_cents'] > 0){ ?>
+Gift card: -<?php echo PouchMoney::format($order['gift_card_cents'], $order['currency']); ?> 
+<?php if(PouchOrders::due($order) > 0){ ?>
+<?php echo $order['status'] === 'pending' ? 'Left to pay' : 'Paid'; ?>: <?php echo PouchMoney::format(PouchOrders::due($order), $order['currency']); ?> 
+<?php } ?>
+<?php } ?>

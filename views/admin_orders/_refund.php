@@ -62,15 +62,32 @@ $any_returnable = array_sum($view_data['returnable']) > 0;
 				<label for="field-include_shipping">Include shipping (<?php echo h(money($o['shipping_cents'], $o['currency'])); ?>) in the amount</label>
 			</div>
 		<?php } ?>
-		<p class="muted">
-			<?php if($provider){ ?>
-				The money goes back to the customer's card or account through <?php echo h($provider->name()); ?>.
-			<?php }elseif($o['payment_method'] === 'manual'){ ?>
-				This order was paid manually, so Pouch records the refund and you pay the money back yourself.
-			<?php }else{ ?>
-				Pouch can't refund this payment because its payment provider isn't set up. Refund it with the provider, and record any returned items here with an amount of 0.
+		<fieldset class="field">
+			<legend>Refund to</legend>
+			<?php if($view_data['to_original'] > 0){ ?>
+				<div class="check">
+					<input id="field-to-original" type="radio" name="to" value="original"<?php echo $f['to'] !== PouchRefunds::STORE_CREDIT ? ' checked' : ''; ?>>
+					<label for="field-to-original">The original payment
+						<span class="hint">
+							<?php if($provider){ ?>
+								The money goes back to the customer's card or account through <?php echo h($provider->name()); ?>.
+							<?php }elseif($o['payment_method'] === 'manual'){ ?>
+								This order was paid manually, so Pouch records the refund and you pay the money back yourself.
+							<?php }else{ ?>
+								Pouch can't refund this payment because its payment provider isn't set up. Refund it with the provider, and record any returned items here with an amount of 0.
+							<?php } ?>
+							<?php if((int)$o['gift_card_cents'] > 0){ ?>Up to <?php echo h(money($view_data['to_original'], $o['currency'])); ?>: a gift card paid the rest.<?php } ?>
+						</span>
+					</label>
+				</div>
 			<?php } ?>
-		</p>
+			<div class="check">
+				<input id="field-to-store_credit" type="radio" name="to" value="<?php echo h(PouchRefunds::STORE_CREDIT); ?>"<?php echo $f['to'] === PouchRefunds::STORE_CREDIT ? ' checked' : ''; ?>>
+				<label for="field-to-store_credit">Store credit
+					<span class="hint"><?php echo $o['gift_card_id'] !== null ? 'Added back to the gift card the customer paid with.' : 'Put on a new gift card for the customer to spend in the store.'; ?></span>
+				</label>
+			</div>
+		</fieldset>
 		<div class="field">
 			<label for="field-reason">Reason <span class="muted">(optional)</span></label>
 			<span class="hint">For your records. Shown on the order's timeline, not to the customer.</span>

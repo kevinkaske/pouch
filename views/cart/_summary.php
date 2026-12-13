@@ -24,6 +24,10 @@ $tax_label = $t['tax_name'] !== null ? h($t['tax_name']).((int)$t['tax_rate_bps'
 	<?php if($at_checkout && $t['tax_included']){ ?>
 		<tr class="included"><td>Includes <?php echo $tax_label; ?></td><td><?php echo h(money($t['tax_cents'])); ?></td></tr>
 	<?php } ?>
+	<?php if($at_checkout && !empty($view_data['gift_card']) && $t['gift_card_cents'] > 0){ ?>
+		<tr class="discount"><td>Gift card <span class="tag"><?php echo h(PouchGiftCards::label($view_data['gift_card'])); ?></span></td><td>−<?php echo h(money($t['gift_card_cents'])); ?></td></tr>
+		<tr class="grand"><td>To pay</td><td><?php echo h(money($t['due_cents'])); ?></td></tr>
+	<?php } ?>
 </table>
 <?php if(!$at_checkout){ ?>
 	<p class="stock-note">Shipping<?php echo $application_data['settings']['prices_include_tax'] === '1' ? '' : ' and tax'; ?> are worked out at checkout from your address.</p>

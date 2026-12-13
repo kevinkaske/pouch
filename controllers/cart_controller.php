@@ -1,6 +1,6 @@
 <?php
 class CartController extends ApplicationController{
-	public $post_only_actions = array('add', 'update', 'remove', 'apply_discount', 'remove_discount');
+	public $post_only_actions = array('add', 'update', 'remove', 'apply_discount', 'remove_discount', 'remove_gift_card');
 
 	//GET /cart
 	function index(){
@@ -10,12 +10,19 @@ class CartController extends ApplicationController{
 		if($reason !== null){
 			$notices[] = $reason.' It was removed from your cart.';
 		}
+		list($gift_card, $reason) = $this->cartGiftCard();
+		if($reason !== null){
+			$notices[] = $reason.' It was removed from your cart.';
+		}
 		$this->values['lines'] = $lines;
 		$this->values['notices'] = $notices;
 		$this->values['discount'] = $discount;
+		$this->values['gift_card'] = $gift_card;
 		//Only offer the code box when the store has codes
 		$this->db->where('active', 1);
 		$this->values['has_discounts'] = $this->db->has('discounts');
+		$this->db->where('disabled_at', null, 'IS');
+		$this->values['has_gift_cards'] = $gift_card === null && $this->db->has('gift_cards');
 		$this->values['totals'] = PouchTotals::calculate($subtotal, $this->settings, $discount);
 		$this->addToApplicationData('cart_count', $cart->count());
 		$this->title('Your cart');
@@ -74,8 +81,20 @@ class CartController extends ApplicationController{
 		$this->redirect('/cart');
 	}
 
-	//POST /cart/discount with code
+	//POST /cart/discount with code: a discount code or a gift card's code
 	function apply_discount(){
+		$code = (string)($_POST['code'] ?? '');
+		//Gift card codes are long and random, so they can't be mistaken for a discount code
+		if(strlen(PouchGiftCards::normalize($code)) === PouchGiftCards::CODE_LENGTH && PouchGiftCards::find($this->db, $code) !== null){
+			list($card, $reason) = PouchGiftCards::check($this->db, $code, $this->settings['currency']);
+			if($card === null){
+				flash('error', $reason);
+			}else{
+				$_SESSION[PouchGiftCards::SESSION_KEY] = (int)$card['id'];
+				flash('notice', 'Gift card '.PouchGiftCards::label($card).' was applied. Its balance is '.PouchMoney::format($card['balance_cents'], $card['currency']).'.');
+			}
+			$this->redirect('/cart');
+		}
 		list(, $subtotal) = PouchCart::fromSession()->lines($this->db);
 		list($discount, $reason) = PouchDiscounts::check($this->db, $_POST['code'] ?? '', $subtotal, $this->settings['currency']);
 		if($discount === null){
@@ -84,6 +103,13 @@ class CartController extends ApplicationController{
 			$_SESSION[PouchDiscounts::SESSION_KEY] = $discount['code'];
 			flash('notice', 'Discount code '.$discount['code'].' was applied: '.PouchDiscounts::describe($discount, $this->settings['currency']).'.');
 		}
+		$this->redirect('/cart');
+	}
+
+	//POST /cart/gift-card/remove
+	function remove_gift_card(){
+		unset($_SESSION[PouchGiftCards::SESSION_KEY]);
+		flash('notice', 'The gift card was removed.');
 		$this->redirect('/cart');
 	}
 

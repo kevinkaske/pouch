@@ -112,7 +112,8 @@ final class PouchOrders{
 	//$discount_code is the code the shopper entered, if any. It's checked again
 	//here, so a code that stopped applying stops the order with the reason.
 	//$shipping_rate_id is the rate the shopper chose; null takes the zone's first.
-	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null){
+	//$gift_card_id is a card the shopper applied: it pays what it can of the total.
+	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null, $gift_card_id = null){
 		list($lines, $subtotal, $notices) = $cart->lines($db);
 		if(count($notices) > 0){
 			throw new PouchCheckoutException(implode(' ', $notices).' Please review your cart.');
@@ -138,8 +139,18 @@ final class PouchOrders{
 		$line_shares = $totals['lines'];
 		unset($totals['lines']);
 		$totals['weight_grams'] = $weight > 0 ? $weight : null;
-		//Nothing to pay online for a free order
-		if($totals['total_cents'] === 0){
+		$card = null;
+		if($gift_card_id !== null){
+			$card = PouchGiftCards::findById($db, $gift_card_id);
+			$reason = $card === null ? 'That gift card no longer exists.' : PouchGiftCards::problem($card, $settings['currency']);
+			if($reason !== null){
+				throw new PouchCheckoutException($reason.' Remove it from your cart to continue.');
+			}
+		}
+		$totals['gift_card_id'] = $card ? (int)$card['id'] : null;
+		$totals['gift_card_cents'] = PouchGiftCards::applied($card, $totals['total_cents']);
+		//Nothing to pay online for a free order, or one a gift card pays in full
+		if($totals['total_cents'] - $totals['gift_card_cents'] === 0){
 			$payment_method = 'manual';
 		}
 		$access_token = bin2hex(random_bytes(32));
@@ -172,6 +183,9 @@ final class PouchOrders{
 
 			if($discount && !PouchDiscounts::redeem($db, $discount)){
 				throw new PouchCheckoutException('The discount code '.$discount['code'].' was just used up. Remove it from your cart to continue.');
+			}
+			if($card && $totals['gift_card_cents'] > 0 && !PouchGiftCards::redeem($db, $card['id'], $totals['gift_card_cents'], $order_id)){
+				throw new PouchCheckoutException('Your gift card\'s balance just changed. Please review your cart.');
 			}
 			$variant_products = array();
 			$low_stock = array();
@@ -219,7 +233,7 @@ final class PouchOrders{
 			foreach($stock_changes as list($product_id, $variant, $change, $after)){
 				PouchInventory::record($db, $product_id, $variant, $change, 'order', $order_id, null, $after);
 			}
-			self::addEvent($db, $order_id, 'placed', 'Order placed by the customer.');
+			self::addEvent($db, $order_id, 'placed', 'Order placed by the customer.'.($totals['gift_card_cents'] > 0 ? ' Gift card '.PouchGiftCards::label($card).' paid '.PouchMoney::format($totals['gift_card_cents'], $settings['currency']).'.' : ''));
 			PouchWebhooks::orderEvent($db, $order_id, 'order.created');
 			$db->commit();
 		}catch(Throwable $e){
@@ -228,8 +242,18 @@ final class PouchOrders{
 		}
 
 		$cart->clear();
+		//A gift card that pays the whole order is the payment
+		if($totals['gift_card_cents'] > 0 && $totals['gift_card_cents'] === $totals['total_cents']){
+			$db->where('id', $order_id);
+			self::changeStatus($db, $db->getOne('orders'), 'paid', null, array(), 'Paid in full with gift card '.PouchGiftCards::label($card).'.');
+		}
 		//low_stock lists what this order took down to the low-stock level, for alerts
 		return array('id' => $order_id, 'number' => $number, 'access_token' => $access_token, 'low_stock' => $low_stock);
+	}
+
+	//What's left to pay after a gift card: the amount charged online
+	public static function due(array $order){
+		return max(0, (int)$order['total_cents'] - (int)($order['gift_card_cents'] ?? 0));
 	}
 
 	//Moves an order to a new status and records it on the order's timeline.
@@ -258,6 +282,10 @@ final class PouchOrders{
 			if($status === 'cancelled'){
 				if(!empty($order['discount_code'])){
 					PouchDiscounts::release($db, $order['discount_code']);
+				}
+				//An unpaid order gives its gift card amount back; a paid one is refunded instead
+				if($order['status'] === 'pending'){
+					PouchGiftCards::restoreFor($db, $order);
 				}
 				$db->where('order_id', $order['id']);
 				foreach($db->get('order_items') as $item){

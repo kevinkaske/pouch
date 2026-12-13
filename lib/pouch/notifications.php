@@ -19,8 +19,22 @@ final class PouchNotifications{
 			array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token'])), $settings, $config);
 	}
 
+	//A gift card issued in the admin, with its code: the one time it's sent
+	public static function giftCardIssued($db, $card_id, $code, array $settings, array $config){
+		$card = PouchGiftCards::findById($db, $card_id);
+		if(!$card || $card['email'] === null){
+			return;
+		}
+		PouchMail::send($db, $card['email'], 'Your '.$settings['store_name'].' gift card', 'gift_card', array(
+			'card' => $card,
+			'code' => $code,
+			'shop_url' => appUrl('/products'),
+		), $settings, $config);
+	}
+
 	//After a refund or return made in the admin
-	public static function orderRefunded($db, $refund_id, array $settings, array $config){
+	//$gift_card_code is the code of a new gift card the refund went on, if any
+	public static function orderRefunded($db, $refund_id, $gift_card_code, array $settings, array $config){
 		$db->where('id', (int)$refund_id);
 		$refund = $db->getOne('refunds');
 		if(!$refund){
@@ -34,6 +48,8 @@ final class PouchNotifications{
 			'order' => $order,
 			'refund' => $refund,
 			'returned' => PouchRefunds::items($db, $refund_id),
+			'gift_card_code' => $gift_card_code,
+			'gift_card' => $refund['gift_card_id'] !== null ? PouchGiftCards::findById($db, $refund['gift_card_id']) : null,
 			'order_url' => appUrl('/orders/'.$order['access_token']),
 		), $settings, $config);
 	}

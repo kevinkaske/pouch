@@ -39,7 +39,7 @@ $settings = $application_data['settings'];
 				<p>Pay securely with <?php echo h($view_data['pay_with']); ?> to complete your order.</p>
 				<form method="post" action="<?php echo appUrl('/orders/pay/'.$o['access_token']); ?>">
 					<?php echo csrfField(); ?>
-					<button class="button" type="submit">Pay <?php echo h(money($o['total_cents'], $o['currency'])); ?></button>
+					<button class="button" type="submit">Pay <?php echo h(money(PouchOrders::due($o), $o['currency'])); ?></button>
 				</form>
 			</div>
 		<?php }elseif($o['status'] === 'pending'){ ?>
@@ -77,6 +77,10 @@ $settings = $application_data['settings'];
 			<?php if((int)$o['tax_cents'] > 0 && !$o['tax_included']){ ?><tr><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
 			<tr class="grand"><td>Total</td><td><?php echo h(money($o['total_cents'], $o['currency'])); ?></td></tr>
 			<?php if((int)$o['tax_cents'] > 0 && $o['tax_included']){ ?><tr class="included"><td><?php echo h(PouchOrders::taxLabel($o)); ?></td><td><?php echo h(money($o['tax_cents'], $o['currency'])); ?></td></tr><?php } ?>
+			<?php if((int)$o['gift_card_cents'] > 0){ ?>
+				<tr><td>Gift card</td><td>−<?php echo h(money($o['gift_card_cents'], $o['currency'])); ?></td></tr>
+				<?php if(PouchOrders::due($o) > 0){ ?><tr class="grand"><td><?php echo $o['status'] === 'pending' ? 'Left to pay' : 'Paid'; ?></td><td><?php echo h(money(PouchOrders::due($o), $o['currency'])); ?></td></tr><?php } ?>
+			<?php } ?>
 			<?php if((int)$o['refunded_cents'] > 0){ ?>
 				<tr><td>Refunded</td><td>−<?php echo h(money($o['refunded_cents'], $o['currency'])); ?></td></tr>
 				<tr class="grand"><td>You paid</td><td><?php echo h(money((int)$o['total_cents'] - (int)$o['refunded_cents'], $o['currency'])); ?></td></tr>

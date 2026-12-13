@@ -204,3 +204,7 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .tax-rate-table td:first-child { width: 32%; }
 .tax-rate-table select { min-width: 140px; }
 .variant-table .input-weight { max-width: 88px; }
+
+/* Gift cards */
+.gift-card-balance { margin: 0; font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.gift-card-code code { font-size: 22px; font-weight: 700; letter-spacing: 0.06em; user-select: all; }
