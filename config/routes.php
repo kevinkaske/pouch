@@ -29,7 +29,12 @@ $config['routes'] = array(
 	//The JSON API (docs/API.md)
 	array('/api/v1', 'api', 'index'),
 	array('/api/v1/products', 'api', 'products'),
+	array('/api/v1/products/:id/images', 'api', 'product_images'),
 	array('/api/v1/products/:id', 'api', 'product'),
+	array('/api/v1/variants/:id', 'api', 'variant'),
+	array('/api/v1/images/:id', 'api', 'image'),
+	array('/api/v1/gift_cards', 'api', 'gift_cards'),
+	array('/api/v1/gift_cards/:id', 'api', 'gift_card'),
 	array('/api/v1/inventory', 'api', 'inventory'),
 	array('/api/v1/orders', 'api', 'orders'),
 	array('/api/v1/orders/:id/fulfill', 'api', 'fulfill'),

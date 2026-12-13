@@ -4,7 +4,8 @@
 //and has no CSRF token. Read keys can only GET.
 class ApiController extends ApplicationController{
 	public $csrf_exempt_actions = array('index', 'products', 'product', 'inventory', 'orders', 'order', 'fulfill', 'refunds', 'customers', 'customer',
-		'categories', 'category', 'discounts', 'discount', 'returns', 'return_request', 'reviews', 'review');
+		'categories', 'category', 'discounts', 'discount', 'returns', 'return_request', 'reviews', 'review', 'variant', 'product_images', 'image',
+		'gift_cards', 'gift_card');
 	private $key;
 
 	function __construct($controller, $action, $id) {
@@ -111,9 +112,13 @@ class ApiController extends ApplicationController{
 	}
 
 	//GET /api/v1/orders: newest first, with ?status, ?email, ?customer_id, ?number,
-	//?created_since and ?updated_since
+	//?external_id, ?created_since and ?updated_since
+	//POST /api/v1/orders: make an order, such as a sale in a shop or on a marketplace
 	function orders(){
-		$this->allow('GET');
+		$this->allow('GET', 'POST');
+		if(!$this->reading()){
+			$this->createOrder();
+		}
 		$status = $this->query_string['status'] ?? null;
 		if($status !== null){
 			if(!isset(PouchOrders::STATUSES[$status])){
@@ -121,7 +126,7 @@ class ApiController extends ApplicationController{
 			}
 			$this->db->where('status', $status);
 		}
-		foreach(array('email' => 'email', 'customer_id' => 'customer_id', 'number' => 'number') as $param => $column){
+		foreach(array('email' => 'email', 'customer_id' => 'customer_id', 'number' => 'number', 'external_id' => 'external_id') as $param => $column){
 			if(isset($this->query_string[$param])){
 				$this->db->where($column, (string)$this->query_string[$param]);
 			}
@@ -358,6 +363,167 @@ class ApiController extends ApplicationController{
 		$this->json(array('data' => PouchApi::returnRequest($this->db, $request)));
 	}
 
+	//GET /api/v1/variants/{id}
+	//PATCH (or POST) /api/v1/variants/{id}: price_cents, compare_at_cents, sku,
+	//inventory, weight_grams and image_id; ones left out keep their value
+	function variant(){
+		$this->allow('GET', 'PATCH', 'PUT', 'POST');
+		$variant = $this->find('product_variants', 'variant');
+		$this->db->where('id', $variant['product_id']);
+		$product = $this->db->getOne('products');
+		if(!$this->reading()){
+			list($changes, $errors) = PouchApi::variantInput($this->db, $this->body(), $variant);
+			if(isset($changes['inventory']) && !$product['track_inventory'] && $changes['inventory'] !== (int)$variant['inventory']){
+				$errors['inventory'] = 'This product doesn\'t track stock. Turn on stock tracking for it first.';
+			}
+			if(count($errors) > 0){
+				$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
+			}
+			if(isset($changes['inventory'])){
+				if($changes['inventory'] !== (int)$variant['inventory']){
+					list(, $error) = PouchInventory::change($this->db, $product, $variant, $changes['inventory'], null, 'api');
+					if($error !== null){
+						$this->error(422, 'invalid', 'Some fields need fixing.', array('inventory' => $error));
+					}
+				}
+				unset($changes['inventory']);
+			}
+			$this->transaction(function($db) use ($changes, $variant){
+				$now = date('Y-m-d H:i:s');
+				$db->where('id', $variant['id']);
+				$db->update('product_variants', $changes + array('updated_at' => $now));
+				PouchVariants::syncProduct($db, $variant['product_id']);
+				$db->where('id', $variant['product_id']);
+				$db->update('products', array('updated_at' => $now));
+			});
+			$this->db->where('id', $variant['id']);
+			$variant = $this->db->getOne('product_variants');
+		}
+		$this->json(array('data' => PouchApi::variant($variant, count(PouchVariants::options($product)))));
+	}
+
+	//GET /api/v1/products/{id}/images, in order
+	//POST /api/v1/products/{id}/images: the image as the body (Content-Type
+	//image/jpeg, png, gif or webp, with ?alt=), or a form upload of "image" and "alt"
+	function product_images(){
+		$this->allow('GET', 'POST');
+		$product = $this->find('products', 'product');
+		if(!$this->reading()){
+			$this->addImage($product);
+		}
+		$this->json(array('data' => array_map(function($image){
+			return PouchApi::image($image, $this->baseUrl());
+		}, PouchImages::forProduct($this->db, $product['id']))));
+	}
+
+	//GET /api/v1/images/{id}
+	//PATCH (or POST) /api/v1/images/{id}: alt, and position (0 is first)
+	//DELETE /api/v1/images/{id}
+	function image(){
+		$this->allow('GET', 'PATCH', 'PUT', 'POST', 'DELETE');
+		$image = $this->find('product_images', 'image');
+		if($this->method() === 'DELETE'){
+			PouchImages::remove($this->db, $image, PouchImages::files($this->config));
+			$this->touchProduct($image['product_id']);
+			$this->halt(204, '');
+		}
+		if(!$this->reading()){
+			$body = $this->body();
+			$errors = PouchApi::checkTypes($body, array('alt' => 'string?', 'position' => 'int'));
+			if(count($errors) > 0){
+				$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
+			}
+			if(array_key_exists('alt', $body)){
+				PouchImages::saveAltText($this->db, $image['product_id'], array($image['id'] => (string)$body['alt']));
+			}
+			if(isset($body['position'])){
+				PouchImages::moveTo($this->db, $image, $body['position']);
+			}
+			$this->touchProduct($image['product_id']);
+			$this->db->where('id', $image['id']);
+			$image = $this->db->getOne('product_images');
+		}
+		$this->json(array('data' => PouchApi::image($image, $this->baseUrl())));
+	}
+
+	//GET /api/v1/gift_cards: newest first, with ?email, ?status (active,
+	//used_up or disabled), ?code (a card's full code) and ?updated_since
+	//POST /api/v1/gift_cards: issue one with amount_cents, email, note and
+	//notify_customer (default true: emails the code when there's an email)
+	function gift_cards(){
+		$this->allow('GET', 'POST');
+		if(!$this->reading()){
+			list($clean, $errors, $notify) = PouchApi::giftCardInput($this->body(), $this->settings['currency']);
+			if(count($errors) > 0){
+				$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
+			}
+			list($id, $code) = PouchGiftCards::issue($this->db, $clean['amount_cents'], $this->settings['currency'], $clean['email'], $clean['note'] !== '' ? $clean['note'] : 'Issued through the API ('.$this->key['name'].').', 'api', null);
+			if($notify){
+				$this->notify('giftCardIssued', $id, $code);
+			}
+			//The code is only ever shown here
+			$this->json(array('data' => PouchApi::giftCard($this->db, PouchGiftCards::findById($this->db, $id), true) + array('code' => $code)), 201);
+		}
+		if(isset($this->query_string['code'])){
+			$card = PouchGiftCards::find($this->db, (string)$this->query_string['code']);
+			$this->db->where('id', $card ? (int)$card['id'] : 0);
+		}
+		if(isset($this->query_string['email'])){
+			$this->db->where('email', trim((string)$this->query_string['email']));
+		}
+		$status = $this->query_string['status'] ?? null;
+		if($status !== null){
+			if($status === 'disabled'){
+				$this->db->where('disabled_at', null, 'IS NOT');
+			}elseif($status === 'active' || $status === 'used_up'){
+				$this->db->where('disabled_at', null, 'IS');
+				$this->db->where('balance_cents', 0, $status === 'active' ? '>' : '<=');
+			}else{
+				$this->error(400, 'invalid_filter', 'status must be active, used_up or disabled.');
+			}
+		}
+		$this->whereSince('updated_at', 'updated_since');
+		$this->db->orderBy('id', 'desc');
+		$this->listOf('gift_cards', function($row){
+			return PouchApi::giftCard($this->db, $row);
+		});
+	}
+
+	//GET /api/v1/gift_cards/{id}, with its balance changes
+	//PATCH (or POST) /api/v1/gift_cards/{id}: disabled (true or false), or
+	//adjust_cents (such as 500 or -500) with a note
+	function gift_card(){
+		$this->allow('GET', 'PATCH', 'PUT', 'POST');
+		$card = $this->find('gift_cards', 'gift card');
+		if(!$this->reading()){
+			$body = $this->body();
+			$errors = PouchApi::checkTypes(array_diff_key($body, array('adjust_cents' => 1)), array('disabled' => 'bool', 'note' => 'string?'));
+			$adjust = $body['adjust_cents'] ?? null;
+			if($adjust !== null && !is_int($adjust)){
+				$errors['adjust_cents'] = 'Must be a whole number, such as 500 or -500.';
+			}
+			if(count($errors) === 0 && $adjust !== null){
+				list($cents, $note, $adjust_errors) = PouchGiftCards::validateAdjustment($card, array('adjust' => ($adjust < 0 ? '-' : '').PouchMoney::toDecimalString(abs($adjust)), 'note' => $body['note'] ?? ''));
+				foreach($adjust_errors as $field => $message){
+					$errors[$field === 'adjust' ? 'adjust_cents' : $field] = $message;
+				}
+			}elseif(isset($body['note']) && $adjust === null){
+				$errors['note'] = 'Only used with adjust_cents.';
+			}
+			if(count($errors) > 0){
+				$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
+			}
+			if($adjust !== null){
+				PouchGiftCards::credit($this->db, $card['id'], $cents, 'adjusted', null, null, $note.' (through the API: '.$this->key['name'].')');
+			}
+			if(isset($body['disabled']) && $body['disabled'] !== ($card['disabled_at'] !== null)){
+				PouchGiftCards::setDisabled($this->db, $card, $body['disabled']);
+			}
+			$card = PouchGiftCards::findById($this->db, $card['id']);
+		}
+		$this->json(array('data' => PouchApi::giftCard($this->db, $card, true)));
+	}
+
 	//GET /api/v1/customers: newest first, with ?email
 	function customers(){
 		$this->allow('GET');
@@ -375,6 +541,86 @@ class ApiController extends ApplicationController{
 	function customer(){
 		$this->allow('GET');
 		$this->json(array('data' => PouchApi::customer($this->db, $this->find('customers', 'customer'))));
+	}
+
+	private function createOrder(){
+		$body = $this->body();
+		$existing = PouchApiOrders::findExternal($this->db, $body['external_id'] ?? null);
+		if($existing !== null){
+			$this->duplicate($existing);
+		}
+		list($input, $errors) = PouchApiOrders::input($this->db, $body, $this->settings);
+		if(count($errors) > 0){
+			$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
+		}
+		try{
+			$placed = PouchApiOrders::create($this->db, $input, $this->settings, $this->key['name']);
+		}catch(PouchCheckoutException $e){
+			$this->error(422, 'cannot_place', $e->getMessage());
+		}catch(mysqli_sql_exception $e){
+			//Another request made the order for this external id first
+			$existing = $e->getCode() === 1062 ? PouchApiOrders::findExternal($this->db, $input['external_id']) : null;
+			if($existing === null){
+				throw $e;
+			}
+			$this->duplicate($existing);
+		}
+		$this->notify('lowStock', $placed['low_stock']);
+		if($input['notify']){
+			$this->notify('orderConfirmation', $placed['id']);
+		}
+		$this->db->where('id', $placed['id']);
+		$this->json(array('data' => PouchApi::order($this->db, $this->db->getOne('orders'))), 201);
+	}
+
+	private function duplicate(array $order){
+		$this->json(array('error' => array('code' => 'duplicate', 'message' => 'Order '.$order['number'].' was already made for external_id '.$order['external_id'].'.', 'order_id' => (int)$order['id'])), 409);
+	}
+
+	private function addImage(array $product){
+		$type = strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0]));
+		$files = PouchImages::files($this->config);
+		if(str_starts_with($type, 'image/')){
+			$alt = isset($this->query_string['alt']) ? (string)$this->query_string['alt'] : null;
+			$temp = tempnam(sys_get_temp_dir(), 'pouch-api-image');
+			try{
+				$in = fopen('php://input', 'rb');
+				$out = fopen($temp, 'wb');
+				stream_copy_to_stream($in, $out);
+				fclose($in);
+				fclose($out);
+				list($id, $error) = filesize($temp) > 0 ? PouchImages::addFile($this->db, $files, $product['id'], $temp, $alt) : array(null, 'Send the image as the request body.');
+			}finally{
+				@unlink($temp);
+			}
+		}elseif(isset($_FILES['image']) && count(PoochImages\Images::files($_FILES['image'])) !== 1){
+			$error = 'Send one file, named image.';
+		}elseif(isset($_FILES['image'])){
+			list($paths, $error) = PouchImages::saveUploads($files, $_FILES['image'], PouchImages::MAX_PER_PRODUCT - PouchImages::count($this->db, $product['id']));
+			$id = null;
+			if($error === null && count($paths) === 1){
+				PouchImages::attach($this->db, $product['id'], $paths);
+				$this->db->where('product_id', $product['id']);
+				$this->db->where('path', $paths[0]);
+				$id = (int)$this->db->getValue('product_images', 'id');
+				if(isset($_POST['alt']) && is_string($_POST['alt'])){
+					PouchImages::saveAltText($this->db, $product['id'], array($id => $_POST['alt']));
+				}
+			}
+		}else{
+			$this->error(415, 'unsupported_media_type', 'Send the image as the body with its Content-Type (image/jpeg, image/png, image/gif or image/webp), or as a form upload named image.');
+		}
+		if($error !== null){
+			$this->error(422, 'invalid', 'Some fields need fixing.', array('image' => $error));
+		}
+		$this->touchProduct($product['id']);
+		$this->db->where('id', $id);
+		$this->json(array('data' => PouchApi::image($this->db->getOne('product_images'), $this->baseUrl())), 201);
+	}
+
+	private function touchProduct($product_id){
+		$this->db->where('id', (int)$product_id);
+		$this->db->update('products', array('updated_at' => date('Y-m-d H:i:s')));
 	}
 
 	private function createRefund(array $order){
@@ -470,16 +716,22 @@ class ApiController extends ApplicationController{
 	}
 
 	private function createProduct(){
-		list($input, $type_errors) = PouchApi::productInput($this->body(), null);
+		$body = $this->body();
+		list($options, $option_errors) = $this->options($body);
+		list($input, $type_errors) = PouchApi::productInput($body, null);
 		list($product, $errors) = PouchCatalog::validateProduct($this->db, $input);
-		$errors = array_merge(PouchApi::productErrors($errors), $type_errors);
+		$errors = array_merge(PouchApi::productErrors($errors), $type_errors, $option_errors);
 		if(count($errors) > 0){
 			$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
 		}
-		$id = $this->transaction(function($db) use ($product){
+		$id = $this->transaction(function($db) use ($product, $options){
 			$now = date('Y-m-d H:i:s');
-			$id = $db->insert('products', $product + array('created_at' => $now, 'updated_at' => $now));
-			if($product['track_inventory'] && $product['inventory'] > 0){
+			$has_options = $options !== null && count($options) > 0;
+			$id = $db->insert('products', $product + array('options_json' => $has_options ? json_encode($options, JSON_UNESCAPED_UNICODE) : null, 'created_at' => $now, 'updated_at' => $now));
+			if($has_options){
+				//Each variant starts at the product's price, with no stock
+				PouchVariants::sync($db, $id, $options, array(), array('price_cents' => $product['price_cents'], 'compare_at_cents' => $product['compare_at_cents'], 'inventory' => 0));
+			}elseif($product['track_inventory'] && $product['inventory'] > 0){
 				PouchInventory::record($db, $id, null, $product['inventory'], 'created');
 			}
 			return $id;
@@ -490,13 +742,17 @@ class ApiController extends ApplicationController{
 
 	private function updateProduct(array $existing){
 		$body = $this->body();
+		list($options, $option_errors) = $this->options($body);
+		if(count($option_errors) > 0){
+			$this->error(422, 'invalid', 'Some fields need fixing.', $option_errors);
+		}
 		$has_variants = count(PouchVariants::forProduct($this->db, $existing['id'])) > 0;
 		if($has_variants){
 			$variant_fields = array_intersect(array_keys($body), array('price_cents', 'compare_at_cents', 'sku', 'inventory'));
 			if(count($variant_fields) > 0){
 				$errors = array();
 				foreach($variant_fields as $field){
-					$errors[$field] = 'This product has variants, which each have their own price, SKU and stock. Change '.($field === 'inventory' ? 'stock with POST /api/v1/inventory' : 'variants in the admin').'.';
+					$errors[$field] = 'This product has variants, which each have their own price, SKU and stock. Change them with PATCH /api/v1/variants/{id}.';
 				}
 				$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
 			}
@@ -514,6 +770,19 @@ class ApiController extends ApplicationController{
 				PouchInventory::record($db, $existing['id'], null, (int)$product['inventory'] - (int)$existing['inventory'], 'api');
 			}
 		});
+		if($options !== null){
+			//As the product form does: variants whose choices were renamed keep
+			//their price, SKU and stock; new ones start at the lowest price, with no stock
+			$this->transaction(function($db) use ($options, $existing){
+				$db->where('id', $existing['id']);
+				$current = $db->getOne('products');
+				$db->where('id', $existing['id']);
+				$db->update('products', array('options_json' => count($options) > 0 ? json_encode($options, JSON_UNESCAPED_UNICODE) : null));
+				$prices = array_map('intval', array_column(PouchVariants::forProduct($db, $existing['id']), 'price_cents'));
+				PouchVariants::carryOver($db, $existing['id'], PouchVariants::options($existing), $options);
+				PouchVariants::sync($db, $existing['id'], $options, array(), array('price_cents' => count($prices) > 0 ? min($prices) : (int)$current['price_cents'], 'inventory' => 0));
+			});
+		}
 		$this->db->where('id', $existing['id']);
 		$this->json(array('data' => PouchApi::product($this->db, $this->db->getOne('products'), $this->baseUrl())));
 	}
@@ -562,6 +831,21 @@ class ApiController extends ApplicationController{
 		}
 		list($product, $variant) = $this->stockRow((int)$product['id'], $variant ? (int)$variant['id'] : null);
 		$this->json(array('data' => PouchApi::stockItem($product, $variant)));
+	}
+
+	//The body's "options", taken out of it: array(null when not sent or the
+	//options, $errors). An empty list removes a product's options.
+	private function options(array &$body){
+		if(!array_key_exists('options', $body)){
+			return array(null, array());
+		}
+		list($input, $error) = PouchApi::optionsInput($body['options']);
+		unset($body['options']);
+		if($error !== null){
+			return array(null, array('options' => $error));
+		}
+		list($options, $errors) = PouchVariants::validateOptions($input);
+		return count($errors) > 0 ? array(null, array('options' => implode(' ', array_unique($errors)))) : array($options, array());
 	}
 
 	//array($product or null, $variant or null)

@@ -159,6 +159,15 @@ each release says how to upgrade.
 - Payments: **Settings → Payment** now turns each online provider on or off, and checkout lets shoppers choose
   between them when more than one is on. With none on, orders use manual payment, as before. The old single choice
   moves over automatically.
+- API: `POST /orders` makes orders from a point of sale or marketplace, placed like checkout orders (stock taken,
+  codes checked, webhooks sent). They're marked paid unless `payment.status` is `pending`, can be fulfilled at once,
+  and take the caller's own prices and shipping line. A unique `external_id` (also a filter) makes retries safe. A
+  customer confirmation is sent only when asked.
+- API: products take `options` (creating and renaming variants as the admin does), `PATCH /variants/{id}` changes a
+  variant's price, SKU, stock, weight and image, and product images can be uploaded (as the body or a form),
+  reordered, given alt text and deleted. Products' images and variants now include their ids.
+- API: gift cards can be listed (by email, status or code), read with their history, issued (the code is shown once),
+  adjusted and disabled. Reviews are now listed in the endpoint table too.
 - Product reviews: once an order is fulfilled, its page links to a review page where the customer rates each product
   (1–5 stars), with an optional title, their review and the name to show it under (first name and last initial to
   start). The store is emailed about each new review, which waits on the new **Reviews** admin page to be approved or

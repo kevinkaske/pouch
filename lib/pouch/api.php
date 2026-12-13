@@ -158,23 +158,72 @@ final class PouchApi{
 			'tax_class' => self::taxClass($db, $product['tax_class_id']),
 			'options' => array_map(function($option){ return $option['name']; }, $options),
 			'variants' => array_map(function($variant) use ($options){
-				return array(
-					'id' => (int)$variant['id'],
-					'name' => PouchVariants::label($variant),
-					'options' => array_values(array_slice(array_filter(array($variant['option1'], $variant['option2'], $variant['option3']), 'is_string'), 0, count($options))),
-					'price_cents' => (int)$variant['price_cents'],
-					'compare_at_cents' => $variant['compare_at_cents'] === null ? null : (int)$variant['compare_at_cents'],
-					'sku' => $variant['sku'],
-					'inventory' => (int)$variant['inventory'],
-					'weight_grams' => $variant['weight_grams'] === null ? null : (int)$variant['weight_grams'],
-				);
+				return self::variant($variant, count($options));
 			}, $variants),
 			'images' => array_map(function($image) use ($base_url){
-				return array('url' => $base_url.'/'.$image['path'], 'alt' => $image['alt_text'] ?? '');
+				return self::image($image, $base_url);
 			}, PouchImages::forProduct($db, $product['id'])),
 			'created_at' => self::time($product['created_at']),
 			'updated_at' => self::time($product['updated_at']),
 		);
+	}
+
+	//$option_count: how many options its product has
+	public static function variant(array $variant, $option_count){
+		return array(
+			'id' => (int)$variant['id'],
+			'product_id' => (int)$variant['product_id'],
+			'name' => PouchVariants::label($variant),
+			'options' => array_values(array_slice(array_filter(array($variant['option1'], $variant['option2'], $variant['option3']), 'is_string'), 0, $option_count)),
+			'price_cents' => (int)$variant['price_cents'],
+			'compare_at_cents' => $variant['compare_at_cents'] === null ? null : (int)$variant['compare_at_cents'],
+			'sku' => $variant['sku'],
+			'inventory' => (int)$variant['inventory'],
+			'weight_grams' => $variant['weight_grams'] === null ? null : (int)$variant['weight_grams'],
+			'image_id' => $variant['image_id'] === null ? null : (int)$variant['image_id'],
+		);
+	}
+
+	public static function image(array $image, $base_url){
+		return array(
+			'id' => (int)$image['id'],
+			'product_id' => (int)$image['product_id'],
+			'url' => $base_url.'/'.$image['path'],
+			'alt' => $image['alt_text'] ?? '',
+			'position' => (int)$image['position'],
+		);
+	}
+
+	//Never includes the code, which only POST /gift_cards shows, once.
+	//$history adds the card's balance changes, newest first.
+	public static function giftCard($db, array $card, $history = false){
+		$data = array(
+			'id' => (int)$card['id'],
+			'last4' => $card['last4'],
+			'status' => array('Active' => 'active', 'Used up' => 'used_up', 'Disabled' => 'disabled')[PouchGiftCards::status($card)],
+			'currency' => $card['currency'],
+			'initial_cents' => (int)$card['initial_cents'],
+			'balance_cents' => (int)$card['balance_cents'],
+			'email' => $card['email'],
+			'note' => $card['note'],
+			'source' => $card['source'],
+			'order_id' => $card['order_id'] === null ? null : (int)$card['order_id'],
+			'disabled_at' => self::time($card['disabled_at']),
+			'created_at' => self::time($card['created_at']),
+			'updated_at' => self::time($card['updated_at']),
+		);
+		if($history){
+			$data['transactions'] = array_map(function($row){
+				return array(
+					'kind' => $row['kind'],
+					'amount_cents' => (int)$row['amount_cents'],
+					'order_id' => $row['order_id'] === null ? null : (int)$row['order_id'],
+					'note' => $row['note'],
+					'created_at' => self::time($row['created_at']),
+				);
+			}, PouchGiftCards::history($db, $card['id']));
+		}
+		return $data;
 	}
 
 	//Never includes the order's access token, which opens its private page
@@ -185,6 +234,7 @@ final class PouchApi{
 		return array(
 			'id' => (int)$order['id'],
 			'number' => (int)$order['number'],
+			'external_id' => $order['external_id'] ?? null,
 			'status' => $order['status'],
 			'email' => $order['email'],
 			'customer_id' => $order['customer_id'] === null ? null : (int)$order['customer_id'],
@@ -494,9 +544,11 @@ final class PouchApi{
 				'int' => is_int($value) && $value >= 0 && $value <= 99999999,
 				'bool' => is_bool($value),
 				'date' => is_string($value),
+				'list' => is_array($value) && array_is_list($value),
+				'object' => is_array($value) && ($value === array() || !array_is_list($value)),
 			)[$type];
 			if(!$ok){
-				$errors[$field] = array('string' => 'Must be a string.', 'int' => 'Must be a whole number of 0 or more.', 'bool' => 'Must be true or false.', 'date' => 'Must be a date, such as 2026-12-31.')[$type];
+				$errors[$field] = array('string' => 'Must be a string.', 'int' => 'Must be a whole number of 0 or more.', 'bool' => 'Must be true or false.', 'date' => 'Must be a date, such as 2026-12-31.', 'list' => 'Must be a list.', 'object' => 'Must be an object.')[$type];
 			}
 		}
 		return $errors;
@@ -602,6 +654,94 @@ final class PouchApi{
 			}
 		}
 		return array($input, $errors);
+	}
+
+	const VARIANT_TYPES = array('price_cents' => 'int', 'compare_at_cents' => 'int?', 'sku' => 'string?', 'inventory' => 'int', 'weight_grams' => 'int?', 'image_id' => 'int?');
+
+	//An API variant body, checked with PouchVariants::validateVariants() from
+	//$variant's current values. Returns array($changes, $errors), errors keyed
+	//by API field name. $changes has inventory only when it was sent.
+	public static function variantInput($db, array $body, array $variant){
+		$errors = self::checkTypes($body, self::VARIANT_TYPES);
+		$row = array(
+			'price' => self::decimal(is_int($body['price_cents'] ?? null) && !isset($errors['price_cents']) ? $body['price_cents'] : $variant['price_cents']),
+			'compare_at' => array_key_exists('compare_at_cents', $body) ? (is_int($body['compare_at_cents']) && !isset($errors['compare_at_cents']) ? self::decimal($body['compare_at_cents']) : '') : ($variant['compare_at_cents'] === null ? '' : self::decimal($variant['compare_at_cents'])),
+			'sku' => array_key_exists('sku', $body) ? (is_string($body['sku']) ? $body['sku'] : '') : (string)$variant['sku'],
+			'inventory' => (string)(is_int($body['inventory'] ?? null) && !isset($errors['inventory']) ? $body['inventory'] : (int)$variant['inventory']),
+			'image_id' => array_key_exists('image_id', $body) ? (is_int($body['image_id']) ? (string)$body['image_id'] : '') : (string)$variant['image_id'],
+		);
+		if(array_key_exists('weight_grams', $body)){
+			$row['weight'] = is_int($body['weight_grams']) ? (string)$body['weight_grams'] : '';
+		}
+		list($clean, $form_errors) = PouchVariants::validateVariants($db, array($variant), array('variants' => array((int)$variant['id'] => $row)), $variant['product_id'], 'g');
+		$names = array('price' => 'price_cents', 'compare_at' => 'compare_at_cents', 'sku' => 'sku', 'inventory' => 'inventory', 'weight' => 'weight_grams');
+		foreach($form_errors as $key => $message){
+			$field = substr($key, strlen('variant_'.(int)$variant['id'].'_'));
+			$errors[$names[$field] ?? $field] = $errors[$names[$field] ?? $field] ?? $message;
+		}
+		$changes = $clean[(int)$variant['id']] ?? array();
+		//validateVariants() only compares a product's variants with each other when they're all sent
+		if(!isset($errors['sku']) && ($changes['sku'] ?? null) !== null){
+			$db->where('sku', $changes['sku']);
+			$db->where('id', (int)$variant['id'], '!=');
+			if((int)$db->getValue('product_variants', 'COUNT(*)') > 0){
+				$errors['sku'] = 'Another product or variant already uses the SKU '.$changes['sku'].'.';
+			}
+		}
+		if(is_int($body['image_id'] ?? null) && ($changes['image_id'] ?? null) !== $body['image_id']){
+			$errors['image_id'] = 'Must be the id of one of this product\'s images, or null.';
+		}
+		if(!array_key_exists('inventory', $body)){
+			unset($changes['inventory']);
+		}
+		return array($changes, $errors);
+	}
+
+	//A product body's "options" ([{"name": "Size", "values": ["S", "M"]}]) as the
+	//product form's input for PouchVariants::validateOptions(). Returns array($input, $error).
+	public static function optionsInput($options){
+		$shape = 'Must be a list of up to '.PouchVariants::MAX_OPTIONS.' options, such as [{"name": "Size", "values": ["S", "M"]}].';
+		if(!is_array($options) || !array_is_list($options) || count($options) > PouchVariants::MAX_OPTIONS){
+			return array(array(), $shape);
+		}
+		$input = array('option_name' => array(), 'option_values' => array());
+		foreach($options as $i => $option){
+			if(!is_array($option) || !is_string($option['name'] ?? null) || !is_array($option['values'] ?? null) || !array_is_list($option['values']) || count(array_diff(array_keys($option), array('name', 'values'))) > 0){
+				return array(array(), $shape);
+			}
+			foreach($option['values'] as $value){
+				if(!is_string($value)){
+					return array(array(), $shape);
+				}
+				if(strpos($value, ',') !== false){
+					return array(array(), 'Choices can\'t contain commas ("'.$value.'").');
+				}
+			}
+			$input['option_name'][$i] = $option['name'];
+			$input['option_values'][$i] = implode(',', $option['values']);
+		}
+		return array($input, null);
+	}
+
+	const GIFT_CARD_TYPES = array('amount_cents' => 'int', 'email' => 'string?', 'note' => 'string?', 'notify_customer' => 'bool');
+
+	//An API gift card body as the issue form's input. Returns array($clean, $errors, $notify).
+	public static function giftCardInput(array $body, $currency){
+		$errors = self::checkTypes($body, self::GIFT_CARD_TYPES);
+		if(!array_key_exists('amount_cents', $body)){
+			$errors['amount_cents'] = 'Required.';
+		}
+		list($clean, $form_errors) = PouchGiftCards::validate(array(
+			'amount' => self::decimal(is_int($body['amount_cents'] ?? null) ? $body['amount_cents'] : 0),
+			'email' => is_string($body['email'] ?? null) ? $body['email'] : '',
+			'note' => is_string($body['note'] ?? null) ? $body['note'] : '',
+		), $currency);
+		foreach($form_errors as $field => $message){
+			$field = $field === 'amount' ? 'amount_cents' : $field;
+			$errors[$field] = $errors[$field] ?? $message;
+		}
+		$notify = ($body['notify_customer'] ?? true) === true && $clean['email'] !== '';
+		return array($clean, $errors, $notify);
 	}
 
 	//Cents as the "12.34" a form would send

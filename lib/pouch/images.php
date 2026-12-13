@@ -96,6 +96,39 @@ final class PouchImages{
 		self::syncCover($db, $image['product_id']);
 	}
 
+	//Moves an image to $position (0 is first), shifting the others
+	public static function moveTo($db, array $image, $position){
+		$ids = array_map('intval', array_column(self::forProduct($db, $image['product_id']), 'id'));
+		$ids = array_values(array_diff($ids, array((int)$image['id'])));
+		array_splice($ids, max(0, min((int)$position, count($ids))), 0, array((int)$image['id']));
+		foreach($ids as $at => $id){
+			$db->where('id', $id);
+			$db->update('product_images', array('position' => $at));
+		}
+		self::syncCover($db, $image['product_id']);
+	}
+
+	//Saves an image file that isn't an upload, such as an API request's body,
+	//to the end of a product's images. Returns array($image_id, $error).
+	public static function addFile($db, PoochImages\Images $files, $product_id, $path, $alt = null){
+		if(self::count($db, $product_id) >= self::MAX_PER_PRODUCT){
+			return array(null, 'This product already has '.self::MAX_PER_PRODUCT.' images, the most it can have. Remove one first.');
+		}
+		try{
+			$saved = $files->saveFile($path, self::FOLDER);
+		}catch(PoochImages\Refused $e){
+			return array(null, $e->getMessage());
+		}
+		self::attach($db, $product_id, array($saved));
+		$db->where('product_id', (int)$product_id);
+		$db->where('path', $saved);
+		$id = (int)$db->getValue('product_images', 'id');
+		if($alt !== null && $alt !== ''){
+			self::saveAltText($db, $product_id, array($id => $alt));
+		}
+		return array($id, null);
+	}
+
 	public static function remove($db, array $image, PoochImages\Images $files){
 		$db->where('id', $image['id']);
 		$db->delete('product_images');

@@ -9,7 +9,7 @@ include(ROOT.'/config/config.php');
 include(ROOT.'/config/routes.php');
 
 #Pouch's own code
-foreach(array('money', 'text', 'weight', 'settings', 'totals', 'discounts', 'gift_cards', 'cart', 'cart_reminders', 'countries', 'regions', 'shipping', 'catalog', 'listing', 'variants', 'inventory', 'csv', 'product_csv', 'orders', 'customers', 'reports', 'images', 'auth', 'roles', 'themes', 'api', 'webhooks', 'refunds', 'returns', 'exchanges', 'reviews', 'downloads', 'gift_card_sales', 'mail', 'notifications', 'payments', 'paypal', 'sample_data', 'view_helpers') as $pouch_lib){
+foreach(array('money', 'text', 'weight', 'settings', 'totals', 'discounts', 'gift_cards', 'cart', 'cart_reminders', 'countries', 'regions', 'shipping', 'catalog', 'listing', 'variants', 'inventory', 'csv', 'product_csv', 'orders', 'customers', 'reports', 'images', 'auth', 'roles', 'themes', 'api', 'webhooks', 'refunds', 'returns', 'exchanges', 'reviews', 'downloads', 'gift_card_sales', 'mail', 'notifications', 'payments', 'paypal', 'api_orders', 'sample_data', 'view_helpers') as $pouch_lib){
 	require_once(ROOT.'/lib/pouch/'.$pouch_lib.'.php');
 }
 unset($pouch_lib);

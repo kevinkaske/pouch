@@ -129,7 +129,9 @@ final class PouchReviews{
 			'updated_at' => $now,
 			));
 		}catch(mysqli_sql_exception $e){
-			//The unique key stops a second review from a double submit
+			//The unique key stops a second review from a double submit.
+			//MysqliDb keeps the failed insert's parts; a raw query clears them.
+			$db->rawQuery('SELECT 1');
 			if($e->getCode() === 1062){
 				return null;
 			}

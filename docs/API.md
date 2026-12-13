@@ -63,10 +63,18 @@ All paths start with `/api/v1`.
 | GET | `/products` | Lists products. Filters: `status` (`draft`, `active`, `archived`), `category_id`, `updated_since`. |
 | POST | `/products` | Adds a product (write keys). |
 | GET | `/products/{id}` | One product, with its variants and images. |
-| PATCH | `/products/{id}` | Changes a product (write keys). `PUT` and `POST` work too. |
+| PATCH | `/products/{id}` | Changes a product, including its options (write keys). `PUT` and `POST` work too. |
+| GET | `/variants/{id}` | One variant. |
+| PATCH | `/variants/{id}` | Changes a variant's price, SKU, stock, weight or image (write keys). |
+| GET | `/products/{id}/images` | The product's images, in order. |
+| POST | `/products/{id}/images` | Uploads an image (write keys). |
+| GET | `/images/{id}` | One image. |
+| PATCH | `/images/{id}` | Changes an image's alt text or position (write keys). |
+| DELETE | `/images/{id}` | Deletes an image (write keys). |
 | GET | `/inventory` | Stock for every product without variants and every variant. Filter: `sku`. |
 | POST | `/inventory` | Sets or changes one item's stock (write keys). |
-| GET | `/orders` | Lists orders. Filters: `status`, `email`, `customer_id`, `number`, `created_since`, `updated_since`. |
+| GET | `/orders` | Lists orders. Filters: `status`, `email`, `customer_id`, `number`, `external_id`, `created_since`, `updated_since`. |
+| POST | `/orders` | Makes an order, such as a sale in your shop or on a marketplace (write keys). |
 | GET | `/orders/{id}` | One order. |
 | POST | `/orders/{id}/fulfill` | Marks a paid order fulfilled, with optional tracking (write keys). |
 | GET | `/orders/{id}/refunds` | The order's refunds. |
@@ -84,6 +92,14 @@ All paths start with `/api/v1`.
 | GET | `/returns` | Lists customers' return requests. Filters: `status`, `order_id`, `updated_since`. |
 | GET | `/returns/{id}` | One return request. |
 | POST | `/returns/{id}` | Approves or declines a request that's waiting (write keys). `PATCH` works too. |
+| GET | `/reviews` | Lists product reviews. Filters: `status`, `product_id`, `updated_since`. |
+| GET | `/reviews/{id}` | One review. |
+| PATCH | `/reviews/{id}` | Approves, rejects or replies to a review (write keys). |
+| DELETE | `/reviews/{id}` | Deletes a review (write keys). |
+| GET | `/gift_cards` | Lists gift cards. Filters: `email`, `status` (`active`, `used_up`, `disabled`), `code`, `updated_since`. |
+| POST | `/gift_cards` | Issues a gift card (write keys). |
+| GET | `/gift_cards/{id}` | One gift card, with its balance changes. |
+| PATCH | `/gift_cards/{id}` | Changes a card's balance, or disables or enables it (write keys). |
 | GET | `/customers` | Lists customer accounts. Filters: `email`, `updated_since`. |
 | GET | `/customers/{id}` | One customer account. |
 
@@ -99,10 +115,10 @@ All paths start with `/api/v1`.
   "weight_grams": 300, "tax_class": {"id": 1, "name": "Reduced rate"},
   "options": ["Color", "Size"],
   "variants": [
-    {"id": 1, "name": "Natural / S/M", "options": ["Natural", "S/M"], "price_cents": 3200,
-     "compare_at_cents": null, "sku": "APRON-NAT-SM", "inventory": 8, "weight_grams": null}
+    {"id": 1, "product_id": 7, "name": "Natural / S/M", "options": ["Natural", "S/M"], "price_cents": 3200,
+     "compare_at_cents": null, "sku": "APRON-NAT-SM", "inventory": 8, "weight_grams": null, "image_id": 4}
   ],
-  "images": [{"url": "https://shop.example.com/uploads/products/….jpg", "alt": "Apron on a hook"}],
+  "images": [{"id": 4, "product_id": 7, "url": "https://shop.example.com/uploads/products/….jpg", "alt": "Apron on a hook", "position": 0}],
   "created_at": "…", "updated_at": "…"
 }
 ```
@@ -123,8 +139,33 @@ curl https://shop.example.com/api/v1/products -H "Authorization: Bearer pouch_..
   -d '{"name": "Enamel Mug", "price_cents": 1800, "sku": "MUG-1", "inventory": 24, "status": "active"}'
 ```
 
-Options, variants and images are managed in the admin. On a product with variants, change each variant's stock with
-`POST /inventory`; its price and SKU are changed in the admin.
+**Options and variants.** Send `options` with a new product, or to change one, as a list of up to 3 options with up to
+20 choices each (choices can't contain commas):
+
+```json
+{"options": [{"name": "Size", "values": ["S", "M", "L"]}, {"name": "Color", "values": ["Black"]}]}
+```
+
+Every combination becomes a variant, as in the admin. New variants start at the product's price (or the lowest
+variant price) with no stock. When you change options, variants whose choice you renamed keep their price, SKU and
+stock (choices removed and added in the same request, in the same number, count as renamed, in order); variants
+whose choice you removed are deleted. Send `"options": []` to remove a product's options. Then set each variant with
+`PATCH /variants/{id}`: `price_cents`, `compare_at_cents`, `sku`, `inventory`, `weight_grams` (`null` uses the
+product's weight) and `image_id` (one of the product's images, or `null`). Fields you leave out keep their value. A
+product with variants takes its price, compare-at price and stock from them, so those can't be set on the product.
+
+**Images.** `POST /products/{id}/images` adds an image to the end of the product's images (up to 10). Send the file as
+the body, with its type, and the alt text in the address:
+
+```shell
+curl "https://shop.example.com/api/v1/products/7/images?alt=Apron%20on%20a%20hook" \
+  -H "Authorization: Bearer pouch_..." -H "Content-Type: image/jpeg" --data-binary @apron.jpg
+```
+
+Or upload it as a form, as `image` and `alt` (`curl -F image=@apron.jpg -F alt="Apron on a hook"`). JPEG, PNG, WebP
+and GIF work; images are checked by their contents, stripped of metadata and resized as in the admin. The answer is
+the new image. `PATCH /images/{id}` changes `alt` and `position` (`0` is first; the first image is the product's main
+one), and `DELETE /images/{id}` deletes one, which also unlinks it from variants.
 
 ### Stock
 
@@ -180,6 +221,40 @@ payment instructions. `payment.method` is `manual`, `stripe` or `paypal`; its `r
 the payment (a Stripe PaymentIntent or a PayPal capture), or for the latest attempt while the order is pending. A
 refund's `method` is `store_credit` when it went onto a gift card. `requires_shipping` is
 `false` when every item is a download: such an order is fulfilled as soon as it's paid.
+
+**Making orders.** `POST /orders` makes an order from another system, such as a point of sale in your shop or a
+marketplace. It's placed like a checkout order: stock is taken, discount and gift card codes are checked, the order
+gets the next number, and `order.created` (and `order.paid`) webhooks are sent. Its payment method is `manual`.
+
+```shell
+curl https://shop.example.com/api/v1/orders -H "Authorization: Bearer pouch_..." \
+  -H "Content-Type: application/json" -d '{
+    "email": "pat@example.com", "name": "Pat Doe",
+    "shipping_address": {"line1": "1 Main St", "city": "Springfield", "region": "IL", "postal_code": "62701", "country": "US"},
+    "items": [{"sku": "APRON-NAT-SM", "quantity": 1}, {"product_id": 2, "quantity": 2, "unit_price_cents": 1500}],
+    "payment": {"status": "paid", "reference": "mkt-88213"},
+    "external_id": "marketplace-88213"
+  }'
+```
+
+| Field | |
+| --- | --- |
+| `email`, `name` | Required. An order whose email has an account is linked to it. |
+| `items` | Required, 1 to 50: each a `sku`, or a `product_id` (and `variant_id` for a variant), and a `quantity` (up to 99). Optional `unit_price_cents` sells it at your price instead of the store's. Products must be active and in stock. Gift card products can't be ordered here: issue a card with `POST /gift_cards`. |
+| `shipping_address` | `line1`, `line2`, `city`, `region`, `postal_code` and `country`. Required for items that ship, unless you send your own `shipping` line. |
+| `country`, `region` | Where the sale happened, for tax, when there's no `shipping_address`. `country` is then required. |
+| `phone`, `notes` | Optional. |
+| `shipping` | Optional. `{"rate_id": 3}` for one of the store's rates; or your own line, `{"name": "Local pickup", "amount_cents": 0}`. Left out, items that ship use the first rate for the address, as at checkout. |
+| `discount_code`, `gift_card_code` | Optional, checked as at checkout. A gift card pays what it can. |
+| `payment` | `{"status": "paid"}` (default) marks the order paid; `"pending"` leaves it awaiting payment, to mark paid in the admin. `reference` is your payment's id, kept as the order's `payment.reference`. |
+| `fulfill` | `true` marks the paid order fulfilled straight away, such as a sale handed over in your shop. Default `false`. |
+| `notify_customer` | `true` emails the customer an order confirmation. Default `false`, and the store isn't emailed about orders made here. |
+| `external_id` | Optional: the order's id in your system, up to 100 characters. It's unique: a second order with the same one is refused with `409` and code `duplicate`, with the existing `order_id`, so retrying a request never makes the order twice. Filter with `GET /orders?external_id=`. |
+
+The answer is the new order, with `201`. Problems with the body come back as `422` with `fields` named like
+`items.0.quantity` or `shipping_address.city`. A discount code that doesn't apply, or an address the store doesn't
+ship to, is a `422` with code `cannot_place`. The timeline shows that the order was made (and marked paid) through
+the API, with the key's name.
 
 `POST /orders/{id}/fulfill` marks a paid order fulfilled. Send `tracking_number`, `tracking_carrier` and `tracking_url`
 (all optional) and `notify_customer` (default `true`, which sends the shipping email). The order's timeline says it
@@ -260,6 +335,27 @@ difference owed for a cheaper replacement, often 0). The request becomes `exchan
 moderate one, `PATCH /reviews/{id}` with `status` (`approved` or `rejected`) and/or `reply` (your public reply, up to
 2,000 characters; empty or `null` removes it). `DELETE /reviews/{id}` deletes it. Only approved reviews show on the
 product page and count toward its rating.
+
+### Gift cards
+
+```json
+{"id": 9, "last4": "NPQR", "status": "active", "currency": "USD", "initial_cents": 2500, "balance_cents": 1800,
+ "email": "friend@example.com", "note": null, "source": "api", "order_id": null, "disabled_at": null,
+ "created_at": "…", "updated_at": "…",
+ "transactions": [{"kind": "redeemed", "amount_cents": -700, "order_id": 41, "note": null, "created_at": "…"}]}
+```
+
+A card's code is secret: Pouch keeps only its last four characters. `status` is `active`, `used_up` or `disabled`.
+`source` is how it was made: `admin`, `api`, `refund` (store credit) or `purchase` (bought in the store).
+`transactions` (on `GET /gift_cards/{id}` only) are its balance changes, newest first: `issued`, `redeemed` (spent on
+an order), `restored` (an unpaid order was cancelled), `refund` (store credit) or `adjusted`.
+
+`POST /gift_cards` issues one with `amount_cents` (required), `email` and `note` (optional). It's emailed to `email`
+unless you send `"notify_customer": false`. The answer includes the card's `code`: it's only ever shown there, so
+keep it or send it on. To look up a card someone gives you, such as at a till, use `GET /gift_cards?code=ABCD-EFGH-JKLM-NPQR`.
+
+`PATCH /gift_cards/{id}` takes `disabled` (`true` stops it being spent, `false` allows it again), or `adjust_cents`
+(such as `500` or `-500`) with a `note` saying why, which is kept in its history.
 
 ### Customers
 
@@ -351,4 +447,4 @@ that off.
 
 ## Not yet
 
-The API doesn't yet cover creating orders, gift cards, or editing variants and images.
+The API doesn't cover the store's settings, shipping zones, taxes or digital products' files yet; use the admin for those.

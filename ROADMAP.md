@@ -107,12 +107,13 @@ Build order:
    order page and gift-card partial payments, as Stripe does. Pouch takes the payment when the shopper comes back
    (or from the approval webhook), and the `check_payments` job takes care of payments never finished. This settles
    decision 2 for 1.0. A pending order can't switch to the other provider yet.
-6. **More API coverage.**
+6. **More API coverage** (done).
    - Create orders (for a point of sale or marketplace), with stock taken and webhooks sent. They're marked paid,
-     or pending with manual payment.
-   - Edit variants and upload product images.
-   - Issue and read gift cards.
-   - Read reviews.
+     or pending with manual payment, and can be fulfilled at once. Callers can set their own prices and shipping
+     line, and an `external_id` makes retries safe.
+   - Set product options, edit variants, and upload, reorder and delete product images.
+   - Issue, look up, adjust and disable gift cards.
+   - Read and moderate reviews (done with reviews).
 7. **Prepare 1.0.**
    - Settle licensing and naming (decision 12). This needs the owner's decision.
    - A security review of the whole app.
@@ -136,6 +137,6 @@ Build order:
   Shipping rates are set by the merchant by zone and weight; there are no live carrier rates or label printing.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
   Bundling it (as Pooch's site does with its fonts) is planned for Phase 6.
-- The API doesn't cover creating orders, gift cards, or editing variants and images.
+- The API doesn't cover settings, shipping zones, taxes or digital products' files.
 - Developer themes override storefront views by copying them, so a theme's copies don't pick up later changes to
   Pouch's views. Emails and the admin aren't themed.

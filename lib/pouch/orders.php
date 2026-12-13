@@ -119,8 +119,22 @@ final class PouchOrders{
 	//=> the return request, 'number' => the original order's number). The
 	//returned items pay for it (as an exchange credit, kept like a discount),
 	//and it ships free.
-	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null, $gift_card_id = null, ?array $exchange = null){
+	//$options, for orders made through the API: 'prices' (cart key => unit price
+	//in cents, in place of the product's), 'shipping' (array('name' =>,
+	//'price_cents' =>): a shipping line of the caller's own, in place of a rate),
+	//'event' (the timeline's first entry) and 'external_id'.
+	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null, $gift_card_id = null, ?array $exchange = null, array $options = array()){
 		list($lines, $subtotal, $notices) = $cart->lines($db);
+		if(isset($options['prices'])){
+			$subtotal = 0;
+			foreach($lines as $n => $line){
+				if(isset($options['prices'][$line['key']])){
+					$lines[$n]['unit_price_cents'] = (int)$options['prices'][$line['key']];
+					$lines[$n]['line_total_cents'] = $lines[$n]['unit_price_cents'] * $line['quantity'];
+				}
+				$subtotal += $lines[$n]['line_total_cents'];
+			}
+		}
 		if(count($notices) > 0){
 			throw new PouchCheckoutException(implode(' ', $notices).' Please review your cart.');
 		}
@@ -138,7 +152,9 @@ final class PouchOrders{
 		$weight = PouchCart::weight($lines);
 		$needs_shipping = PouchCart::needsShipping($lines);
 		$rate = null;
-		if($needs_shipping && $exchange === null){
+		if(isset($options['shipping'])){
+			$rate = array('name' => (string)$options['shipping']['name'], 'price_cents' => (int)$options['shipping']['price_cents'], 'free_over_cents' => null);
+		}elseif($needs_shipping && $exchange === null){
 			list($rate, $problem) = self::shippingFor($db, $customer, $shipping_rate_id, $weight);
 			if($rate === null){
 				throw new PouchCheckoutException($problem);
@@ -178,6 +194,7 @@ final class PouchOrders{
 			$order_id = $db->insert('orders', array_merge($customer, $totals, array(
 				'customer_id' => $account ? $account['id'] : null,
 				'number' => 'tmp-'.bin2hex(random_bytes(8)),
+				'external_id' => $options['external_id'] ?? null,
 				'access_token' => $access_token,
 				'status' => 'pending',
 				'currency' => $settings['currency'],
@@ -253,13 +270,17 @@ final class PouchOrders{
 			foreach($stock_changes as list($product_id, $variant, $change, $after)){
 				PouchInventory::record($db, $product_id, $variant, $change, 'order', $order_id, null, $after);
 			}
-			self::addEvent($db, $order_id, 'placed', $exchange !== null
+			self::addEvent($db, $order_id, 'placed', isset($options['event']) ? $options['event'] : ($exchange !== null
 				? 'Replacement order for an exchange on order '.$exchange['number'].', paid for by the items being returned.'
-				: 'Order placed by the customer.'.($totals['gift_card_cents'] > 0 ? ' Gift card '.PouchGiftCards::label($card).' paid '.PouchMoney::format($totals['gift_card_cents'], $settings['currency']).'.' : ''));
+				: 'Order placed by the customer.').($totals['gift_card_cents'] > 0 && $exchange === null ? ' Gift card '.PouchGiftCards::label($card).' paid '.PouchMoney::format($totals['gift_card_cents'], $settings['currency']).'.' : ''));
 			PouchWebhooks::orderEvent($db, $order_id, 'order.created');
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();
+			if($e instanceof mysqli_sql_exception){
+				//MysqliDb keeps a failed query's parts; a raw query clears them
+				$db->rawQuery('SELECT 1');
+			}
 			throw $e;
 		}
 
