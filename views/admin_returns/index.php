@@ -1,5 +1,5 @@
 <?php
-$filters = array('open' => 'Waiting', 'requested' => 'To review', 'approved' => 'To refund', 'refunded' => 'Refunded', 'declined' => 'Declined', 'all' => 'All');
+$filters = array('open' => 'Waiting', 'requested' => 'To review', 'approved' => 'To refund', 'refunded' => 'Refunded', 'exchanged' => 'Exchanged', 'declined' => 'Declined', 'all' => 'All');
 ?>
 <div class="page-header"><h1>Returns</h1></div>
 <p class="muted page-intro">Customers ask for returns from their order page within <?php echo (int)$application_data['settings']['return_window_days']; ?> days (change this in <a href="<?php echo appUrl('/admin/settings#returns-heading'); ?>">Settings</a>). Approve or decline each one on its order, then refund it once the items arrive.</p>

@@ -92,10 +92,11 @@ Build order:
    less, or the same item again. Approving it makes a free, linked replacement order holding its stock. The returned
    items are then recorded, refunding any difference. Exchanging for something that costs more isn't offered: the
    customer returns the item and orders the other.
-3. **Product reviews.** Customers review products they bought, from a link in a follow-up email or their order
-   page: a 1–5 star rating, a title and text. Reviews wait for approval in a new admin page, and the merchant can
-   reply. Product pages show approved reviews and the average rating, which also go into the product's structured
-   data. Reviews can be turned off in Settings. There's an API to read them and a `review.created` webhook.
+3. **Product reviews** (done). Customers review products they bought, from their order page or an optional follow-up
+   email: a 1–5 star rating, an optional title, text and the name to show. Reviews wait for approval on a new admin
+   page, where the merchant can also reply or delete them. Product pages show approved reviews, the average and a
+   breakdown, which also go into the structured data. Reviews can be turned off in Settings. The API lists and
+   moderates them, with a `review.created` webhook.
 4. **Catalog filters and search.** Category, search and all-products pages can be filtered by price range, option
    choices (size, color) and "in stock", and sorted by newest, price or best selling. Search also matches SKUs,
    descriptions and option values, and ranks name matches first, with no new services: MySQL full-text search with a

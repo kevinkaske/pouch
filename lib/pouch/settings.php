@@ -26,6 +26,10 @@ final class PouchSettings{
 		//Days after an order ships (or is paid) that customers can ask for a return; 0 turns it off
 		'return_window_days' => '30',
 		'return_instructions' => 'Reply to your approval email and we\'ll tell you where to send the items. Please pack them carefully and include your order number.',
+		//Product reviews, and the follow-up email asking for them (send_review_requests job)
+		'reviews_enabled' => '1',
+		'review_requests' => '0',
+		'review_request_days' => '7',
 		'store_accent' => '#3E607B',
 		'show_powered_by' => '1',
 		//Theme (admin Theme page, PouchThemes)
@@ -154,6 +158,16 @@ final class PouchSettings{
 		}else{
 			$clean['return_window_days'] = (string)(int)$clean['return_window_days'];
 		}
+		$clean['reviews_enabled'] = !empty($input['reviews_enabled']) ? '1' : '0';
+		$clean['review_requests'] = !empty($input['review_requests']) ? '1' : '0';
+		$clean['review_request_days'] = PouchText::input($input['review_request_days'] ?? '7');
+		if(preg_match('/^\d{1,2}$/', $clean['review_request_days']) !== 1 || (int)$clean['review_request_days'] < 1 || (int)$clean['review_request_days'] > 60){
+			$errors['review_request_days'] = 'Enter a number of days from 1 to 60.';
+			$clean['review_request_days'] = '7';
+		}else{
+			$clean['review_request_days'] = (string)(int)$clean['review_request_days'];
+		}
+
 		//Left empty, the default instructions are used
 		$clean['return_instructions'] = PouchText::input($input['return_instructions'] ?? '');
 		if($clean['return_instructions'] === ''){

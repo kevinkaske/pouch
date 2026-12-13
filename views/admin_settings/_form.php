@@ -113,6 +113,18 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			<?php echo fieldError($e, 'return_instructions'); ?>
 		</div>
 	</section>
+	<section class="card" aria-labelledby="reviews-heading">
+		<h2 id="reviews-heading">Reviews</h2>
+		<div class="field check">
+			<input id="field-reviews_enabled" type="checkbox" name="reviews_enabled" value="1"<?php echo $f['reviews_enabled'] === '1' ? ' checked' : ''; ?>>
+			<label for="field-reviews_enabled">Let customers review products they bought <span class="hint">From their order page once it's fulfilled. Reviews show on the product page after you approve them on the <a href="<?php echo appUrl('/admin/reviews'); ?>">Reviews</a> page.</span></label>
+		</div>
+		<div class="field check">
+			<input id="field-review_requests" type="checkbox" name="review_requests" value="1"<?php echo $f['review_requests'] === '1' ? ' checked' : ''; ?>>
+			<label for="field-review_requests">Email customers asking for a review <span class="hint">Once per order, with a link to review what they bought. Needs the <code>send_review_requests</code> job (see the README).</span></label>
+		</div>
+		<?php echo $text('review_request_days', 'Send the email after (days)', 'Days after the order is fulfilled, so it has time to arrive.', 'number', ' min="1" max="60" inputmode="numeric" style="max-width: 160px"'); ?>
+	</section>
 	<section class="card" aria-labelledby="look-heading">
 		<h2 id="look-heading">Storefront look</h2>
 		<p class="muted">The theme, accent color, logo, homepage banner and footer are on the <a href="<?php echo appUrl('/admin/theme'); ?>">Theme</a> page.</p>

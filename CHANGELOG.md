@@ -141,6 +141,16 @@ each release says how to upgrade.
 - Products: renaming an option's choice (say "Sm" to "Small") keeps its variants' price, SKU, stock and image.
   Choices removed and added in the same save, in the same number, count as renamed, in order. Adding an option after
   the existing ones keeps the variants too, as its first choice.
+- Product reviews: once an order is fulfilled, its page links to a review page where the customer rates each product
+  (1–5 stars), with an optional title, their review and the name to show it under (first name and last initial to
+  start). The store is emailed about each new review, which waits on the new **Reviews** admin page to be approved or
+  rejected; you can reply in public or delete it. Product pages show the average rating under the name, and a Reviews
+  section with a breakdown by stars and the 20 newest reviews, marked "Verified buyer"; the rating and reviews go into
+  the product's structured data for search engines. Settings has a Reviews section to turn reviews off, and to email
+  customers asking for a review some days after their order is fulfilled (off by default; needs the new
+  `send_review_requests` job). The API lists, moderates, replies to and deletes reviews, and there's a
+  `review.created` webhook. Staff can moderate reviews.
+- The returns list can show exchanged requests.
 - Exchanges: on the return form, customers can ask for an exchange, choosing another variant of each item (at the
   same price or less) or the same item again. Approving it makes a free replacement order, linked both ways, with
   the customer's address and free shipping, holding its stock; it's marked paid and ready to ship, and the approval

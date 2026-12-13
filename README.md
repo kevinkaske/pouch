@@ -69,7 +69,7 @@ management — together in one small, approachable application you host yourself
   See [docs/THEMES.md](docs/THEMES.md).
 
 **API and webhooks**
-- A JSON API for products, categories, stock, discounts, orders, refunds, return requests and customers, rate
+- A JSON API for products, categories, stock, discounts, orders, refunds, return requests, reviews and customers, rate
   limited per key, with read-only or read-and-write keys made by store owners.
   Add and change products, set stock, and fulfill orders from other apps.
 - Signed webhooks for new, paid, fulfilled and cancelled orders and for stock changes, with automatic retries and a
@@ -128,6 +128,9 @@ management — together in one small, approachable application you host yourself
 - Exchanges: customers swap an item for another size or color at the same price or less, or for the same item again.
   Approving one makes a free replacement order to ship, holding its stock; any price difference is refunded when the
   returned items arrive.
+- Product reviews: customers rate and review what they bought from their order page (and, if you like, a follow-up
+  email). You approve, reject or reply to each one; approved reviews and the average rating show on the product page
+  and in its search-engine data.
 
 
 ## Requirements
@@ -269,6 +272,7 @@ ago, since they contain sign-in and password reset links. Sending is handled by
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `send_cart_reminders` | Emails shoppers who left checkout without ordering (when **Cart reminders** are on in Settings), and deletes saved checkouts after 30 days. | Every 15 minutes |
 | `send_gift_cards` | Issues and emails gift cards bought in the store on their chosen send date. | Every hour |
+| `send_review_requests` | Emails customers asking for a review, once per order, some days after it's fulfilled (when **Email customers asking for a review** is on in Settings). | Every hour |
 | `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
 | `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images or after changing `$config['images']['sizes']`. | Once after upgrading, by hand |

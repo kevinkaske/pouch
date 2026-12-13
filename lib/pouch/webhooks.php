@@ -13,7 +13,8 @@ final class PouchWebhooks{
 		'inventory.updated' => 'Stock changes',
 		'inventory.low' => 'Stock falls to the low-stock level',
 		'return.requested' => 'A customer asks to return items',
-		'return.updated' => 'A return request is approved, declined or refunded',
+		'return.updated' => 'A return request is approved, declined, refunded or exchanged',
+		'review.created' => 'A customer reviews a product',
 	);
 	//Sent only by "Send test"
 	const TEST_EVENT = 'ping';
@@ -176,6 +177,16 @@ final class PouchWebhooks{
 		$request = PouchReturns::find($db, $request_id);
 		if($request !== null){
 			self::queue($db, $event, PouchApi::returnRequest($db, $request));
+		}
+	}
+
+	public static function reviewEvent($db, $review_id, $event){
+		if(!self::wanted($db, $event)){
+			return;
+		}
+		$review = PouchReviews::find($db, $review_id);
+		if($review !== null){
+			self::queue($db, $event, PouchApi::review($review));
 		}
 	}
 

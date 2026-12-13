@@ -4,7 +4,7 @@
 //and has no CSRF token. Read keys can only GET.
 class ApiController extends ApplicationController{
 	public $csrf_exempt_actions = array('index', 'products', 'product', 'inventory', 'orders', 'order', 'fulfill', 'refunds', 'customers', 'customer',
-		'categories', 'category', 'discounts', 'discount', 'returns', 'return_request');
+		'categories', 'category', 'discounts', 'discount', 'returns', 'return_request', 'reviews', 'review');
 	private $key;
 
 	function __construct($controller, $action, $id) {
@@ -265,6 +265,62 @@ class ApiController extends ApplicationController{
 		});
 	}
 
+	//GET /api/v1/reviews, with optional status, product_id and updated_since
+	function reviews(){
+		$this->allow('GET');
+		$status = $this->query_string['status'] ?? null;
+		if($status !== null){
+			if(!isset(PouchReviews::STATUSES[$status])){
+				$this->error(400, 'invalid_filter', 'status must be '.implode(', ', array_keys(PouchReviews::STATUSES)).'.');
+			}
+			$this->db->where('r.status', $status);
+		}
+		if(isset($this->query_string['product_id'])){
+			$this->db->where('r.product_id', (int)$this->query_string['product_id']);
+		}
+		$this->whereSince('r.updated_at', 'updated_since');
+		$this->db->join('products p', 'p.id = r.product_id');
+		$this->db->orderBy('r.id', 'desc');
+		$this->listOf('reviews r', function($row){
+			return PouchApi::review($row);
+		}, array('r.*', 'p.name AS product_name'));
+	}
+
+	//GET /api/v1/reviews/{id}
+	//POST (or PATCH) /api/v1/reviews/{id} with status (approved or rejected)
+	//and/or reply (the store's public reply; empty or null removes it)
+	//DELETE /api/v1/reviews/{id}
+	function review(){
+		$this->allow('GET', 'PATCH', 'PUT', 'POST', 'DELETE');
+		$this->find('reviews', 'review');
+		$review = PouchReviews::find($this->db, (int)$this->id);
+		if($this->method() === 'DELETE'){
+			PouchReviews::delete($this->db, $review);
+			$this->halt(204);
+		}
+		if(!$this->reading()){
+			$body = $this->body();
+			$errors = PouchApi::checkTypes($body, array('status' => 'string', 'reply' => 'string?'));
+			if(isset($body['status']) && !isset($errors['status']) && !in_array($body['status'], array('approved', 'rejected'), true)){
+				$errors['status'] = 'Must be approved or rejected.';
+			}
+			if(array_key_exists('reply', $body) && !isset($errors['reply']) && PouchText::length((string)$body['reply']) > PouchReviews::MAX_REPLY){
+				$errors['reply'] = 'Keep the reply to '.number_format(PouchReviews::MAX_REPLY).' characters or fewer.';
+			}
+			if(count($errors) > 0){
+				$this->error(422, 'invalid', 'Some fields need fixing.', $errors);
+			}
+			if(isset($body['status'])){
+				PouchReviews::moderate($this->db, $review, $body['status']);
+			}
+			if(array_key_exists('reply', $body)){
+				PouchReviews::reply($this->db, $review, (string)$body['reply']);
+			}
+			$review = PouchReviews::find($this->db, $review['id']);
+		}
+		$this->json(array('data' => PouchApi::review($review)));
+	}
+
 	//GET /api/v1/returns/{id}
 	//POST (or PATCH) /api/v1/returns/{id} with status (approved or declined),
 	//response (the message to the customer) and notify_customer (default true)
@@ -522,9 +578,9 @@ class ApiController extends ApplicationController{
 	}
 
 	//One page of $table, with the filters already set on $this->db
-	private function listOf($table, callable $show){
+	private function listOf($table, callable $show, $columns = '*'){
 		list($page, $per_page) = PouchApi::paging($this->query_string);
-		$rows = $this->db->withTotalCount()->get($table, array(($page - 1) * $per_page, $per_page));
+		$rows = $this->db->withTotalCount()->get($table, array(($page - 1) * $per_page, $per_page), $columns);
 		$total = $this->db->totalCount;
 		$this->json(array('data' => array_map($show, $rows), 'meta' => PouchApi::meta($page, $per_page, $total)));
 	}

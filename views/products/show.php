@@ -38,6 +38,9 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 	<div>
 		<?php if($p['is_sample']){ ?><p><span class="tag">Sample data</span></p><?php } ?>
 		<h1><?php echo h($p['name']); ?></h1>
+		<?php if($view_data['reviews_on'] && (int)$p['review_count'] > 0){ ?>
+			<p class="rating-summary"><a href="#reviews"><?php echo ratingStars(PouchReviews::average($p)); ?> <?php echo h(number_format(PouchReviews::average($p), 1)); ?> · <?php echo (int)$p['review_count']; ?> <?php echo (int)$p['review_count'] === 1 ? 'review' : 'reviews'; ?></a></p>
+		<?php } ?>
 		<p class="price" aria-live="polite">
 			<span data-variant-price><?php echo h(money($current['price_cents'])); ?></span>
 			<s data-variant-compare<?php echo $current['compare_at_cents'] ? '' : ' hidden'; ?>><span class="visually-hidden">was </span><span><?php echo $current['compare_at_cents'] ? h(money($current['compare_at_cents'])) : ''; ?></span></s>
@@ -126,6 +129,36 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 		<p class="stock-note" data-variant-sku<?php echo $current['sku'] ? '' : ' hidden'; ?>>SKU <span><?php echo h((string)$current['sku']); ?></span></p>
 	</div>
 </article>
+<?php if($view_data['reviews_on'] && (int)$p['review_count'] > 0){ $count = (int)$p['review_count']; ?>
+	<section class="reviews" id="reviews" aria-labelledby="reviews-heading">
+		<h2 id="reviews-heading">Reviews</h2>
+		<div class="reviews-layout">
+			<div class="reviews-summary">
+				<p class="reviews-average"><?php echo h(number_format(PouchReviews::average($p), 1)); ?> <?php echo ratingStars(PouchReviews::average($p)); ?></p>
+				<p class="stock-note">From <?php echo $count; ?> <?php echo $count === 1 ? 'review' : 'reviews'; ?></p>
+				<table class="rating-bars">
+					<caption class="visually-hidden">Reviews by rating</caption>
+					<?php foreach($view_data['rating_breakdown'] as $stars => $n){ ?>
+						<tr><th scope="row"><?php echo $stars; ?> <?php echo $stars === 1 ? 'star' : 'stars'; ?></th><td><span class="rating-bar" aria-hidden="true"><span style="width: <?php echo (int)round($n * 100 / $count); ?>%"></span></span></td><td class="num"><?php echo $n; ?></td></tr>
+					<?php } ?>
+				</table>
+			</div>
+			<ol class="review-list">
+				<?php foreach($view_data['reviews'] as $r){ ?>
+					<li class="review">
+						<p class="review-head"><?php echo ratingStars((int)$r['rating']); ?><?php if($r['title'] !== null){ ?> <strong><?php echo h($r['title']); ?></strong><?php } ?></p>
+						<?php echo paragraphs($r['body']); ?>
+						<p class="stock-note"><?php echo h($r['name']); ?><?php echo $r['order_id'] !== null ? ' · Verified buyer' : ''; ?> · <time datetime="<?php echo h(date('Y-m-d', strtotime($r['created_at']))); ?>"><?php echo h(formatDate($r['created_at'], false)); ?></time></p>
+						<?php if($r['reply'] !== null){ ?>
+							<div class="review-reply"><p class="stock-note">Reply from <?php echo h($application_data['settings']['store_name']); ?></p><?php echo paragraphs($r['reply']); ?></div>
+						<?php } ?>
+					</li>
+				<?php } ?>
+			</ol>
+		</div>
+		<?php if($count > count($view_data['reviews'])){ ?><p class="stock-note">Showing the <?php echo count($view_data['reviews']); ?> newest of <?php echo $count; ?> reviews.</p><?php } ?>
+	</section>
+<?php } ?>
 <?php
 //Structured data so search engines can show price and availability
 $structured = array(
@@ -156,6 +189,14 @@ if($has_options){
 }
 if($p['description']){ $structured['description'] = PouchText::excerpt($p['description'], 5000); }
 if($p['sku']){ $structured['sku'] = $p['sku']; }
+if($view_data['reviews_on'] && (int)$p['review_count'] > 0){
+	$structured['aggregateRating'] = array('@type' => 'AggregateRating', 'ratingValue' => PouchReviews::average($p), 'reviewCount' => (int)$p['review_count'], 'bestRating' => 5, 'worstRating' => 1);
+	$structured['review'] = array_map(function($r){
+		$review = array('@type' => 'Review', 'reviewRating' => array('@type' => 'Rating', 'ratingValue' => (int)$r['rating'], 'bestRating' => 5), 'author' => array('@type' => 'Person', 'name' => $r['name']), 'datePublished' => date('Y-m-d', strtotime($r['created_at'])), 'reviewBody' => $r['body']);
+		if($r['title'] !== null){ $review['name'] = $r['title']; }
+		return $review;
+	}, array_slice($view_data['reviews'], 0, 5));
+}
 if(count($images) > 0){ $structured['image'] = array_map(function($img){ return appUrl('/'.$img['path']); }, $images); }
 ?>
 <script type="application/ld+json"><?php echo json_encode($structured, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>

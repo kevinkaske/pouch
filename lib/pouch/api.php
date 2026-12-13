@@ -452,6 +452,26 @@ final class PouchApi{
 		);
 	}
 
+	public static function review(array $review){
+		return array(
+			'id' => (int)$review['id'],
+			'product_id' => (int)$review['product_id'],
+			'product_name' => $review['product_name'] ?? null,
+			'order_id' => $review['order_id'] === null ? null : (int)$review['order_id'],
+			'status' => $review['status'],
+			'rating' => (int)$review['rating'],
+			'title' => $review['title'],
+			'body' => $review['body'],
+			'name' => $review['name'],
+			'email' => $review['email'],
+			'reply' => $review['reply'],
+			'replied_at' => self::time($review['replied_at']),
+			'approved_at' => self::time($review['approved_at']),
+			'created_at' => self::time($review['created_at']),
+			'updated_at' => self::time($review['updated_at']),
+		);
+	}
+
 	//Checks $body has only $fields and that each has the right type, for a
 	//create or update. $types maps a field to string, int, bool or date, with
 	//a trailing ? when null is allowed. Returns errors keyed by field.

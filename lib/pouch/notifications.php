@@ -62,6 +62,20 @@ final class PouchNotifications{
 	}
 
 	//A customer asked for a return: tell the store
+	//Tells the store a review is waiting for approval
+	public static function reviewSubmitted($db, $review_id, array $settings, array $config){
+		$review = PouchReviews::find($db, $review_id);
+		if($review === null){
+			return;
+		}
+		foreach(self::storeRecipients($db, $settings) as $to){
+			PouchMail::send($db, $to, 'New '.$review['rating'].'-star review of '.$review['product_name'], 'review_submitted', array(
+				'review' => $review,
+				'admin_url' => appUrl('/admin/reviews'),
+			), $settings, $config);
+		}
+	}
+
 	public static function returnRequested($db, $request_id, array $settings, array $config){
 		$request = PouchReturns::find($db, $request_id);
 		if($request === null){

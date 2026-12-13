@@ -214,3 +214,15 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .file-list li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--pouch-border); overflow-wrap: anywhere; }
 .file-list li > span { min-width: 0; }
 .file-list .button-link { white-space: nowrap; flex-shrink: 0; }
+/* Reviews */
+.rating { letter-spacing: 1px; white-space: nowrap; }
+.rating-on { color: var(--pouch-accent-warm); }
+.rating-off { color: var(--pouch-border); }
+.review-admin { margin-bottom: var(--space-4); }
+.review-admin-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.review-admin-head h2 { margin: 0; }
+.review-admin .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-3) 0; }
+.review-admin .actions form { margin: 0; }
+.review-reply { padding: var(--space-3) var(--space-4); background: var(--pouch-background); border-radius: var(--pouch-radius-sm); margin-bottom: var(--space-3); }
+.review-reply p:last-child { margin-bottom: 0; }
+.review-reply-form summary { cursor: pointer; color: var(--pouch-primary); font-weight: 600; }

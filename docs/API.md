@@ -243,6 +243,22 @@ fails with `409` and `exchange_failed`, and the request stays `requested`. When 
 `POST /orders/{id}/refunds`, `return_id` and the item quantities, with `amount` set to `exchange_refund_cents` (the
 difference owed for a cheaper replacement, often 0). The request becomes `exchanged`.
 
+### Reviews
+
+`GET /reviews` lists product reviews, newest first. Filter with `status` (`pending`, `approved` or `rejected`),
+`product_id` and `updated_since`.
+
+```json
+{"id": 12, "product_id": 2, "product_name": "Zip Pouch", "order_id": 41, "status": "pending", "rating": 4,
+ "title": "Sturdy", "body": "Holds all my cables.", "name": "Pat D.", "email": "pat@example.com",
+ "reply": null, "replied_at": null, "approved_at": null, "created_at": "…", "updated_at": "…"}
+```
+
+`name` is what the review is shown under; `email` is never shown in the store. `GET /reviews/{id}` gets one. To
+moderate one, `PATCH /reviews/{id}` with `status` (`approved` or `rejected`) and/or `reply` (your public reply, up to
+2,000 characters; empty or `null` removes it). `DELETE /reviews/{id}` deletes it. Only approved reviews show on the
+product page and count toward its rating.
+
 ### Customers
 
 Customers are shoppers with an account (see **Customers** in the admin). Guest orders have `customer_id: null`.
@@ -267,6 +283,7 @@ Add an endpoint in **Admin → API → Add endpoint**: an `https://` URL on your
 | `inventory.low` | A change takes stock from above the low-stock level (Settings → Inventory) to it or below | The same, plus `low_stock_threshold` |
 | `return.requested` | A customer asks to return items | The return request |
 | `return.updated` | A return request is approved, declined, refunded or exchanged | The return request |
+| `review.created` | A customer reviews a product (it waits for approval) | The review |
 | `ping` | You press **Send test event** | `{"webhook_id": 1}` |
 
 Each event is a `POST` with a JSON body:

@@ -7,7 +7,7 @@ final class PouchRoles{
 	const ROLES = array(
 		'owner' => array('Owner', 'Everything, including admins, payments and store settings.'),
 		'manager' => array('Manager', 'Everything except admins, payments and store settings.'),
-		'staff' => array('Staff', 'Orders, products and categories.'),
+		'staff' => array('Staff', 'Orders, returns, reviews, products and categories.'),
 	);
 	const DEFAULT_ROLE = 'staff';
 
@@ -17,6 +17,7 @@ final class PouchRoles{
 		'admin_account' => array('owner', 'manager', 'staff'),
 		'admin_orders' => array('owner', 'manager', 'staff'),
 		'admin_returns' => array('owner', 'manager', 'staff'),
+		'admin_reviews' => array('owner', 'manager', 'staff'),
 		'admin_products' => array('owner', 'manager', 'staff'),
 		'admin_categories' => array('owner', 'manager', 'staff'),
 		'admin_customers' => array('owner', 'manager'),

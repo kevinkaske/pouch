@@ -54,6 +54,9 @@ class ProductsController extends ApplicationController{
 		}
 		$this->values['product'] = $product;
 		$this->values['category'] = $category;
+		$this->values['reviews_on'] = PouchReviews::enabled($this->settings);
+		$this->values['reviews'] = $this->values['reviews_on'] ? PouchReviews::forProduct($this->db, $product['id']) : array();
+		$this->values['rating_breakdown'] = $this->values['reviews_on'] && (int)$product['review_count'] > 0 ? PouchReviews::breakdown($this->db, $product['id']) : array();
 		$this->values['images'] = PouchImages::forProduct($this->db, $product['id']);
 		$this->values['options'] = PouchVariants::options($product);
 		$this->values['variants'] = array();

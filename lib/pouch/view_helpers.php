@@ -48,6 +48,11 @@ function returnStatusBadge($status){
 	return '<span class="badge '.$class.'">'.h(PouchReturns::STATUSES[$status] ?? $status).'</span>';
 }
 
+function reviewStatusBadge($status){
+	$class = array('pending' => 'badge-pending', 'approved' => 'badge-fulfilled')[$status] ?? 'badge-cancelled';
+	return '<span class="badge '.$class.'">'.h(PouchReviews::STATUSES[$status] ?? $status).'</span>';
+}
+
 function orderStatusBadge($status){
 	return '<span class="badge badge-'.h($status).'">'.h(PouchOrders::label($status)).'</span>';
 }
@@ -97,6 +102,15 @@ function imageSizesAttrs($relative_path, $sizes){
 }
 
 //Plain text with line breaks kept, escaped
+//Stars for a rating from 1 to 5 (rounded to the nearest half for averages),
+//with the number for screen readers
+function ratingStars($rating){
+	$rating = max(0, min(5, (float)$rating));
+	$full = (int)floor($rating + 0.25);
+	$label = rtrim(rtrim(number_format($rating, 1), '0'), '.').' out of 5 stars';
+	return '<span class="rating" role="img" aria-label="'.h($label).'"><span class="rating-on">'.str_repeat('★', $full).'</span><span class="rating-off">'.str_repeat('★', 5 - $full).'</span></span>';
+}
+
 function paragraphs($text){
 	$text = trim((string)$text);
 	if($text === ''){

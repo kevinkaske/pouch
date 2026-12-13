@@ -182,3 +182,33 @@ body.store { background: var(--store-background); color: var(--store-text); font
   .exchange-choice { grid-column: 1 / -1; }
   .exchange-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; display: block; font-size: 13px; color: var(--store-muted); }
 }
+/* Reviews */
+.rating { letter-spacing: 1px; white-space: nowrap; }
+.rating-on { color: var(--store-accent); }
+.rating-off { color: var(--store-border); }
+.rating-summary { margin: calc(-1 * var(--space-2)) 0 var(--space-3); }
+.rating-summary a { color: var(--store-text); text-decoration: none; }
+.rating-summary a:hover { text-decoration: underline; }
+.reviews { margin-top: var(--space-12); padding-top: var(--space-6); border-top: 1px solid var(--store-border); }
+.reviews-layout { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-8); align-items: start; }
+.reviews-average { font-size: 32px; font-weight: 700; margin: 0; }
+.reviews-average .rating { font-size: 20px; vertical-align: middle; }
+.rating-bars { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: var(--space-3); }
+.rating-bars th { text-align: left; font-weight: 400; white-space: nowrap; padding: 2px var(--space-2) 2px 0; }
+.rating-bars td { padding: 2px 0; width: 100%; }
+.rating-bars td.num { width: auto; }
+.rating-bars td.num { text-align: right; padding-left: var(--space-2); color: var(--store-muted); }
+.rating-bar { display: block; height: 8px; border-radius: 4px; background: var(--store-surface); border: 1px solid var(--store-border); overflow: hidden; }
+.rating-bar span { display: block; height: 100%; background: var(--store-accent); }
+.review-list { list-style: none; margin: 0; padding: 0; }
+.review { padding: 0 0 var(--space-4); margin-bottom: var(--space-4); border-bottom: 1px solid var(--store-border); }
+.review:last-child { border-bottom: 0; }
+.review-head { margin: 0 0 var(--space-2); }
+.review-reply { margin-top: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--store-surface); border-radius: 8px; }
+.review-reply p:last-child { margin-bottom: 0; }
+.review-card { padding: var(--space-4) 0 var(--space-6); border-bottom: 1px solid var(--store-border); max-width: 640px; }
+.review-card h2 { font-size: 20px; }
+.rating-choice .stars { color: var(--store-accent); letter-spacing: 1px; }
+@media (max-width: 760px) {
+  .reviews-layout { grid-template-columns: 1fr; }
+}

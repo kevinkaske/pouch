@@ -153,6 +153,9 @@ $settings = $application_data['settings'];
 				<tr class="grand"><td>You paid</td><td><?php echo h(money((int)$o['total_cents'] - (int)$o['refunded_cents'], $o['currency'])); ?></td></tr>
 			<?php } ?>
 		</table>
+		<?php if($view_data['to_review'] > 0){ ?>
+			<p><a class="button" href="<?php echo appUrl('/orders/reviews/'.$o['access_token']); ?>">Review your <?php echo $view_data['to_review'] === 1 ? 'item' : 'items'; ?></a></p>
+		<?php } ?>
 		<?php if($view_data['can_return']){ ?>
 			<p><a class="button button-secondary" href="<?php echo appUrl('/orders/return/'.$o['access_token']); ?>">Return items</a></p>
 			<p class="stock-note">Returns are open until <?php echo h(formatDate($view_data['return_ends'], false)); ?>.</p>
