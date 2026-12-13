@@ -137,6 +137,7 @@ final class PouchReturns{
 				$db->insert('return_request_items', array('return_request_id' => $id, 'order_item_id' => (int)$item_id, 'quantity' => (int)$quantity));
 			}
 			PouchOrders::addEvent($db, $order['id'], 'return', 'The customer asked to return '.self::describeItems(self::items($db, $id)).', for '.self::refundToLabel($clean['refund_to']).'. Reason: '.$clean['reason']);
+			PouchWebhooks::returnEvent($db, $id, 'return.requested');
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();
@@ -165,6 +166,7 @@ final class PouchReturns{
 			return false;
 		}
 		PouchOrders::addEvent($db, $request['order_id'], 'return', ($status === 'approved' ? 'Return request approved.' : 'Return request declined.').($response !== '' ? ' Message to the customer: '.$response : ''), $admin);
+		PouchWebhooks::returnEvent($db, $request['id'], 'return.updated');
 		return true;
 	}
 
@@ -173,7 +175,11 @@ final class PouchReturns{
 		$db->where('id', (int)$request_id);
 		$db->where('status', 'approved');
 		$db->update('return_requests', array('status' => 'refunded', 'refund_id' => (int)$refund_id, 'updated_at' => date('Y-m-d H:i:s')));
-		return $db->count === 1;
+		if($db->count !== 1){
+			return false;
+		}
+		PouchWebhooks::returnEvent($db, $request_id, 'return.updated');
+		return true;
 	}
 
 	public static function find($db, $id){

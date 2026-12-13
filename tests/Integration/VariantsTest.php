@@ -82,6 +82,45 @@ final class VariantsTest extends DatabaseTestCase{
 		$this->assertNull($this->productRow($id)['max_price_cents']);
 	}
 
+	public function testRenamingAChoiceKeepsItsVariants(): void{
+		list($id, $variants) = $this->productWithVariants();
+		$this->db->where('id', $variants[0]['id']);
+		$this->db->update('product_variants', array('sku' => 'TOTE-SN', 'price_cents' => 2500, 'inventory' => 9));
+		$ids = array_map('intval', array_column($variants, 'id'));
+
+		//"S" to "Small", "M" to "Medium", and "natural" only changes case
+		$new = array(array('name' => 'Size', 'values' => array('Small', 'Medium')), array('name' => 'Colour', 'values' => array('NATURAL', 'Black')));
+		$this->assertSame(3, PouchVariants::carryOver($this->db, $id, $this->options(), $new));
+		$this->assertSame(0, PouchVariants::sync($this->db, $id, $new, array(), array('price_cents' => 0, 'inventory' => 0)));
+		$after = PouchVariants::forProduct($this->db, $id);
+		$this->assertSame($ids, array_map('intval', array_column($after, 'id')), 'the same variants');
+		$this->assertSame('Small / NATURAL', PouchVariants::label($after[0]));
+		$this->assertSame('TOTE-SN', $after[0]['sku']);
+		$this->assertSame(9, (int)$after[0]['inventory']);
+		$this->assertSame(2500, (int)$after[0]['price_cents']);
+
+		//A choice added and another removed in different numbers isn't a rename
+		$fewer = array(array('name' => 'Size', 'values' => array('Large')), $new[1]);
+		$this->assertSame(0, PouchVariants::carryOver($this->db, $id, $new, array(array('name' => 'Size', 'values' => array('Small', 'Medium', 'Large', 'XL')), $new[1])));
+		$this->assertSame(0, PouchVariants::carryOver($this->db, $id, $new, array(array('name' => 'Size', 'values' => array('Small')), $new[1])));
+		unset($fewer);
+	}
+
+	public function testAddingAnOptionKeepsTheVariants(): void{
+		$one = array(array('name' => 'Size', 'values' => array('S', 'M')));
+		$id = $this->product(array('name' => 'Cap', 'options_json' => json_encode($one), 'sku' => null));
+		PouchVariants::sync($this->db, $id, $one, array(), array('price_cents' => 2000, 'inventory' => 4));
+		$before = array_map('intval', array_column(PouchVariants::forProduct($this->db, $id), 'id'));
+
+		$two = array($one[0], array('name' => 'Color', 'values' => array('Red', 'Blue')));
+		PouchVariants::carryOver($this->db, $id, $one, $two);
+		$this->assertSame(2, PouchVariants::sync($this->db, $id, $two, array(), array('price_cents' => 2000, 'inventory' => 0)), 'only the blue ones are new');
+		$after = PouchVariants::forProduct($this->db, $id);
+		$this->assertSame(array('S / Red', 'S / Blue', 'M / Red', 'M / Blue'), array_map(array('PouchVariants', 'label'), $after));
+		$this->assertSame($before, array((int)$after[0]['id'], (int)$after[2]['id']), 'the old variants became red');
+		$this->assertSame(4, (int)$after[0]['inventory']);
+	}
+
 	public function testVariantFieldsAreValidated(): void{
 		list($id, $variants) = $this->productWithVariants();
 		$this->product(array('sku' => 'TAKEN'));

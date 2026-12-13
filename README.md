@@ -69,7 +69,8 @@ management — together in one small, approachable application you host yourself
   See [docs/THEMES.md](docs/THEMES.md).
 
 **API and webhooks**
-- A JSON API for products, stock, orders and customers, with read-only or read-and-write keys made by store owners.
+- A JSON API for products, categories, stock, discounts, orders, refunds, return requests and customers, rate
+  limited per key, with read-only or read-and-write keys made by store owners.
   Add and change products, set stock, and fulfill orders from other apps.
 - Signed webhooks for new, paid, fulfilled and cancelled orders and for stock changes, with automatic retries and a
   log of every event sent. See [docs/API.md](docs/API.md).

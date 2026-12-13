@@ -74,17 +74,16 @@ provider, a hosted multi-store version) stay open.
 - Abandoned cart emails (done): a reminder with a link back to the cart for shoppers who left checkout unfinished.
 - Digital products (done): downloads with no shipping, delivered by a private link after payment, with a download
   limit.
-- API and option fixes: API coverage for categories, discounts and refunds, a rate limit, and renaming an option's
-  choice without losing its variant's price, SKU and stock.
+- API and option fixes (done): API coverage for categories, discounts, refunds and return requests (with webhooks),
+  a rate limit per key, and renaming an option's choice without losing its variant's price, SKU and stock.
 
 ## Known limitations in 0.1.0
 - Stripe is the only online payment provider so far. There's no exchange flow: a return is refunded, and the customer
-  orders again. Gift cards can't be bought in the store yet: the merchant issues them. Return requests aren't in the
-  API or webhooks yet.
+  orders again. Gift cards can't be bought in the store yet: the merchant issues them.
 - A digital product has one set of files for all its variants, and they're sent through PHP rather than the web
   server, so very large files tie up a PHP worker while they download.
-- Renaming an option's choice (say "Sm" to "Small") replaces that variant, so its price, SKU and stock need entering
-  again. Past orders keep the variant's name.
+- Replacing one option choice with another in the same save (say "Red" for "Slate") counts as a rename, so the variant
+  keeps its SKU and stock: change them if it's a different item. Past orders keep the variant's old name.
 - Product images are resized but not cropped. Animated GIFs aren't resized. Images uploaded before Pouch used pooch_images keep their
   metadata (such as a photo's location); new uploads are saved without it.
 - Changing the store currency doesn't convert existing prices.

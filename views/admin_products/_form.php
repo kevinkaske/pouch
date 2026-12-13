@@ -84,7 +84,7 @@ $track_inventory_field = function() use ($p){ ?>
 				<h2 id="options-heading">Options</h2>
 				<details<?php echo $open ? ' open' : ''; ?>>
 					<summary><?php echo $open ? 'Options such as size or color' : 'Add options such as size or color'; ?></summary>
-					<p class="hint">If this product comes in different versions, list them here. Each combination becomes a variant with its own price, SKU, stock and image. Renaming or removing a choice removes its variant.<?php if($is_new){ ?> New variants start with this product's price and no stock.<?php } ?></p>
+					<p class="hint">If this product comes in different versions, list them here. Each combination becomes a variant with its own price, SKU, stock and image. To rename a choice, edit it in place: its variants keep their price, SKU and stock. Removing a choice removes its variants.<?php if($is_new){ ?> New variants start with this product's price and no stock.<?php } ?></p>
 					<?php foreach($view_data['option_fields'] as $i => $option){ $key = 'option_'.$i; ?>
 						<div class="field-row option-row">
 							<div class="field">

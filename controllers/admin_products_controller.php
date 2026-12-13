@@ -115,11 +115,15 @@ class AdminProductsController extends AdminController{
 						PouchInventory::record($this->db, $existing['id'], $variant, $edits[$variant['id']]['inventory'] - (int)$variant['inventory'], 'adjusted', null, $this->admin, $edits[$variant['id']]['inventory']);
 					}
 				}
+				$renamed = PouchVariants::carryOver($this->db, $existing['id'], PouchVariants::options($existing), $options);
 				$added = PouchVariants::sync($this->db, $existing['id'], $options, $edits, array('price_cents' => $default_price, 'inventory' => 0));
 				if($added > 0){
 					$message .= ' '.$added.' new '.($added === 1 ? 'variant was' : 'variants were').' added with no stock. Set '.($added === 1 ? 'its' : 'their').' price and stock below.';
 				}elseif(count($options) === 0){
 					$message .= ' It no longer has options. Check its price and stock.';
+				}
+				if($renamed > 0){
+					$message .= ' Renamed choices kept their variants\' price, SKU and stock.';
 				}
 			}
 			flash('notice', $message);

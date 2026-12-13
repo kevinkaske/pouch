@@ -135,6 +135,9 @@ $config['downloads'] = array(
 	'dir' => ROOT.'/storage/downloads',
 	'max_bytes' => 200 * 1024 * 1024,
 );
+//Requests each API key can make per minute (0: no limit). Over it, the API
+//answers 429 with a Retry-After header.
+$config['api_rate_limit'] = (int)env('POUCH_API_RATE_LIMIT', '120');
 //Developer themes (docs/THEMES.md)
 $config['pouch_themes_dir'] = ROOT.'/themes';
 //Lets webhooks go to http:// and private network addresses, such as a test

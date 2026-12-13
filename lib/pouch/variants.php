@@ -175,6 +175,53 @@ final class PouchVariants{
 		return array($clean, $errors);
 	}
 
+	//Before sync(): carries the product's variants over to its edited options,
+	//so they keep their price, SKU, stock and image instead of being replaced.
+	//For each option, choices that were removed and added in equal numbers are
+	//renames, paired in order ("Sm, Md" to "Small, Medium"), and a change of
+	//case is a rename too. An option added after the existing ones gives the
+	//existing variants its first choice. Returns how many choices were renamed.
+	public static function carryOver($db, $product_id, array $old, array $new){
+		$renamed = 0;
+		foreach($old as $i => $option){
+			if(!isset($new[$i])){
+				break;
+			}
+			$column = 'option'.($i + 1);
+			$lower_new = array_map('mb_strtolower', $new[$i]['values']);
+			$lower_old = array_map('mb_strtolower', $option['values']);
+			$renames = array();
+			foreach($option['values'] as $value){
+				$at = array_search(mb_strtolower($value), $lower_new, true);
+				if($at !== false && $new[$i]['values'][$at] !== $value){
+					$renames[$value] = $new[$i]['values'][$at];
+				}
+			}
+			$removed = array_values(array_filter($option['values'], function($v) use ($lower_new){ return !in_array(mb_strtolower($v), $lower_new, true); }));
+			$added = array_values(array_filter($new[$i]['values'], function($v) use ($lower_old){ return !in_array(mb_strtolower($v), $lower_old, true); }));
+			if(count($removed) > 0 && count($removed) === count($added)){
+				$renames += array_combine($removed, $added);
+			}
+			foreach($renames as $from => $to){
+				$db->where('product_id', (int)$product_id);
+				$db->where($column, $from);
+				$db->update('product_variants', array($column => $to));
+				$renamed++;
+			}
+		}
+		//Options added after the existing ones: variants become their first choice
+		$count = count($old);
+		if($count > 0 && count($new) > $count && count($new) <= self::MAX_OPTIONS){
+			$changes = array();
+			for($i = $count; $i < count($new); $i++){
+				$changes['option'.($i + 1)] = $new[$i]['values'][0];
+			}
+			$db->where('product_id', (int)$product_id);
+			$db->update('product_variants', $changes);
+		}
+		return $renamed;
+	}
+
 	//Saves variant edits, then makes the variants match the options: new
 	//combinations are added (with $defaults for price and stock), and variants
 	//whose combination is gone are deleted. Returns how many were added.

@@ -133,6 +133,14 @@ each release says how to upgrade.
   **Settings → Downloads** sets how many times each file can be downloaded (5 by default) and for how many days (30).
   Cancelled and fully refunded orders lose their downloads, and downloads can't be returned through the return form.
   The API has `digital` on products and order items, and `requires_shipping` on orders.
+- API: categories and discount codes (list, add, change, delete), refunds (`POST /orders/{id}/refunds`, to the
+  original payment or store credit, with returned items and restocking), and customers' return requests (list, and
+  approve or decline). New webhook events `return.requested` and `return.updated`. See docs/API.md.
+- API: each key can make 120 requests a minute (`POUCH_API_RATE_LIMIT`; `0` turns it off). Over it, the API answers
+  `429` with `Retry-After`, and every answer has `X-RateLimit-*` headers.
+- Products: renaming an option's choice (say "Sm" to "Small") keeps its variants' price, SKU, stock and image.
+  Choices removed and added in the same save, in the same number, count as renamed, in order. Adding an option after
+  the existing ones keeps the variants too, as its first choice.
 - Fixed: the Settings page showed the new return window empty and couldn't be saved until it was filled in. Its
   fields now come from the settings validator, so new settings can't be left out.
 - Fixed: finishing a refund also wrote its order's refunded total onto every other order. Upgrading recounts each

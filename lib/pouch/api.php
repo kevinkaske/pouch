@@ -54,6 +54,22 @@ final class PouchApiKeys{
 		return $key;
 	}
 
+	//Counts a request against the key's limit per minute. Returns array($allowed,
+	//$remaining, $seconds until the count starts again). A limit of 0 is no limit.
+	public static function hit($db, array $key, $limit, $now = null){
+		$now = $now ?? time();
+		$minute = intdiv($now, 60);
+		$reset = 60 - ($now % 60);
+		if((int)$limit <= 0){
+			return array(true, null, $reset);
+		}
+		//rate_count is set first, so it still sees the old rate_minute
+		$db->rawQuery('UPDATE api_keys SET rate_count = IF(rate_minute = ?, rate_count + 1, 1), rate_minute = ? WHERE id = ?', array($minute, $minute, (int)$key['id']));
+		$db->where('id', (int)$key['id']);
+		$count = (int)$db->getValue('api_keys', 'rate_count');
+		return array($count <= (int)$limit, max(0, (int)$limit - $count), $reset);
+	}
+
 	public static function all($db){
 		$db->join('admin_users a', 'a.id = k.admin_user_id', 'LEFT');
 		$db->orderBy('k.id', 'asc');
@@ -189,21 +205,7 @@ final class PouchApi{
 			'gift_card_cents' => (int)$order['gift_card_cents'],
 			'due_cents' => PouchOrders::due($order),
 			'refunded_cents' => (int)$order['refunded_cents'],
-			'refunds' => array_map(function($refund){
-				return array(
-					'id' => (int)$refund['id'],
-					'amount_cents' => (int)$refund['amount_cents'],
-					'method' => $refund['method'],
-					'status' => $refund['status'],
-					'reference' => $refund['provider_reference'],
-					'reason' => $refund['reason'],
-					'restocked' => (bool)$refund['restocked'],
-					'items' => array_map(function($item){
-						return array('order_item_id' => (int)$item['order_item_id'], 'quantity' => (int)$item['quantity']);
-					}, $refund['items']),
-					'created_at' => self::time($refund['created_at']),
-				);
-			}, PouchRefunds::forOrder($db, $order['id'])),
+			'refunds' => array_map(array(self::class, 'refund'), PouchRefunds::forOrder($db, $order['id'])),
 			'payment' => array('method' => $order['payment_method'], 'reference' => $order['payment_reference']),
 			'tracking' => $order['tracking_number'] === null ? null : array(
 				'carrier' => $order['tracking_carrier'],
@@ -370,6 +372,211 @@ final class PouchApi{
 			$out[self::PRODUCT_FIELDS[$field] ?? $field] = $message;
 		}
 		return $out;
+	}
+
+	//A row from PouchRefunds::forOrder()
+	public static function refund(array $refund){
+		return array(
+			'id' => (int)$refund['id'],
+			'amount_cents' => (int)$refund['amount_cents'],
+			'method' => $refund['method'],
+			'status' => $refund['status'],
+			'reference' => $refund['provider_reference'],
+			'reason' => $refund['reason'],
+			'restocked' => (bool)$refund['restocked'],
+			'items' => array_map(function($item){
+				return array('order_item_id' => (int)$item['order_item_id'], 'quantity' => (int)$item['quantity']);
+			}, $refund['items']),
+			'created_at' => self::time($refund['created_at']),
+		);
+	}
+
+	public static function category($db, array $category, $base_url){
+		$db->where('category_id', (int)$category['id']);
+		return array(
+			'id' => (int)$category['id'],
+			'name' => $category['name'],
+			'handle' => $category['slug'],
+			'description' => $category['description'],
+			'position' => (int)$category['position'],
+			'url' => $base_url.'/category/'.rawurlencode($category['slug']),
+			'products_count' => (int)$db->getValue('products', 'COUNT(*)'),
+			'created_at' => self::time($category['created_at']),
+			'updated_at' => self::time($category['updated_at']),
+		);
+	}
+
+	public static function discount(array $discount){
+		return array(
+			'id' => (int)$discount['id'],
+			'code' => $discount['code'],
+			'kind' => $discount['kind'],
+			//Hundredths of a percent: 1500 is 15% (percent discounts only)
+			'percent_bps' => $discount['kind'] === 'percent' ? (int)$discount['value'] : null,
+			'amount_cents' => $discount['kind'] === 'fixed' ? (int)$discount['value'] : null,
+			'min_subtotal_cents' => $discount['min_subtotal_cents'] === null ? null : (int)$discount['min_subtotal_cents'],
+			'starts_on' => $discount['starts_at'] === null ? null : substr($discount['starts_at'], 0, 10),
+			'ends_on' => $discount['ends_at'] === null ? null : substr($discount['ends_at'], 0, 10),
+			'usage_limit' => $discount['usage_limit'] === null ? null : (int)$discount['usage_limit'],
+			'used_count' => (int)$discount['used_count'],
+			'once_per_customer' => (bool)$discount['once_per_customer'],
+			'active' => (bool)$discount['active'],
+			'created_at' => self::time($discount['created_at']),
+			'updated_at' => self::time($discount['updated_at']),
+		);
+	}
+
+	//A request from PouchReturns::find(), with its order's number
+	public static function returnRequest($db, array $request){
+		$db->where('id', (int)$request['order_id']);
+		return array(
+			'id' => (int)$request['id'],
+			'order_id' => (int)$request['order_id'],
+			'order_number' => (string)$db->getValue('orders', 'number'),
+			'status' => $request['status'],
+			'refund_to' => $request['refund_to'],
+			'reason' => $request['reason'],
+			'response' => $request['response'],
+			'refund_id' => $request['refund_id'] === null ? null : (int)$request['refund_id'],
+			'items' => array_map(function($item){
+				return array('order_item_id' => (int)$item['order_item_id'], 'name' => $item['name'], 'variant_name' => $item['variant_name'], 'quantity' => (int)$item['quantity']);
+			}, $request['items']),
+			'decided_at' => self::time($request['decided_at']),
+			'created_at' => self::time($request['created_at']),
+			'updated_at' => self::time($request['updated_at']),
+		);
+	}
+
+	//Checks $body has only $fields and that each has the right type, for a
+	//create or update. $types maps a field to string, int, bool or date, with
+	//a trailing ? when null is allowed. Returns errors keyed by field.
+	public static function checkTypes(array $body, array $types){
+		$errors = array();
+		foreach($body as $field => $value){
+			if(!isset($types[$field])){
+				$errors[$field] = 'This field isn\'t known. Send: '.implode(', ', array_keys($types)).'.';
+				continue;
+			}
+			$type = rtrim($types[$field], '?');
+			if($value === null){
+				if(substr($types[$field], -1) !== '?'){
+					$errors[$field] = 'Can\'t be null.';
+				}
+				continue;
+			}
+			$ok = array(
+				'string' => is_string($value),
+				'int' => is_int($value) && $value >= 0 && $value <= 99999999,
+				'bool' => is_bool($value),
+				'date' => is_string($value),
+			)[$type];
+			if(!$ok){
+				$errors[$field] = array('string' => 'Must be a string.', 'int' => 'Must be a whole number of 0 or more.', 'bool' => 'Must be true or false.', 'date' => 'Must be a date, such as 2026-12-31.')[$type];
+			}
+		}
+		return $errors;
+	}
+
+	const CATEGORY_TYPES = array('name' => 'string', 'handle' => 'string?', 'description' => 'string?', 'position' => 'int');
+
+	//An API category body as the admin form's input, starting from $existing.
+	//Returns array($input, $errors).
+	public static function categoryInput(array $body, ?array $existing){
+		$errors = self::checkTypes($body, self::CATEGORY_TYPES);
+		$input = $existing === null ? array() : array('name' => $existing['name'], 'slug' => $existing['slug'], 'description' => (string)$existing['description'], 'position' => (string)$existing['position']);
+		foreach(array('name' => 'name', 'handle' => 'slug', 'description' => 'description', 'position' => 'position') as $field => $form){
+			if(array_key_exists($field, $body) && !isset($errors[$field])){
+				$input[$form] = $body[$field] === null ? '' : (string)$body[$field];
+			}
+		}
+		return array($input, $errors);
+	}
+
+	const DISCOUNT_TYPES = array(
+		'code' => 'string', 'kind' => 'string', 'percent_bps' => 'int?', 'amount_cents' => 'int?', 'min_subtotal_cents' => 'int?',
+		'starts_on' => 'date?', 'ends_on' => 'date?', 'usage_limit' => 'int?', 'once_per_customer' => 'bool', 'active' => 'bool',
+	);
+
+	//An API discount body as the admin form's input, starting from $existing.
+	//Returns array($input, $errors).
+	public static function discountInput(array $body, ?array $existing){
+		$errors = self::checkTypes($body, self::DISCOUNT_TYPES);
+		$input = $existing === null ? array('active' => '1') : array(
+			'code' => $existing['code'],
+			'kind' => $existing['kind'],
+			'percent' => $existing['kind'] === 'percent' ? self::decimal($existing['value']) : '',
+			'amount' => $existing['kind'] === 'fixed' ? self::decimal($existing['value']) : '',
+			'min_subtotal' => $existing['min_subtotal_cents'] === null ? '' : self::decimal($existing['min_subtotal_cents']),
+			'starts_on' => $existing['starts_at'] === null ? '' : substr($existing['starts_at'], 0, 10),
+			'ends_on' => $existing['ends_at'] === null ? '' : substr($existing['ends_at'], 0, 10),
+			'usage_limit' => $existing['usage_limit'] === null ? '' : (string)$existing['usage_limit'],
+			'once_per_customer' => $existing['once_per_customer'] ? '1' : '',
+			'active' => $existing['active'] ? '1' : '',
+		);
+		$map = array('code' => 'code', 'kind' => 'kind', 'percent_bps' => 'percent', 'amount_cents' => 'amount', 'min_subtotal_cents' => 'min_subtotal',
+			'starts_on' => 'starts_on', 'ends_on' => 'ends_on', 'usage_limit' => 'usage_limit', 'once_per_customer' => 'once_per_customer', 'active' => 'active');
+		foreach($map as $field => $form){
+			if(!array_key_exists($field, $body) || isset($errors[$field])){
+				continue;
+			}
+			$value = $body[$field];
+			if($value === null){
+				$input[$form] = '';
+			}elseif(is_bool($value)){
+				$input[$form] = $value ? '1' : '';
+			}elseif(in_array($field, array('percent_bps', 'amount_cents', 'min_subtotal_cents'), true)){
+				$input[$form] = self::decimal($value);
+			}else{
+				$input[$form] = (string)$value;
+			}
+		}
+		return array($input, $errors);
+	}
+
+	//Form errors from PouchDiscounts::validate(), keyed by API field name
+	public static function discountErrors(array $errors){
+		$names = array('percent' => 'percent_bps', 'amount' => 'amount_cents', 'min_subtotal' => 'min_subtotal_cents');
+		$out = array();
+		foreach($errors as $field => $message){
+			$out[$names[$field] ?? $field] = $message;
+		}
+		return $out;
+	}
+
+	const REFUND_TYPES = array('amount_cents' => 'int', 'to' => 'string', 'items' => 'list', 'reason' => 'string?', 'restock' => 'bool', 'notify_customer' => 'bool', 'return_id' => 'int?');
+
+	//An API refund body as the refund form's input. Returns array($input, $errors).
+	public static function refundInput(array $body){
+		$types = self::REFUND_TYPES;
+		$types['items'] = 'string?';
+		$items = $body['items'] ?? null;
+		unset($body['items']);
+		$errors = self::checkTypes($body, $types);
+		$input = array(
+			'amount' => self::decimal($body['amount_cents'] ?? 0),
+			'to' => $body['to'] ?? 'original',
+			'reason' => $body['reason'] ?? '',
+			'restock' => !empty($body['restock']) ? '1' : '',
+			'notify' => ($body['notify_customer'] ?? true) ? '1' : '',
+			'quantity' => array(),
+		);
+		if(isset($body['to']) && !isset($errors['to']) && !in_array($body['to'], array('original', PouchRefunds::STORE_CREDIT), true)){
+			$errors['to'] = 'Must be original or store_credit.';
+		}
+		if($items !== null){
+			if(!is_array($items) || !array_is_list($items)){
+				$errors['items'] = 'Must be a list of {"order_item_id": 1, "quantity": 1}.';
+			}else{
+				foreach($items as $item){
+					if(!is_array($item) || !is_int($item['order_item_id'] ?? null) || !is_int($item['quantity'] ?? null) || $item['quantity'] < 0){
+						$errors['items'] = 'Must be a list of {"order_item_id": 1, "quantity": 1}.';
+						break;
+					}
+					$input['quantity'][$item['order_item_id']] = (string)$item['quantity'];
+				}
+			}
+		}
+		return array($input, $errors);
 	}
 
 	//Cents as the "12.34" a form would send

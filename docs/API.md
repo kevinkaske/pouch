@@ -32,7 +32,10 @@ download, and delete keys you no longer use. A deleted key stops working at once
 - Times are ISO 8601, such as `2026-12-12T16:28:38+00:00`. Filters such as `updated_since` accept the same.
 - Lists take `?page=` and `?per_page=` (default 25, at most 100) and answer
   `{"data": [...], "meta": {"page": 1, "per_page": 25, "total": 76, "total_pages": 4}}`.
-  Products and stock are listed oldest first; orders and customers newest first.
+  Products and stock are listed oldest first; categories in the store's order; orders, customers, discounts and
+  return requests newest first.
+- Each key can make 120 requests a minute (set `POUCH_API_RATE_LIMIT`, or `0` for no limit). Every answer has
+  `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` (seconds until the count starts again).
 - Single records answer `{"data": {...}}`.
 - Errors answer with an HTTP status and
   `{"error": {"code": "invalid", "message": "Some fields need fixing.", "fields": {"price_cents": "..."}}}`.
@@ -44,8 +47,11 @@ download, and delete keys you no longer use. A deleted key stops working at once
 | 403 | `read_only` | A read-only key tried to change something. |
 | 404 | `not_found` | No record has that id. |
 | 405 | `method_not_allowed` | The URL doesn't take that method; the `Allow` header lists the ones it does. |
-| 409 | `invalid_status` | The order can't move to that status, such as fulfilling an unpaid order. |
+| 409 | `invalid_status` | The record can't move to that status, such as fulfilling an unpaid order. |
+| 409 | `provider_unavailable` | A refund to the original payment needs a payment provider that isn't set up. |
 | 422 | `invalid` | A field needs fixing; `fields` says which and why. |
+| 429 | `rate_limited` | The key made too many requests this minute; wait for `Retry-After` seconds. |
+| 502 | `refund_failed` | The payment provider refused the refund; `message` says why. |
 
 ## Endpoints
 
@@ -63,6 +69,21 @@ All paths start with `/api/v1`.
 | GET | `/orders` | Lists orders. Filters: `status`, `email`, `customer_id`, `number`, `created_since`, `updated_since`. |
 | GET | `/orders/{id}` | One order. |
 | POST | `/orders/{id}/fulfill` | Marks a paid order fulfilled, with optional tracking (write keys). |
+| GET | `/orders/{id}/refunds` | The order's refunds. |
+| POST | `/orders/{id}/refunds` | Refunds money or records returned items (write keys). |
+| GET | `/categories` | Lists categories. |
+| POST | `/categories` | Adds a category (write keys). |
+| GET | `/categories/{id}` | One category. |
+| PATCH | `/categories/{id}` | Changes a category (write keys). |
+| DELETE | `/categories/{id}` | Deletes a category; its products are kept without one (write keys). |
+| GET | `/discounts` | Lists discount codes. Filters: `code`, `active` (`true` or `false`). |
+| POST | `/discounts` | Adds a discount code (write keys). |
+| GET | `/discounts/{id}` | One discount code. |
+| PATCH | `/discounts/{id}` | Changes a discount code (write keys). |
+| DELETE | `/discounts/{id}` | Deletes a discount code; orders keep the code they used (write keys). |
+| GET | `/returns` | Lists customers' return requests. Filters: `status`, `order_id`, `updated_since`. |
+| GET | `/returns/{id}` | One return request. |
+| POST | `/returns/{id}` | Approves or declines a request that's waiting (write keys). `PATCH` works too. |
 | GET | `/customers` | Lists customer accounts. Filters: `email`, `updated_since`. |
 | GET | `/customers/{id}` | One customer account. |
 
@@ -162,6 +183,59 @@ payment instructions. A refund's `method` is `store_credit` when it went onto a 
 (all optional) and `notify_customer` (default `true`, which sends the shipping email). The order's timeline says it
 was fulfilled through the API, with the key's name.
 
+Refunds work as on the admin's refund page. `POST /orders/{id}/refunds` takes:
+
+| Field | |
+| --- | --- |
+| `amount_cents` | How much to refund. `0` records returned items without a refund. |
+| `to` | `original` (default): back through the order's payment provider, or recorded as paid back by you for manual payments. `store_credit`: onto the order's gift card, or a new one. |
+| `items` | Returned items, as `[{"order_item_id": 3, "quantity": 1}]`. Optional. |
+| `restock` | `true` puts the returned items back in stock. Default `false`. |
+| `reason` | Shown on the order's timeline. Optional. |
+| `notify_customer` | Default `true`: emails the customer the refund. |
+| `return_id` | An approved return request this refund settles: it's marked refunded. Optional. |
+
+It answers `201` with the refund. When store credit made a new gift card, `gift_card_code` is its code, shown only
+this once (the customer's email has it too when `notify_customer` is on).
+
+### Categories
+
+```json
+{"id": 2, "name": "Kitchen", "handle": "kitchen", "description": "", "position": 0,
+ "url": "https://shop.example.com/category/kitchen", "products_count": 12, "created_at": "…", "updated_at": "…"}
+```
+
+Send `name`, `handle` (made from the name when left out), `description` and `position` (lower comes first). New
+categories need a `name`. To put a product in a category, set the product's `category_id`.
+
+### Discounts
+
+```json
+{"id": 5, "code": "SPRING15", "kind": "percent", "percent_bps": 1500, "amount_cents": null,
+ "min_subtotal_cents": 5000, "starts_on": "2027-03-01", "ends_on": "2027-03-31", "usage_limit": 100,
+ "used_count": 12, "once_per_customer": true, "active": true, "created_at": "…", "updated_at": "…"}
+```
+
+`kind` is `percent` (send `percent_bps`, hundredths of a percent: `1500` is 15%), `fixed` (send `amount_cents`) or
+`free_shipping`. `starts_on` and `ends_on` are whole days in the store's time zone. `usage_limit`, the dates and
+`min_subtotal_cents` take `null` for none. New codes need `code` and `kind`, and are active unless you send
+`"active": false`. Codes are stored in capitals.
+
+### Return requests
+
+```json
+{"id": 7, "order_id": 41, "order_number": "1041", "status": "requested", "refund_to": "original",
+ "reason": "Too small", "response": null, "refund_id": null,
+ "items": [{"order_item_id": 88, "name": "Linen Apron", "variant_name": "Natural / S/M", "quantity": 1}],
+ "decided_at": null, "created_at": "…", "updated_at": "…"}
+```
+
+`status` is `requested`, `approved`, `declined` or `refunded`. `refund_to` is what the customer asked for: `original`
+or `store_credit`. To answer one, `POST /returns/{id}` with `status` (`approved` or `declined`), an optional
+`response` (the message to the customer, up to 500 characters) and `notify_customer` (default `true`, which emails
+the customer, with your return instructions when approved). Then refund it with `POST /orders/{id}/refunds` and
+`return_id`.
+
 ### Customers
 
 Customers are shoppers with an account (see **Customers** in the admin). Guest orders have `customer_id: null`.
@@ -184,6 +258,8 @@ Add an endpoint in **Admin → API → Add endpoint**: an `https://` URL on your
 | `order.refunded` | A refund is made or items are returned, from the admin or in the payment provider's dashboard | The order |
 | `inventory.updated` | Stock changes for any reason: an order, a cancellation, an edit, an import or the API | A stock row, plus `change`, `reason` and `order_id` |
 | `inventory.low` | A change takes stock from above the low-stock level (Settings → Inventory) to it or below | The same, plus `low_stock_threshold` |
+| `return.requested` | A customer asks to return items | The return request |
+| `return.updated` | A return request is approved, declined or refunded | The return request |
 | `ping` | You press **Send test event** | `{"webhook_id": 1}` |
 
 Each event is a `POST` with a JSON body:
@@ -249,5 +325,4 @@ that off.
 
 ## Not yet
 
-The API doesn't yet cover categories, discounts, creating orders, making refunds (it shows them), or editing variants and images. There's no
-rate limit built in; put one in front of `/api/` at your web server or proxy if your store is public.
+The API doesn't yet cover creating orders, gift cards, or editing variants and images.

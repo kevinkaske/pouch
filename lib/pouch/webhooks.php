@@ -12,6 +12,8 @@ final class PouchWebhooks{
 		'order.refunded' => 'An order is refunded, in full or in part, or items are returned',
 		'inventory.updated' => 'Stock changes',
 		'inventory.low' => 'Stock falls to the low-stock level',
+		'return.requested' => 'A customer asks to return items',
+		'return.updated' => 'A return request is approved, declined or refunded',
 	);
 	//Sent only by "Send test"
 	const TEST_EVENT = 'ping';
@@ -164,6 +166,16 @@ final class PouchWebhooks{
 		$order = $db->getOne('orders');
 		if($order){
 			self::queue($db, $event, PouchApi::order($db, $order));
+		}
+	}
+
+	public static function returnEvent($db, $request_id, $event){
+		if(!self::wanted($db, $event)){
+			return;
+		}
+		$request = PouchReturns::find($db, $request_id);
+		if($request !== null){
+			self::queue($db, $event, PouchApi::returnRequest($db, $request));
 		}
 	}
 
