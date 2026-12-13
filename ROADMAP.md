@@ -10,8 +10,8 @@ These shape the architecture and should be settled before the related work start
 
 | # | Decision | What 0.1.0 does | Why it matters |
 | --- | --- | --- | --- |
-| 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
-| 2 | **Payment provider(s)** and how payment fits checkout | **Decided and done:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
+| 1 | **Deployment model:** self-hosted, hosted SaaS, or both | Self-hosted, one store per install. Revisit after 1.0. | Multi-tenancy changes the schema (a store id on every table), auth, uploads and billing. |
+| 2 | **Payment provider(s)** and how payment fits checkout | **Decided and done:** a pluggable provider interface, with Stripe Checkout first. Manual payment stays available. PayPal Checkout is planned for Phase 6. | Decides whether checkout redirects to a hosted page, needs webhooks (Pooch supports `csrf_exempt_actions` and `sessionless_paths` for these), and when stock is taken. Card details must never touch Pouch. |
 | 3 | **Email delivery:** SMTP, an API provider, or pluggable | **Decided and done:** SMTP via Symfony Mailer, with retries by a Pooch job | Order confirmations and admin notifications. Needs a library choice (Pooch has none built in) and probably a queue run by a Pooch job. |
 | 4 | **Customer accounts** or guest checkout only | **Decided and done:** optional accounts with one-time email sign-in links; guest checkout stays. | Accounts add sign-up, password reset, order history and privacy obligations. |
 | 5 | **Variants** (size, color) | **Decided and done:** up to 3 options per product; each combination is a variant with its own price, compare-at price, SKU, stock and image. Products without options are unchanged. | |
@@ -21,7 +21,7 @@ These shape the architecture and should be settled before the related work start
 | 9 | **Storefront theming** | **Decided:** theme settings (a few built-in themes, colors, logo, homepage hero, footer text), plus developers can override storefront views and CSS from a `themes/` folder. Done. | Options range from more settings to overridable view templates per store. |
 | 10 | **Headless/API** | **Decided:** a JSON REST API with admin-created keys (read-only or read-write) for products, inventory, orders and customers, plus signed outgoing webhooks for order and stock events. Done. | Pooch can answer JSON from the same actions; decide whether a public API is a goal. |
 | 11 | **Admin roles** | **Decided and done:** fixed roles: Owner (everything), Manager (everything except admins, payments and settings), Staff (orders, products and categories). | Staff accounts with limited permissions. |
-| 12 | **Licensing and naming** | MIT, copyright "Cedar + Code"; Composer name `cedar-and-code/pouch` | Confirm the license, copyright holder, and that the name and package name are available. |
+| 12 | **Licensing and naming** | MIT, copyright "Cedar + Code"; Composer name `cedar-and-code/pouch`. To settle in Phase 6, before 1.0. | Confirm the license, copyright holder, and that the name and package name are available. |
 
 ## Proposed phases
 
@@ -77,6 +77,46 @@ provider, a hosted multi-store version) stay open.
 - API and option fixes (done): API coverage for categories, discounts, refunds and return requests (with webhooks),
   a rate limit per key, and renaming an option's choice without losing its variant's price, SKU and stock.
 
+### Phase 6 — Toward 1.0
+Decided December 2026. Storefront features first, then payments and the API, then preparing the 1.0 release, so the
+security review and docs cover everything. A hosted multi-store version (decision 1) and zero-decimal or multiple
+currencies (decision 8) stay open until after 1.0.
+
+Build order:
+1. **Sell gift cards in the store.** A gift card product with amounts the merchant chooses (and optionally a custom
+   amount), the recipient's email, a message and a send date. Paid cards are issued and emailed to the recipient, with
+   the buyer copied. No shipping, like a digital product. A gift card can't pay for another gift card. Refunding the
+   order disables the unspent card.
+2. **Exchanges.** A return request can ask for another variant of the same product instead of a refund. When the
+   merchant approves it, Pouch makes a linked replacement order at no charge, holding its stock. The returned item is
+   then recorded as returned, without a refund. A price difference is either charged on the replacement order or
+   refunded.
+3. **Product reviews.** Customers review products they bought, from a link in a follow-up email or their order
+   page: a 1–5 star rating, a title and text. Reviews wait for approval in a new admin page, and the merchant can
+   reply. Product pages show approved reviews and the average rating, which also go into the product's structured
+   data. Reviews can be turned off in Settings. There's an API to read them and a `review.created` webhook.
+4. **Catalog filters and search.** Category, search and all-products pages can be filtered by price range, option
+   choices (size, color) and "in stock", and sorted by newest, price or best selling. Search also matches SKUs,
+   descriptions and option values, and ranks name matches first, with no new services: MySQL full-text search with a
+   LIKE fallback. Filters are links (`?color=Black`), so they work without JavaScript and are excluded from the
+   sitemap.
+5. **A second payment provider: PayPal Checkout**, through the provider interface. Checkout offers each enabled
+   provider, and Settings → Payments lists them. PayPal covers verified webhooks, refunds from the order page and
+   gift-card partial payments, as Stripe does. This settles decision 2 for 1.0.
+6. **More API coverage.**
+   - Create orders (for a point of sale or marketplace), with stock taken and webhooks sent. They're marked paid,
+     or pending with manual payment.
+   - Edit variants and upload product images.
+   - Issue and read gift cards.
+   - Read reviews.
+7. **Prepare 1.0.**
+   - Settle licensing and naming (decision 12). This needs the owner's decision.
+   - A security review of the whole app.
+   - An `UPGRADING.md` for moving from 0.x, and tagged, versioned releases with a stable schema promise from 1.0.
+   - Bundle the Inter font.
+   - A setup check page: PHP extensions, writable folders, jobs running, mail and payments configured.
+   - Docs cleanup: install, deploy, jobs and backups.
+
 ## Known limitations in 0.1.0
 - Stripe is the only online payment provider so far. There's no exchange flow: a return is refunded, and the customer
   orders again. Gift cards can't be bought in the store yet: the merchant issues them.
@@ -90,8 +130,7 @@ provider, a hosted multi-store version) stay open.
 - Tax is one combined rate per place and class (rates don't stack, so a Canadian province's rate should include GST).
   Shipping rates are set by the merchant by zone and weight; there are no live carrier rates or label printing.
 - Inter is named in the font stack but not bundled; browsers fall back to system fonts unless Inter is installed.
-- The API doesn't cover categories, discounts, creating orders, making refunds, or editing variants and images, and has no
-  built-in rate limit.
+  Bundling it (as Pooch's site does with its fonts) is planned for Phase 6.
+- The API doesn't cover creating orders, gift cards, or editing variants and images.
 - Developer themes override storefront views by copying them, so a theme's copies don't pick up later changes to
   Pouch's views. Emails and the admin aren't themed.
-  Bundling it (as Pooch's site does with its fonts) is a small follow-up.
