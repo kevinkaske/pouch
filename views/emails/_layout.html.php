@@ -1,7 +1,7 @@
 <?php
 //Wraps every HTML email. Inline styles only: many email apps ignore <style>.
 $accent = preg_match('/^#[0-9A-Fa-f]{6}$/', $settings['store_accent']) ? $settings['store_accent'] : '#3E607B';
-$logo = PouchThemes::emailLogo($settings, ROOT.'/public');
+$logo = PouchStoreImages::emailLogo($settings, ROOT.'/public');
 ?>
 <!DOCTYPE html>
 <html lang="en">

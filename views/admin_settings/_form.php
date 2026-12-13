@@ -9,7 +9,7 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 };
 ?>
 <div class="page-header"><h1>Settings</h1></div>
-<form method="post" action="<?php echo appUrl('/admin/settings/update'); ?>" novalidate style="max-width: 720px">
+<form method="post" action="<?php echo appUrl('/admin/settings/update'); ?>" enctype="multipart/form-data" novalidate style="max-width: 720px">
 	<?php echo csrfField(); ?>
 	<?php echo errorSummary($e); ?>
 	<section class="card" aria-labelledby="store-heading">
@@ -23,6 +23,11 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			<?php echo fieldError($e, 'store_description'); ?>
 		</div>
 		<?php echo $text('contact_email', 'Contact email', 'Shown in your store\'s footer. Optional.', 'email'); ?>
+	</section>
+	<section class="card" aria-labelledby="logo-heading">
+		<h2 id="logo-heading">Logo and tab icon</h2>
+		<?php echo storeImageField($view_data['images']['store_logo'], 'store_logo', 'logo', 'Logo', 'Shown in place of your store name in the store header and in emails, up to 44 pixels tall. A PNG with a transparent background works best. Up to 5 MB.', $e); ?>
+		<?php echo storeImageField($view_data['images']['store_icon'], 'store_icon', 'icon', 'Tab icon', 'The small icon shown on your store\'s browser tabs and bookmarks, and on phone home screens. A simple square image works best, at least 180 by 180 pixels; other shapes are fitted inside a square. Up to 5 MB.', $e, 'icon'); ?>
 	</section>
 	<section class="card" aria-labelledby="money-heading">
 		<h2 id="money-heading">Currency and weight</h2>
@@ -122,7 +127,7 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 	</section>
 	<section class="card" aria-labelledby="look-heading">
 		<h2 id="look-heading">Storefront look</h2>
-		<p class="muted">The theme, accent color, logo, homepage banner and footer are on the <a href="<?php echo appUrl('/admin/theme'); ?>">Theme</a> page.</p>
+		<p class="muted">The theme, accent color, homepage banner and footer are on the <a href="<?php echo appUrl('/admin/theme'); ?>">Theme</a> page.</p>
 	</section>
 	<button class="button" type="submit">Save settings</button>
 </form>

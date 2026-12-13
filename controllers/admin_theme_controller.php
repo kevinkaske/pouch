@@ -1,5 +1,5 @@
 <?php
-//The storefront's look: theme, accent color, logo, homepage banner and footer
+//The storefront's look: theme, accent color, homepage banner and footer
 class AdminThemeController extends AdminController{
 	public $post_only_actions = array('update');
 
@@ -8,41 +8,19 @@ class AdminThemeController extends AdminController{
 		$this->form($this->settings, array());
 	}
 
-	//POST /admin/theme/update, multipart with optional logo and hero_image files
+	//POST /admin/theme/update, multipart with an optional hero_image_file
 	function update(){
 		list($clean, $errors) = PouchThemes::validate($_POST, $this->config['pouch_themes_dir']);
 		$files = PouchImages::storeFiles($this->config);
 		$saved = array();
-		foreach(array('store_logo' => 'logo', 'hero_image' => 'hero_image_file') as $setting => $field){
-			if(count($errors) > 0){
-				break;
-			}
-			try{
-				$path = $files->save($_FILES[$field] ?? null, 'store');
-			}catch(PoochImages\Refused $e){
-				$errors[$field] = $e->getMessage();
-				continue;
-			}
-			if($path !== null){
-				$saved[$setting] = $path;
-			}elseif(!empty($_POST['remove_'.$setting])){
-				$saved[$setting] = '';
-			}
+		if(count($errors) === 0){
+			list($saved, $errors) = PouchStoreImages::upload($files, array('hero_image' => 'hero_image_file'), ROOT.'/public');
 		}
 		if(count($errors) === 0){
 			PouchSettings::save($this->db, array_merge($clean, $saved));
-			//Replaced or removed images are deleted
-			foreach($saved as $setting => $path){
-				if($this->settings[$setting] !== $path){
-					PouchThemes::deleteImage($this->settings[$setting], $files);
-				}
-			}
+			PouchStoreImages::replaced($files, $this->settings, $saved);
 			flash('notice', 'Your theme was saved.');
 			$this->redirect('/admin/theme');
-		}
-		//Files saved before a later error aren't kept
-		foreach($saved as $path){
-			PouchThemes::deleteImage($path, $files);
 		}
 		$this->form(array_merge($this->settings, $clean), $errors);
 	}

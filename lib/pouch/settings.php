@@ -32,11 +32,13 @@ final class PouchSettings{
 		'reviews_enabled' => '1',
 		'review_requests' => '0',
 		'review_request_days' => '7',
+		//Logo and tab icon (Settings page, PouchStoreImages)
+		'store_logo' => '',
+		'store_icon' => '',
 		'store_accent' => '#3E607B',
 		'show_powered_by' => '1',
 		//Theme (admin Theme page, PouchThemes)
 		'store_theme' => 'classic',
-		'store_logo' => '',
 		'hero_heading' => '',
 		'hero_text' => '',
 		'hero_button' => '',

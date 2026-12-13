@@ -10,11 +10,20 @@ class AdminSettingsController extends AdminController{
 		$this->form(array_intersect_key($this->settings, array_flip(self::fieldNames())), array());
 	}
 
-	//POST /admin/settings/update
+	//The logo and tab icon: setting => file field
+	const IMAGES = array('store_logo' => 'logo', 'store_icon' => 'icon');
+
+	//POST /admin/settings/update, multipart with optional logo and icon files
 	function update(){
 		list($clean, $errors) = PouchSettings::validate($_POST, PouchPayments::available($this->config));
+		$files = PouchImages::storeFiles($this->config);
+		$saved = array();
 		if(count($errors) === 0){
-			PouchSettings::save($this->db, $clean);
+			list($saved, $errors) = PouchStoreImages::upload($files, self::IMAGES, ROOT.'/public');
+		}
+		if(count($errors) === 0){
+			PouchSettings::save($this->db, array_merge($clean, $saved));
+			PouchStoreImages::replaced($files, $this->settings, $saved);
 			flash('notice', 'Settings were saved.');
 			$this->redirect('/admin/settings');
 		}
@@ -49,6 +58,7 @@ class AdminSettingsController extends AdminController{
 	private function form(array $fields, array $errors){
 		$this->values['fields'] = $fields;
 		$this->values['errors'] = $errors;
+		$this->values['images'] = array_intersect_key($this->settings, self::IMAGES);
 		$this->values['payment_providers'] = PouchPayments::available($this->config);
 		$this->values['mail_configured'] = PouchMail::isConfigured($this->config);
 		$this->values['mail_from'] = $this->config['mail']['from'];

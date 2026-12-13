@@ -171,6 +171,7 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .theme-swatch-bold .swatch-title { font-weight: 800; }
 .theme-swatch-boutique .swatch-title { text-align: center; font-weight: 500; }
 .theme-image-preview { display: block; max-height: 80px; max-width: 240px; margin: var(--space-2) 0; border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-sm); background: repeating-conic-gradient(#EEE 0 25%, #FFF 0 50%) 0 0 / 16px 16px; }
+.theme-icon-preview { width: 48px; height: 48px; }
 
 /* API page */
 .text-danger { color: var(--pouch-danger); }

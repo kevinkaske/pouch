@@ -66,8 +66,9 @@ management — together in one small, approachable application you host yourself
   CSV export.
 
 **Themes**
-- Three built-in storefront themes (Classic, Boutique and Bold), plus your accent color, logo, a homepage banner
-  with an optional image and button, and footer text, all from the admin's Theme page.
+- Three built-in storefront themes (Classic, Boutique and Bold), plus your accent color, a homepage banner with an
+  optional image and button, and footer text, all from the admin's Theme page.
+- Your logo, shown in the store header and emails, and your own browser tab icon, both under Settings.
 - Developers can build their own: a folder in `themes/` with its own CSS and copies of any storefront page to change.
   See [docs/THEMES.md](docs/THEMES.md).
 

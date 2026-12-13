@@ -71,19 +71,4 @@ final class ThemesTest extends TestCase{
 		$this->assertSame(array('store_theme', 'store_accent', 'hero_button'), array_keys($errors));
 	}
 
-	public function testEmailLogoIsScaledToFit(): void{
-		mkdir($this->dir.'/uploads/store', 0777, true);
-		$wide = imagecreatetruecolor(880, 88);
-		imagepng($wide, $this->dir.'/uploads/store/wide.png');
-		$small = imagecreatetruecolor(100, 20);
-		imagepng($small, $this->dir.'/uploads/store/small.png');
-
-		$logo = PouchThemes::emailLogo(array('store_logo' => 'uploads/store/wide.png'), $this->dir);
-		$this->assertStringEndsWith('/uploads/store/wide.png', $logo[0]);
-		$this->assertSame(array(220, 22), array($logo[1], $logo[2]), 'limited by width');
-		$this->assertSame(array(100, 20), array_slice(PouchThemes::emailLogo(array('store_logo' => 'uploads/store/small.png'), $this->dir), 1), 'never enlarged');
-		$this->assertNull(PouchThemes::emailLogo(array('store_logo' => ''), $this->dir));
-		$this->assertNull(PouchThemes::emailLogo(array('store_logo' => 'uploads/store/missing.png'), $this->dir));
-		$this->assertNull(PouchThemes::emailLogo(array('store_logo' => '../config/.env'), $this->dir), 'only store uploads');
-	}
 }

@@ -1,7 +1,7 @@
 # Storefront themes
 
-Merchants choose a theme and set its colors, logo, homepage banner and footer on the
-admin **Theme** page. That covers most stores. This guide is for developers who want to
+Merchants choose a theme and set its colors, homepage banner and footer on the admin
+**Theme** page, and their logo and tab icon under **Settings**. That covers most stores. This guide is for developers who want to
 go further with a theme of their own.
 
 ## Built-in themes

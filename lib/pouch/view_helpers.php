@@ -104,6 +104,21 @@ function imageSizesAttrs($relative_path, $sizes){
 //Plain text with line breaks kept, escaped
 //Stars for a rating from 1 to 5 (rounded to the nearest half for averages),
 //with the number for screen readers
+//An admin form field for one of the store's images (PouchStoreImages): the current
+//image, a file field and a box to remove it. $kind 'icon' previews it as a tab icon.
+function storeImageField($current, $setting, $field, $label, $hint, array $errors, $kind = 'image'){
+	$name = strtolower($label);
+	$html = '<div class="field"><label for="field-'.$field.'">'.h($label).'</label><span class="hint">'.h($hint).'</span>';
+	if($current !== ''){
+		$html .= '<img class="theme-image-preview'.($kind === 'icon' ? ' theme-icon-preview' : '').'" src="'.h(appUrl('/'.$current)).'" alt="Current '.h($name).'">';
+	}
+	$html .= '<input id="field-'.$field.'" type="file" name="'.$field.'" accept="image/jpeg,image/png,image/webp,image/gif"'.fieldErrorAttrs($errors, $field).'>'.fieldError($errors, $field);
+	if($current !== ''){
+		$html .= '<div class="check"><input id="field-remove_'.$setting.'" type="checkbox" name="remove_'.$setting.'" value="1"><label for="field-remove_'.$setting.'">Remove the '.h($name).'</label></div>';
+	}
+	return $html.'</div>';
+}
+
 function ratingStars($rating){
 	$rating = max(0, min(5, (float)$rating));
 	$full = (int)floor($rating + 0.25);

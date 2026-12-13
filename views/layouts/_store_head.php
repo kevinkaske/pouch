@@ -28,7 +28,12 @@ $seo_canonical = isset($seo['canonical']) ? appUrl($seo['canonical']) : null;
 			<meta name="twitter:card" content="summary">
 		<?php } ?>
 	<?php } ?>
-	<link rel="icon" href="<?php echo appUrl('/favicon.svg'); ?>" type="image/svg+xml">
+	<?php if($settings['store_icon'] !== ''){ ?>
+		<link rel="icon" href="<?php echo h(appUrl('/'.$settings['store_icon'])); ?>" type="image/png" sizes="180x180">
+		<link rel="apple-touch-icon" href="<?php echo h(appUrl('/'.$settings['store_icon'])); ?>">
+	<?php }else{ ?>
+		<link rel="icon" href="<?php echo appUrl('/favicon.svg'); ?>" type="image/svg+xml">
+	<?php } ?>
 	<?php echo csrfMetaTag(); ?>
 	<?php echo cssTags(); ?>
 	<style><?php echo PouchThemes::css($theme, $settings); ?></style>

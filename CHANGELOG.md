@@ -6,6 +6,8 @@ each release says how to upgrade.
 ## Unreleased
 
 - Emails: the store's logo, when it has one, replaces the store name at the top of every email.
+- Settings: the logo moved from the Theme page to Settings, next to a new tab icon: the icon on the store's browser
+  tabs, bookmarks and phone home screens, in place of the Pouch icon. Any image works; it's fitted into a square.
 - Sample data: the sample catalog now has ten products in three categories, each with product images. Most come in
   colors or sizes (each color shows its own image), with sale prices, low stock, a sold-out choice and a gift card in
   $25, $50 and $100 amounts.

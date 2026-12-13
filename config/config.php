@@ -122,8 +122,8 @@ if($config['env'] == 'dev'){
 //---------------------------------------------
 $config['pouch_version'] = '0.1.0';
 //Uploaded images, handled by kevinkaske/pooch_images: product images go in
-//public/uploads/products/ with these resized copies, and the store logo and
-//homepage image in public/uploads/store/
+//public/uploads/products/ with these resized copies, and the store logo, tab
+//icon and homepage image in public/uploads/store/
 $config['images'] = array(
 	'sizes' => array('small' => 400, 'large' => 1000),
 	'max_bytes' => 5 * 1024 * 1024,
