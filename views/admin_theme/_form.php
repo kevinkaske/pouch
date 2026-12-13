@@ -50,7 +50,7 @@ $image = function($setting, $field, $label, $hint) use ($f, $e){
 	<section class="card" aria-labelledby="brand-heading">
 		<h2 id="brand-heading">Brand</h2>
 		<?php echo $text('store_accent', 'Accent color', 'Used for buttons and links. Must be dark enough for white text.', ' pattern="#[0-9A-Fa-f]{6}" maxlength="7" style="max-width: 160px"'); ?>
-		<?php echo $image('store_logo', 'logo', 'Logo', 'Shown in place of your store name in the header, up to 44 pixels tall. A PNG with a transparent background works best. Up to 5 MB.'); ?>
+		<?php echo $image('store_logo', 'logo', 'Logo', 'Shown in place of your store name in the store header and in emails, up to 44 pixels tall. A PNG with a transparent background works best. Up to 5 MB.'); ?>
 	</section>
 	<section class="card" aria-labelledby="hero-heading">
 		<h2 id="hero-heading">Homepage banner</h2>

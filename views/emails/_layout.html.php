@@ -1,6 +1,7 @@
 <?php
 //Wraps every HTML email. Inline styles only: many email apps ignore <style>.
 $accent = preg_match('/^#[0-9A-Fa-f]{6}$/', $settings['store_accent']) ? $settings['store_accent'] : '#3E607B';
+$logo = PouchThemes::emailLogo($settings, ROOT.'/public');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +15,7 @@ $accent = preg_match('/^#[0-9A-Fa-f]{6}$/', $settings['store_accent']) ? $settin
 <tr><td align="center" style="padding:32px 16px;">
 	<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #DCDFDC;border-radius:8px;">
 		<tr><td style="padding:24px 32px;border-bottom:1px solid #DCDFDC;font:700 20px/1.2 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1F2421;">
-			<?php echo h($settings['store_name']); ?>
+			<?php if($logo !== null){ ?><img src="<?php echo h($logo[0]); ?>" width="<?php echo $logo[1]; ?>" height="<?php echo $logo[2]; ?>" alt="<?php echo h($settings['store_name']); ?>" style="display:block;border:0;width:<?php echo $logo[1]; ?>px;height:<?php echo $logo[2]; ?>px;"><?php }else{ echo h($settings['store_name']); } ?>
 		</td></tr>
 		<tr><td style="padding:24px 32px;font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;color:#1F2421;">
 			<?php echo str_replace('{{accent}}', h($accent), $body); ?>

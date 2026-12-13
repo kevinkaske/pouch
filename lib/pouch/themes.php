@@ -145,6 +145,22 @@ final class PouchThemes{
 		return array($clean, $errors);
 	}
 
+	//The logo's size in emails, where it can't be sized with CSS: scaled to fit
+	//$max_width by $max_height. array(url, width, height), or null without a logo
+	//or when the file can't be read.
+	public static function emailLogo(array $settings, $public_dir, $max_width = 220, $max_height = 44){
+		$path = $settings['store_logo'] ?? '';
+		if(!is_string($path) || strpos($path, 'uploads/store/') !== 0){
+			return null;
+		}
+		$size = @getimagesize($public_dir.'/'.$path);
+		if($size === false || $size[0] < 1 || $size[1] < 1){
+			return null;
+		}
+		$scale = min(1, $max_width / $size[0], $max_height / $size[1]);
+		return array(appUrl('/'.$path), max(1, (int)round($size[0] * $scale)), max(1, (int)round($size[1] * $scale)));
+	}
+
 	//Deletes a stored logo or hero image. Only file names Pouch made are accepted.
 	public static function deleteImage($relative_path, PoochImages\Images $files){
 		if(is_string($relative_path) && strpos($relative_path, 'uploads/store/') === 0){
