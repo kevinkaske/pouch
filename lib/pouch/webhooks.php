@@ -73,8 +73,31 @@ final class PouchWebhooks{
 		return null;
 	}
 
+	//False for private and reserved addresses, including ones PHP's own check
+	//lets through: shared (carrier-grade NAT) and benchmarking ranges, and IPv6
+	//addresses that carry an IPv4 one (mapped, NAT64 and 6to4)
 	public static function isPublicIp($ip){
-		return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+		if(filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false){
+			return false;
+		}
+		$bytes = inet_pton($ip);
+		if(strlen($bytes) === 4){
+			$n = ip2long($ip);
+			foreach(array(array('100.64.0.0', 10), array('192.0.0.0', 24), array('198.18.0.0', 15)) as list($base, $bits)){
+				$mask = -1 << (32 - $bits);
+				if(($n & $mask) === (ip2long($base) & $mask)){
+					return false;
+				}
+			}
+			return true;
+		}
+		$embedded = null;
+		if(substr($bytes, 0, 12) === str_repeat("\0", 10)."\xff\xff" || substr($bytes, 0, 12) === "\x00\x64\xff\x9b".str_repeat("\0", 8)){
+			$embedded = substr($bytes, 12, 4);
+		}elseif(substr($bytes, 0, 2) === "\x20\x02"){
+			$embedded = substr($bytes, 2, 4);
+		}
+		return $embedded === null || self::isPublicIp(inet_ntop($embedded));
 	}
 
 	//Adds an endpoint. Returns its id.

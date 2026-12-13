@@ -25,6 +25,12 @@ final class WebhooksTest extends TestCase{
 		$this->assertNotNull(PouchWebhooks::urlError('not a url', false));
 		$this->assertTrue(PouchWebhooks::isPublicIp('93.184.216.34'));
 		$this->assertFalse(PouchWebhooks::isPublicIp('172.16.0.1'));
+		foreach(array('100.64.1.1', '100.127.255.254', '198.18.0.1', '192.0.0.8', '::ffff:127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::', '2002:a00:1::', '::1', 'fd00::1') as $ip){
+			$this->assertFalse(PouchWebhooks::isPublicIp($ip), $ip);
+		}
+		foreach(array('100.128.0.1', '64:ff9b::5db8:d822', '2002:5db8:d822::', '2606:4700::1111') as $ip){
+			$this->assertTrue(PouchWebhooks::isPublicIp($ip), $ip);
+		}
 	}
 
 	public function testValidateKeepsKnownEventsInOrder(): void{
