@@ -218,7 +218,7 @@ final class PouchRefunds{
 
 	//True when an online refund is still waiting for the provider's answer
 	public static function awaitingProvider(array $refund){
-		return $refund['status'] === 'pending' && (string)$refund['provider_reference'] === ''
+		return $refund['status'] === 'pending' && $refund['provider_reference'] === null
 			&& !in_array($refund['method'], array('manual', self::STORE_CREDIT), true);
 	}
 
@@ -333,7 +333,7 @@ final class PouchRefunds{
 	//Returns how many were sent.
 	public static function resendStale($db, array $config, array $settings, $now = null){
 		$now = $now ?? time();
-		$rows = $db->rawQuery('SELECT * FROM refunds WHERE status = \'pending\' AND (provider_reference IS NULL OR provider_reference = \'\') AND resend_stopped_at IS NULL
+		$rows = $db->rawQuery('SELECT * FROM refunds WHERE status = \'pending\' AND provider_reference IS NULL AND resend_stopped_at IS NULL
 			AND method <> ? AND method <> \'manual\' AND created_at < ? ORDER BY id',
 			array(self::STORE_CREDIT, date('Y-m-d H:i:s', $now - 60 * self::RESEND_AFTER_MINUTES)));
 		$sent = 0;
@@ -520,7 +520,7 @@ final class PouchRefunds{
 	//waiting to hear whether they reached it
 	private static function confirmedTotal($db, $order_id){
 		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ?
-			AND (status = \'succeeded\' OR (status = \'pending\' AND provider_reference IS NOT NULL AND provider_reference <> \'\')) LIMIT 1', array((int)$order_id));
+			AND (status = \'succeeded\' OR (status = \'pending\' AND provider_reference IS NOT NULL)) LIMIT 1', array((int)$order_id));
 	}
 
 	//A refund's items, with the order item's name and product

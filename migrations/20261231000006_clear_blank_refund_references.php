@@ -1,11 +1,13 @@
 <?php
 use Phinx\Migration\AbstractMigration;
 
-//A refund saved with a blank provider reference wasn't confirmed by the
-//provider: mark it as still waiting, so check_payments sends it again
+//Does nothing. An earlier version cleared blank provider references on refunds
+//so they'd be sent again, but those refunds had already been recorded in full
+//(stock returned, the order updated), so sending them again would repeat that.
+//A blank reference means the provider accepted the refund without saying its
+//id; Pouch now treats such an answer as no answer instead of saving it.
 final class ClearBlankRefundReferences extends AbstractMigration{
 	public function up(): void{
-		$this->execute("UPDATE refunds SET provider_reference = NULL WHERE provider_reference = ''");
 	}
 
 	public function down(): void{
