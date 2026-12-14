@@ -37,6 +37,9 @@ each release says how to upgrade.
     emails the customer as asked. A refund is only ever recorded once, even if two runs send it. After 23 hours it
     isn't sent again (the provider may have forgotten the key): its amount stays set aside and the order gets a note
     to check it with the provider. Run the new migrations.
+  - Each order's confirmation (and the store's new-order email) is sent once, saved with a mark on the order. If a
+    request stops after an order is paid online but before its emails are saved, the `check_payments` job sends them.
+    Run the new migration (existing orders count as confirmed).
   - Refunds suggested for returns of an item's units one at a time now add up to exactly what the line cost.
   - PayPal: a product named, or with a SKU of, "0" no longer stops the payment.
   - A product URL made from a long name no longer ends in a dash (which made the product fail to save).

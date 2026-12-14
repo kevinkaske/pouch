@@ -1,27 +1,59 @@
 <?php
 //The emails Pouch sends, and who gets them
 final class PouchNotifications{
-	//After checkout: a confirmation to the shopper and an alert to the store
+	//After checkout: a confirmation to the shopper and an alert to the store.
+	//Sent once per order: the order is marked in the same transaction that saves
+	//the emails, so a request that stops partway leaves it for the check_payments
+	//job (sendMissedConfirmations) rather than losing it.
 	public static function orderPlaced($db, $order_id, array $settings, array $config){
-		list($order, $items, $vars) = self::confirm($db, $order_id, $settings, $config);
-		unset($vars['downloads']);
-		$vars['admin_url'] = appUrl('/admin/orders/'.$order['number']);
-		foreach(self::storeRecipients($db, $settings) as $to){
-			PouchMail::send($db, $to, 'New order '.$order['number'].' ('.PouchMoney::format($order['total_cents'], $order['currency']).')', 'new_order', $vars, $settings, $config);
-		}
+		self::confirm($db, $order_id, $settings, $config, true);
 	}
 
 	//The shopper's confirmation alone, for orders made through the API
 	public static function orderConfirmation($db, $order_id, array $settings, array $config){
-		self::confirm($db, $order_id, $settings, $config);
+		self::confirm($db, $order_id, $settings, $config, false);
 	}
 
-	private static function confirm($db, $order_id, array $settings, array $config){
-		list($order, $items) = self::load($db, $order_id);
-		$vars = array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token']),
-			'downloads' => PouchDownloads::orderProblem($order, $settings) === null ? PouchDownloads::forOrder($db, $order, $settings) : array());
-		PouchMail::send($db, $order['email'], 'Your '.$settings['store_name'].' order '.$order['number'], 'order_confirmation', $vars, $settings, $config);
-		return array($order, $items, $vars);
+	private static function confirm($db, $order_id, array $settings, array $config, $alert_store){
+		$messages = array();
+		$db->startTransaction();
+		try{
+			$db->where('id', (int)$order_id);
+			$db->where('confirmation_sent_at', null, 'IS');
+			$db->update('orders', array('confirmation_sent_at' => date('Y-m-d H:i:s')));
+			if($db->count !== 1){
+				$db->rollback();
+				return;
+			}
+			list($order, $items) = self::load($db, $order_id);
+			$vars = array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token']),
+				'downloads' => PouchDownloads::orderProblem($order, $settings) === null ? PouchDownloads::forOrder($db, $order, $settings) : array());
+			$messages[] = PouchMail::queue($db, $order['email'], 'Your '.$settings['store_name'].' order '.$order['number'], 'order_confirmation', $vars, $settings, $config);
+			if($alert_store){
+				unset($vars['downloads']);
+				$vars['admin_url'] = appUrl('/admin/orders/'.$order['number']);
+				foreach(self::storeRecipients($db, $settings) as $to){
+					$messages[] = PouchMail::queue($db, $to, 'New order '.$order['number'].' ('.PouchMoney::format($order['total_cents'], $order['currency']).')', 'new_order', $vars, $settings, $config);
+				}
+			}
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+		PouchMail::deliver($db, $messages, $settings, $config);
+	}
+
+	//For the check_payments job: confirmations for orders paid online in the
+	//last two days that a stopped request never sent. Returns how many were sent.
+	public static function sendMissedConfirmations($db, array $settings, array $config, $now = null){
+		$now = $now ?? time();
+		$rows = $db->rawQuery('SELECT id FROM orders WHERE confirmation_sent_at IS NULL AND paid_at IS NOT NULL AND payment_method <> \'manual\'
+			AND paid_at BETWEEN ? AND ? ORDER BY id LIMIT 200', array(date('Y-m-d H:i:s', $now - 2 * 86400), date('Y-m-d H:i:s', $now - 600)));
+		foreach($rows as $row){
+			self::orderPlaced($db, (int)$row['id'], $settings, $config);
+		}
+		return count($rows);
 	}
 
 	//Once an order is paid: issues and emails its gift cards that are due today

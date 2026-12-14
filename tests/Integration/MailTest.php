@@ -179,4 +179,19 @@ final class MailTest extends DatabaseTestCase{
 		$this->db->where('id', $id);
 		$this->assertSame('sent', $this->db->getValue('email_messages', 'status'));
 	}
+
+	public function testAnOrderIsConfirmedOnceAndMissedOnesAreSentLater(): void{
+		$placed = $this->placeOrder();
+		PouchNotifications::orderPlaced($this->db, $placed['id'], $this->settings(), $this->config);
+		PouchNotifications::orderPlaced($this->db, $placed['id'], $this->settings(), $this->config);
+		$this->assertCount(2, $this->transport->sent, 'the shopper and the store, once');
+
+		//Paid online, but the request stopped before the emails were saved
+		$missed = $this->placeOrder();
+		$this->db->where('id', $missed['id']);
+		$this->db->update('orders', array('payment_method' => 'stripe', 'status' => 'paid', 'paid_at' => date('Y-m-d H:i:s', time() - 3600)));
+		$this->assertSame(1, PouchNotifications::sendMissedConfirmations($this->db, $this->settings(), $this->config));
+		$this->assertCount(4, $this->transport->sent);
+		$this->assertSame(0, PouchNotifications::sendMissedConfirmations($this->db, $this->settings(), $this->config), 'once');
+	}
 }
