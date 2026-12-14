@@ -150,4 +150,15 @@ final class MailTest extends DatabaseTestCase{
 		$this->assertNotNull($admin);
 		$this->assertNull($token, 'at most 3 links an hour');
 	}
+
+	public function testAChangedAdminEmailIsReportedToTheOldAddress(): void{
+		$admin = array('name' => 'Pat <b>', 'email' => 'old@example.com');
+		PouchNotifications::adminEmailChanged($this->db, $admin, 'new@example.com', $this->settings(), $this->config);
+		$this->db->where('to_email', 'old@example.com');
+		$message = $this->db->getOne('email_messages');
+		$this->assertNotNull($message, 'the old address is told');
+		$this->assertStringContainsString('admin email was changed', $message['subject']);
+		$this->db->where('to_email', 'new@example.com');
+		$this->assertSame(0, (int)$this->db->getValue('email_messages', 'COUNT(*)'));
+	}
 }

@@ -32,6 +32,9 @@ final class CsvTest extends DatabaseTestCase{
 		$csv = PouchCsv::build(array('Name', 'Note'), array(array('=SUM(A1)', 'Café'), array('-5 off', 'plain')));
 		$this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
 		$this->assertStringContainsString("'=SUM(A1)", $csv, 'formulas are neutralized');
+		$this->assertSame("'\t=1+1", PouchCsv::guard("\t=1+1"), 'a leading tab is neutralized too');
+		$this->assertSame("'\r=1+1", PouchCsv::guard("\r=1+1"), 'and a leading carriage return');
+		$this->assertSame("\t=1+1", PouchCsv::unguard("'\t=1+1"));
 		list($header, $rows) = PouchCsv::read($this->file($csv));
 		$this->assertSame(array('Name', 'Note'), $header);
 		$this->assertSame(array(array('=SUM(A1)', 'Café'), array('-5 off', 'plain')), $rows, 'and come back as typed');

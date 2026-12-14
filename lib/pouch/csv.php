@@ -22,15 +22,18 @@ final class PouchCsv{
 		return $csv;
 	}
 
+	//Characters that make a spreadsheet read a cell as a formula
+	const FORMULA_STARTS = "=+-@\t\r";
+
 	public static function guard($value){
-		if(is_string($value) && $value !== '' && strpos('=+-@', $value[0]) !== false){
+		if(is_string($value) && $value !== '' && strpos(self::FORMULA_STARTS, $value[0]) !== false){
 			return "'".$value;
 		}
 		return $value;
 	}
 
 	public static function unguard($value){
-		return strlen($value) > 1 && $value[0] === "'" && strpos('=+-@', $value[1]) !== false ? substr($value, 1) : $value;
+		return strlen($value) > 1 && $value[0] === "'" && strpos(self::FORMULA_STARTS, $value[1]) !== false ? substr($value, 1) : $value;
 	}
 
 	//Reads a CSV file. Returns array($header, $rows), where each row is the list

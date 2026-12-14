@@ -22,7 +22,10 @@ setlocale(LC_ALL, "en_US.UTF-8");
 //---------------------------------------------
 // Environment
 //---------------------------------------------
-$config['env'] = env('APP_ENV', 'dev');
+//Without APP_ENV, a real web server (Apache, nginx with PHP-FPM) runs as prod,
+//so a forgotten setting never shows errors to visitors. PHP's built-in server
+//and the command line (jobs, tests, migrations) default to dev.
+$config['env'] = env('APP_ENV', in_array(PHP_SAPI, array('cli', 'cli-server', 'phpdbg'), true) ? 'dev' : 'prod');
 
 //---------------------------------------------
 // Error Reporting
@@ -100,7 +103,9 @@ if($config['env'] == 'prod'){
 	//https://www.example.com/portal, also set $config['controller_indent'] = 'portal';
 	$config['address'] = env('APP_ADDRESS', 'https://www.example.com');
 	//Written by vendor/bin/pooch-build on every deploy
-	include(ROOT.'/deploy_id.php');
+	if(is_file(ROOT.'/deploy_id.php')){
+		include(ROOT.'/deploy_id.php');
+	}
 }
 
 //---------------------------------------------

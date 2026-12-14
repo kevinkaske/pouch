@@ -162,6 +162,12 @@ final class PouchNotifications{
 			array('admin' => $admin, 'reset_url' => $reset_url, 'minutes' => PouchPasswordResets::LIFETIME_MINUTES), $settings, $config);
 	}
 
+	//Tells the old address that an admin account's sign-in email changed
+	public static function adminEmailChanged($db, array $admin, $new_email, array $settings, array $config){
+		PouchMail::send($db, $admin['email'], 'Your '.$settings['store_name'].' admin email was changed', 'admin_email_changed',
+			array('admin' => $admin, 'new_email' => $new_email), $settings, $config);
+	}
+
 	public static function signInLink($db, $email, $sign_in_url, array $settings, array $config){
 		PouchMail::send($db, $email, 'Your sign-in link for '.$settings['store_name'], 'sign_in',
 			array('sign_in_url' => $sign_in_url, 'minutes' => PouchCustomers::LINK_MINUTES), $settings, $config);

@@ -29,12 +29,26 @@ final class PouchAuth{
 		return array($user, null);
 	}
 
+	//How many more failures than pouch_login_max_attempts one email (from any
+	//address) or one address (on any email) may have in the window. Higher than
+	//the limit for one email from one address, so a few people sharing a network
+	//can still sign in, but low enough to stop guessing spread over many
+	//addresses or many emails.
+	const WIDE_LIMIT_FACTOR = 4;
+
 	private static function lockedOut($db, $email, $ip, array $config){
 		$since = date('Y-m-d H:i:s', time() - 60 * (int)$config['pouch_login_window_minutes']);
-		$db->where('email', $email);
-		$db->where('ip_address', (string)$ip);
-		$db->where('attempted_at', $since, '>=');
-		return (int)$db->getValue('login_attempts', 'COUNT(*)') >= (int)$config['pouch_login_max_attempts'];
+		$max = (int)$config['pouch_login_max_attempts'];
+		$count = function(array $where) use ($db, $since){
+			foreach($where as $column => $value){
+				$db->where($column, $value);
+			}
+			$db->where('attempted_at', $since, '>=');
+			return (int)$db->getValue('login_attempts', 'COUNT(*)');
+		};
+		return $count(array('email' => $email, 'ip_address' => (string)$ip)) >= $max
+			|| $count(array('email' => $email)) >= $max * self::WIDE_LIMIT_FACTOR
+			|| $count(array('ip_address' => (string)$ip)) >= $max * self::WIDE_LIMIT_FACTOR;
 	}
 
 	//Signs this browser in as $admin

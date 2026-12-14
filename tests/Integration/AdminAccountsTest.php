@@ -52,4 +52,27 @@ final class AdminAccountsTest extends DatabaseTestCase{
 		list($admin) = PouchAuth::attempt($this->db, 'a@example.com', 'a-long-password-1', '10.0.0.2', $this->config);
 		$this->assertNotNull($admin, 'another address is not locked out');
 	}
+
+	public function testGuessingFromManyAddressesOrAcrossManyEmailsIsLockedOut(): void{
+		$this->admin('a@example.com');
+		$max = (int)$this->config['pouch_login_max_attempts'];
+		$wide = $max * PouchAuth::WIDE_LIMIT_FACTOR;
+		//One email, a new address each time
+		for($i = 0; $i < $wide; $i++){
+			PouchAuth::attempt($this->db, 'a@example.com', 'wrong', '10.1.0.'.$i, $this->config);
+		}
+		list($admin, $error) = PouchAuth::attempt($this->db, 'a@example.com', 'a-long-password-1', '10.2.0.1', $this->config);
+		$this->assertNull($admin, 'one email is locked out from every address');
+		$this->assertStringContainsString('Too many failed attempts', $error);
+
+		//One address, a new email each time
+		for($i = 0; $i < $wide; $i++){
+			PouchAuth::attempt($this->db, 'guess'.$i.'@example.com', 'wrong', '10.3.0.1', $this->config);
+		}
+		$this->admin('b@example.com');
+		list($admin) = PouchAuth::attempt($this->db, 'b@example.com', 'a-long-password-1', '10.3.0.1', $this->config);
+		$this->assertNull($admin, 'an address guessing across emails is locked out');
+		list($admin) = PouchAuth::attempt($this->db, 'b@example.com', 'a-long-password-1', '10.4.0.1', $this->config);
+		$this->assertNotNull($admin, 'other addresses can still sign in to other accounts');
+	}
 }

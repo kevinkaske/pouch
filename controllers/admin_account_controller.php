@@ -14,9 +14,21 @@ class AdminAccountController extends AdminController{
 	//POST /admin/account/update
 	function update(){
 		list($profile, $errors) = PouchAuth::validateProfile($this->db, $_POST, $this->admin['id']);
+		$email_changed = $profile['email'] !== $this->admin['email'];
+		//The email is how the account is recovered, so changing it takes the
+		//password: someone using a browser left signed in can't take it over
+		if($email_changed && !isset($errors['email'])){
+			$current = is_string($_POST['email_password'] ?? null) ? $_POST['email_password'] : '';
+			if(!password_verify($current, $this->admin['password_hash'])){
+				$errors['email_password'] = $current === '' ? 'Enter your current password to change your email.' : 'That isn\'t your current password.';
+			}
+		}
 		if(count($errors) === 0){
 			$this->db->where('id', $this->admin['id']);
 			$this->db->update('admin_users', array_merge($profile, array('updated_at' => date('Y-m-d H:i:s'))));
+			if($email_changed){
+				$this->notify('adminEmailChanged', $this->admin, $profile['email']);
+			}
 			flash('notice', 'Your details were saved.');
 			$this->redirect('/admin/account');
 		}

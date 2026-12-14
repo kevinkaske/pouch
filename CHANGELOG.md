@@ -5,6 +5,17 @@ each release says how to upgrade.
 
 ## Unreleased
 
+- Security review fixes:
+  - Admin sign-in also locks out guessing spread across many addresses (one email from any address) or many emails (one
+    address on any email), at four times the usual limit. Run the new migration (`vendor/bin/phinx migrate`), which
+    adds an index for it.
+  - Changing an admin's sign-in email now asks for their current password, and the old address gets an email saying
+    it changed.
+  - When `APP_ENV` isn't set, a real web server (Apache, or nginx with PHP-FPM) now runs Pouch as `prod`, so a
+    forgotten setting no longer shows PHP errors to visitors or lets webhooks reach local addresses. PHP's built-in
+    server and the command line still default to `dev`.
+  - CSV exports also neutralize cells that start with a tab or carriage return, which spreadsheets can read as
+    formulas.
 - Requires Pooch 1.9 (`composer update kevinkaske/pooch`). Webhooks and the PayPal client now make their requests
   with Pooch's `PoochHttp`, and webhooks keep refusing addresses on the server's own network (each address a name
   points to is checked, and only those are connected to). Plugin requests are read with Pooch's `PoochRequest`, which

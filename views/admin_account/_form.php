@@ -20,6 +20,12 @@ $we = $view_data['password_errors'];
 			<input id="field-email" type="email" name="email" value="<?php echo h($p['email']); ?>" autocomplete="email" required<?php echo fieldErrorAttrs($pe, 'email'); ?>>
 			<?php echo fieldError($pe, 'email'); ?>
 		</div>
+		<div class="field">
+			<label for="field-email_password">Current password</label>
+			<span class="hint">Only needed to change your email.</span>
+			<input id="field-email_password" type="password" name="email_password" autocomplete="current-password"<?php echo fieldErrorAttrs($pe, 'email_password'); ?>>
+			<?php echo fieldError($pe, 'email_password'); ?>
+		</div>
 		<button class="button" type="submit">Save details</button>
 	</form>
 
