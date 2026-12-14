@@ -187,4 +187,33 @@ final class RefundsTest extends DatabaseTestCase{
 	private function endpointFor(string $event): void{
 		PouchWebhooks::create($this->db, array('url' => 'https://hooks.example.com/x', 'events' => array($event)), null);
 	}
+
+	public function testARefundThatNeverReachedTheProviderIsSentAgain(): void{
+		$provider = new FakeRefundProvider();
+		PouchPayments::$extra = array('fake' => $provider);
+		try{
+			$order = $this->paidOrder('fake');
+			//As if the request stopped after saving the refund, before calling the provider
+			$insert = function(int $minutes_ago) use ($order){
+				return (int)$this->db->insert('refunds', array('order_id' => $order['id'], 'amount_cents' => 500, 'method' => 'fake', 'status' => 'pending',
+					'restocked' => 0, 'created_at' => date('Y-m-d H:i:s', time() - 60 * $minutes_ago)));
+			};
+			$recent = $insert(1);
+			$stuck = $insert(30);
+			$too_old = $insert(60 * 24);
+
+			$this->assertSame(1, PouchRefunds::resendStale($this->db, array()));
+			$this->assertSame(array(array('pi_123', 500, 'pouch-refund-'.$stuck)), $provider->calls, 'the same key, so it refunds once');
+			$this->db->where('id', $stuck);
+			$this->assertSame('succeeded', $this->db->getValue('refunds', 'status'));
+			$this->db->where('id', $recent);
+			$this->assertSame('pending', $this->db->getValue('refunds', 'status'), 'may still be on its way');
+			$this->db->where('id', $too_old);
+			$this->assertSame('failed', $this->db->getValue('refunds', 'status'), 'too late to resend safely');
+			$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents'], 'the sent one and the recent one still on its way; not the failed one');
+			$this->assertSame(0, PouchRefunds::resendStale($this->db, array()), 'once');
+		}finally{
+			PouchPayments::$extra = array();
+		}
+	}
 }

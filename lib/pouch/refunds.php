@@ -210,6 +210,57 @@ final class PouchRefunds{
 		return array($refund_id, null, null);
 	}
 
+	//Online refunds are saved as pending before they're sent to the provider. One
+	//still pending without the provider's reference after this long was never
+	//sent (the request stopped partway), or its answer was lost.
+	const RESEND_AFTER_MINUTES = 10;
+	//Providers forget idempotency keys after a day (Stripe: 24 hours). Past this,
+	//sending again could refund twice, so the refund is marked failed instead.
+	const RESEND_WITHIN_HOURS = 23;
+
+	//For the check_payments job: sends those refunds again with the same
+	//idempotency key, so the provider refunds once whether or not the first try
+	//reached it. Returns how many were sent.
+	public static function resendStale($db, array $config, $now = null){
+		$now = $now ?? time();
+		$rows = $db->rawQuery('SELECT * FROM refunds WHERE status = \'pending\' AND provider_reference IS NULL AND method <> ? AND method <> \'manual\' AND created_at < ? ORDER BY id LIMIT 100',
+			array(self::STORE_CREDIT, date('Y-m-d H:i:s', $now - 60 * self::RESEND_AFTER_MINUTES)));
+		$sent = 0;
+		foreach($rows as $refund){
+			$db->where('id', $refund['order_id']);
+			$order = $db->getOne('orders');
+			$provider = PouchPayments::provider((string)$refund['method'], $config);
+			$amount = PouchMoney::format((int)$refund['amount_cents'], $order['currency']);
+			if(strtotime($refund['created_at']) < $now - 3600 * self::RESEND_WITHIN_HOURS || !($provider instanceof PouchRefundingProvider) || !$provider->isConfigured()){
+				$db->where('id', $refund['id']);
+				$db->where('status', 'pending');
+				$db->update('refunds', array('status' => 'failed'));
+				$refunded = self::countedTotal($db, $order['id']);
+				$db->where('id', $order['id']);
+				$db->update('orders', array('refunded_cents' => $refunded, 'updated_at' => date('Y-m-d H:i:s')));
+				PouchOrders::addEvent($db, $order['id'], 'refund', 'A refund of '.$amount.' may not have gone through. Check the payment with the provider, and refund again if it isn\'t there.');
+				continue;
+			}
+			try{
+				$result = $provider->refund((string)$order['payment_reference'], (int)$refund['amount_cents'], 'pouch-refund-'.$refund['id']);
+			}catch(PouchPaymentException $e){
+				//Tried again on the next run, until RESEND_WITHIN_HOURS
+				error_log('Pouch: resending refund '.$refund['id'].' failed: '.$e->getMessage());
+				continue;
+			}
+			$db->startTransaction();
+			try{
+				self::finish($db, $refund['id'], $result['status'], $result['reference'], null);
+				$db->commit();
+			}catch(Throwable $e){
+				$db->rollback();
+				throw $e;
+			}
+			$sent++;
+		}
+		return $sent;
+	}
+
 	//Records a refund made in the provider's own dashboard, from its webhook.
 	//$refunded_total_cents is everything refunded on that payment so far.
 	public static function recordFromProvider($db, PouchPaymentProvider $provider, $payment_reference, $refunded_total_cents, $reference = null){

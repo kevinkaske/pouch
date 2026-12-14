@@ -238,11 +238,11 @@ final class PouchPayments{
 				PouchOrders::addEvent($db, $order['id'], 'payment', $name.' received '.$amount.' ('.$event['payment_reference'].'), which doesn\'t match the '.PouchMoney::format(PouchOrders::due($order), $order['currency']).' due on the order. The order wasn\'t marked as paid: check the payment in '.$name.'.');
 				return null;
 			}
-			if(!PouchOrders::changeStatus($db, $order, 'paid', null, array(), 'Paid with '.$name.' ('.$event['payment_reference'].').')){
+			//The payment's reference (PayPal's capture, not the checkout) is saved with
+			//the status, so refunds can always find it
+			if(!PouchOrders::changeStatus($db, $order, 'paid', null, array(), 'Paid with '.$name.' ('.$event['payment_reference'].').', array('payment_reference' => $event['payment_reference']))){
 				return null;
 			}
-			$db->where('id', $order['id']);
-			$db->update('orders', array('payment_reference' => $event['payment_reference']));
 			return (int)$order['id'];
 		}
 

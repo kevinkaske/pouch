@@ -307,12 +307,13 @@ final class PouchOrders{
 	//Cancelling puts tracked stock back. When fulfilling, $tracking (from
 	//validateTracking()) is saved too. $admin is the admin_users row, or null.
 	//$message replaces the usual timeline entry.
-	public static function changeStatus($db, array $order, $status, $admin = null, array $tracking = array(), $message = null){
+	public static function changeStatus($db, array $order, $status, $admin = null, array $tracking = array(), $message = null, array $also = array()){
 		if(!self::canMove($order['status'], $status)){
 			return false;
 		}
 		$now = date('Y-m-d H:i:s');
-		$changes = array('status' => $status, 'updated_at' => $now);
+		//$also: more columns to save in the same update, such as the payment's reference
+		$changes = array_merge($also, array('status' => $status, 'updated_at' => $now));
 		$changes[$status.'_at'] = $now;
 		if($status === 'fulfilled'){
 			$changes = array_merge($changes, self::trackingColumns($tracking));

@@ -26,6 +26,11 @@ each release says how to upgrade.
     later orders.
   - A plugin event that runs longer than 10 minutes can be picked up by another run, but a late run no longer
     overwrites the newer result. Plugins get `$context->event_id` to tell events they've already handled.
+  - A PayPal payment's reference is saved with the order's paid status, so refunds always use the capture (before,
+    a request that stopped in between could leave the checkout's id).
+  - An online refund that was saved but never reached Stripe or PayPal (the request stopped partway) is sent again by
+    the `check_payments` job with the same idempotency key, so it's refunded once. After 23 hours it's marked failed
+    with a note on the order instead, since the provider may have forgotten the key.
   - Refunds suggested for returns of an item's units one at a time now add up to exactly what the line cost.
   - PayPal: a product named, or with a SKU of, "0" no longer stops the payment.
   - A product URL made from a long name no longer ends in a dash (which made the product fail to save).
