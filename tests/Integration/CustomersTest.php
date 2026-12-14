@@ -96,4 +96,12 @@ final class CustomersTest extends DatabaseTestCase{
 		$this->assertSame(array('new@example.com'), array_column($rows, 'email'));
 		$this->assertNotNull($customer);
 	}
+
+	public function testOneAddressCantAskForLinksToEndlessEmails(): void{
+		for($i = 0; $i < PouchCustomers::LINKS_PER_ADDRESS_PER_HOUR; $i++){
+			$this->assertNotNull(PouchCustomers::createLink($this->db, 'person'.$i.'@example.com', '10.0.0.9'));
+		}
+		$this->assertNull(PouchCustomers::createLink($this->db, 'another@example.com', '10.0.0.9'));
+		$this->assertNotNull(PouchCustomers::createLink($this->db, 'another@example.com', '10.0.0.10'), 'other visitors are fine');
+	}
 }

@@ -6,6 +6,8 @@ final class PouchCustomers{
 	const SESSION_KEY = 'pouch_customer_id';
 	const LINK_MINUTES = 30;
 	const LINKS_PER_HOUR = 3;
+	//Links one visitor's address can ask for in an hour, across every email
+	const LINKS_PER_ADDRESS_PER_HOUR = 10;
 	//The address fields an account keeps, the same as the checkout form's
 	const ADDRESS_FIELDS = array('customer_name', 'phone', 'address_line1', 'address_line2', 'city', 'region', 'postal_code', 'country');
 
@@ -24,16 +26,25 @@ final class PouchCustomers{
 
 	//A new sign-in link token for this email, or null after too many requests in
 	//the last hour. Only the token's hash is stored.
-	public static function createLink($db, $email){
+	public static function createLink($db, $email, $ip = null){
 		$email = self::normalizeEmail($email);
+		$since = date('Y-m-d H:i:s', time() - 3600);
 		$db->where('email', $email);
-		$db->where('created_at', date('Y-m-d H:i:s', time() - 3600), '>=');
+		$db->where('created_at', $since, '>=');
 		if((int)$db->getValue('customer_sign_in_links', 'COUNT(*)') >= self::LINKS_PER_HOUR){
 			return null;
+		}
+		if($ip !== null && $ip !== ''){
+			$db->where('ip_address', (string)$ip);
+			$db->where('created_at', $since, '>=');
+			if((int)$db->getValue('customer_sign_in_links', 'COUNT(*)') >= self::LINKS_PER_ADDRESS_PER_HOUR){
+				return null;
+			}
 		}
 		$token = bin2hex(random_bytes(32));
 		$db->insert('customer_sign_in_links', array(
 			'email' => $email,
+			'ip_address' => $ip !== null && $ip !== '' ? mb_substr((string)$ip, 0, 45) : null,
 			'token_hash' => hash('sha256', $token),
 			'expires_at' => date('Y-m-d H:i:s', time() + 60 * self::LINK_MINUTES),
 			'created_at' => date('Y-m-d H:i:s'),

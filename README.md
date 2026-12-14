@@ -320,9 +320,9 @@ ago, since they contain sign-in and password reset links. Sending is handled by
 | `run_plugin_events` | Retries plugin events that couldn't be handled straight away. Only needed with plugins that listen for events. | Every minute |
 | `send_cart_reminders` | Emails shoppers who left checkout without ordering (when **Cart reminders** are on in Settings), and deletes saved checkouts after 30 days. | Every 15 minutes |
 | `send_gift_cards` | Issues and emails gift cards bought in the store on their chosen send date. | Every hour |
-| `check_payments` | Asks PayPal about payments started more than a day ago that never finished: takes approved ones and cancels abandoned orders, returning their stock. Only needed with PayPal. | Every hour |
+| `check_payments` | Asks PayPal about payments started more than a day ago that never finished: takes approved ones and cancels abandoned orders, returning their stock. Also sends again any Stripe or PayPal refund that was saved but never reached the provider. Needed with Stripe or PayPal. | Every hour |
 | `send_review_requests` | Emails customers asking for a review, once per order, some days after it's fulfilled (when **Email customers asking for a review** is on in Settings). | Every hour |
-| `prune_login_attempts` | Deletes failed sign-in records older than a day. | Daily |
+| `prune_login_attempts` | Deletes failed sign-in records, and sign-in and password reset links, older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
 | `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images or after changing `$config['images']['sizes']`. | Once after upgrading, by hand |
 

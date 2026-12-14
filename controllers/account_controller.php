@@ -29,9 +29,9 @@ class AccountController extends ApplicationController{
 	function send_link(){
 		list($email, $error) = PouchCustomers::validateEmail($_POST['email'] ?? '');
 		if($error === null){
-			$token = PouchCustomers::createLink($this->db, $email);
+			$token = PouchCustomers::createLink($this->db, $email, $_SERVER['REMOTE_ADDR'] ?? '');
 			if($token === null){
-				flash('error', 'We\'ve already sent a few links to '.$email.' in the last hour. Check your inbox and spam folder, or try again later.');
+				flash('error', 'We\'ve already sent a few sign-in links in the last hour. Check your inbox and spam folder, or try again later.');
 			}else{
 				$this->notify('signInLink', $email, appUrl('/account/verify/'.$token));
 				flash('notice', 'We sent a sign-in link to '.$email.'. It works once, for '.PouchCustomers::LINK_MINUTES.' minutes.');

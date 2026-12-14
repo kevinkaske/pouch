@@ -14,6 +14,9 @@ each release says how to upgrade.
   - When `APP_ENV` isn't set, a real web server (Apache, or nginx with PHP-FPM) now runs Pouch as `prod`, so a
     forgotten setting no longer shows PHP errors to visitors or lets webhooks reach local addresses. PHP's built-in
     server and the command line still default to `dev`.
+  - One visitor can ask for at most 10 customer sign-in links an hour (across any emails), so the sign-in form can't
+    be used to send the store's email to endless addresses. Run the new migration. The `prune_login_attempts` job
+    also deletes sign-in and password reset links older than a day.
   - CSV exports also neutralize cells that start with a tab or carriage return, which spreadsheets can read as
     formulas.
 - Bug fixes from the review:
