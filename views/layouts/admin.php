@@ -19,6 +19,7 @@ $icons = array(
 	'taxes' => '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="m9 15 6-6"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="14.5" r="1"/>',
 	'theme' => '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.3-1.7l-.4-1.1A1.7 1.7 0 0 1 14.5 16H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
 	'api' => '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16"/>',
+	'plugins' => '<path d="M10 3a2 2 0 0 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 0 0 0 4h2v4a1 1 0 0 1-1 1h-4v-2a2 2 0 0 0-4 0v2H6a1 1 0 0 1-1-1v-4h2a2 2 0 0 0 0-4H5V6a1 1 0 0 1 1-1h4z"/>',
 	'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
 	'users' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>',
 	'store' => '<path d="M3 9h18l-2-5H5zM5 9v11h14V9M10 20v-6h4v6"/>',
@@ -39,6 +40,7 @@ $nav = array(
 	array('theme', '/admin/theme', 'Theme'),
 	array('settings', '/admin/settings', 'Settings'),
 	array('api', '/admin/api', 'API'),
+	array('plugins', '/admin/plugins', 'Plugins'),
 	array('users', '/admin/admins', 'Admins'),
 );
 $icon = function($name) use ($icons){

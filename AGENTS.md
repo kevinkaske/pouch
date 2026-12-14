@@ -17,6 +17,8 @@ controllers, views, CSRF, sessions, assets and jobs all follow its conventions. 
   and `create` (and `edit`/`update`) views include the same `_form` partial.
 - **Styles:** `--pouch-*` tokens are for the Pouch platform UI (admin, setup, sign-in); `--store-*` tokens are for
   merchant storefronts. Don't use Pouch brand tokens in storefront styles.
+- **Plugins** live in `plugins/{id}/` (`plugin.json` and a `PouchPlugin` class); see `docs/PLUGINS.md`. Features that
+  belong to one outside service (a shipping or accounting integration, say) should be plugins, not core code.
 - **Schema changes** are Phinx migrations in `migrations/`.
 - **Payments:** never handle or store raw card details. Future payment work should use a provider's hosted or
   tokenized flow.

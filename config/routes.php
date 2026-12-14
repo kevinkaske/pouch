@@ -26,6 +26,8 @@ $config['routes'] = array(
 	array('/sitemap.xml', 'seo', 'sitemap'),
 	array('/robots.txt', 'seo', 'robots'),
 	array('/theme.css', 'theme', 'css'),
+	//Plugins (docs/PLUGINS.md)
+	array('/plugins/:id', 'plugins', 'endpoint'),
 	//The JSON API (docs/API.md)
 	array('/api/v1', 'api', 'index'),
 	array('/api/v1/products', 'api', 'products'),
@@ -81,6 +83,12 @@ $config['routes'] = array(
 	array('/admin/api/webhooks/test/:id', 'admin_api', 'test_webhook'),
 	array('/admin/api/webhooks/:id', 'admin_api', 'webhook'),
 	array('/admin/api/deliveries/resend/:id', 'admin_api', 'resend'),
+	array('/admin/plugins', 'admin_plugins', 'index'),
+	array('/admin/plugins/update/:id', 'admin_plugins', 'update'),
+	array('/admin/plugins/enable/:id', 'admin_plugins', 'enable'),
+	array('/admin/plugins/disable/:id', 'admin_plugins', 'disable'),
+	array('/admin/plugins/rerun/:id', 'admin_plugins', 'rerun'),
+	array('/admin/plugins/:id', 'admin_plugins', 'show'),
 	array('/admin/theme', 'admin_theme', 'index'),
 	array('/admin/theme/update', 'admin_theme', 'update'),
 	array('/admin/reports', 'admin_reports', 'index'),

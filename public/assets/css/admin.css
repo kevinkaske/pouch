@@ -237,6 +237,24 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .payload { max-height: 320px; overflow: auto; background: var(--pouch-background); border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-sm); padding: var(--space-3); font-size: 13px; margin: var(--space-3) 0; }
 .badge-failed { background: var(--pouch-danger-soft); color: var(--pouch-danger-text); }
 @media (max-width: 1000px) { .webhook-layout { grid-template-columns: 1fr; } }
+.deliveries li > p, .deliveries li > form { margin: var(--space-2) 0 0; }
+
+/* Plugins */
+.plugin-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-4); }
+.plugin-card { display: flex; gap: var(--space-6); align-items: flex-start; justify-content: space-between; margin: 0; }
+.plugin-card h2 { margin: 0 0 var(--space-2); font-size: 18px; }
+.plugin-card p { margin: 0 0 var(--space-2); }
+.plugin-card-side { display: flex; align-items: center; gap: var(--space-3); flex: none; }
+.plugin-meta { font-size: 14px; }
+.plugin-steps { margin: 0; padding-left: 1.25em; }
+.plugin-steps li + li { margin-top: var(--space-2); }
+.plugin-details { margin: 0; }
+.plugin-details div + div { margin-top: var(--space-4); }
+.plugin-details dt { font-weight: 600; margin-bottom: var(--space-1); }
+.plugin-details dd { margin: 0; }
+.plugin-details .hint { display: block; margin-top: var(--space-1); }
+.page-header h1 .badge { vertical-align: middle; margin-left: var(--space-2); }
+@media (max-width: 640px) { .plugin-card { flex-direction: column; } }
 
 /* Refunds */
 .card-flush .card-intro, .card-flush > .field-error { padding: 0 24px; margin-bottom: var(--space-3); }

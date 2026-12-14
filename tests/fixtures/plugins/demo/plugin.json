@@ -1,0 +1,1 @@
+{"name": "Demo", "description": "A plugin for Pouch's tests.", "version": "0.1.0", "author": "Tests", "url": "javascript:alert(1)", "class": "PouchTestDemoPlugin"}

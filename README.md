@@ -85,6 +85,13 @@ management — together in one small, approachable application you host yourself
 - Signed webhooks for new, paid, fulfilled and cancelled orders and for stock changes, with automatic retries and a
   log of every event sent. See [docs/API.md](docs/API.md).
 
+**Plugins**
+- Add features without changing Pouch's code. A plugin can act on store events (such as an order being paid), answer
+  requests from other services, and have settings that store owners fill in under Plugins. See
+  [docs/PLUGINS.md](docs/PLUGINS.md).
+- Comes with a ShipStation plugin: ShipStation downloads paid orders to print labels, and each order is marked
+  fulfilled, with tracking, when it ships.
+
 **Customer accounts**
 - Optional: shoppers sign in with a one-time link sent by email, with no password to remember. Guest checkout stays.
 - Order history, and a saved address that fills in checkout. Orders placed with the same email join the account.
@@ -310,6 +317,7 @@ ago, since they contain sign-in and password reset links. Sending is handled by
 | --- | --- | --- |
 | `send_email` | Retries emails that couldn't be sent straight away, and deletes ones sent over 30 days ago. | Every 5 minutes |
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
+| `run_plugin_events` | Retries plugin events that couldn't be handled straight away. Only needed with plugins that listen for events. | Every minute |
 | `send_cart_reminders` | Emails shoppers who left checkout without ordering (when **Cart reminders** are on in Settings), and deletes saved checkouts after 30 days. | Every 15 minutes |
 | `send_gift_cards` | Issues and emails gift cards bought in the store on their chosen send date. | Every hour |
 | `check_payments` | Asks PayPal about payments started more than a day ago that never finished: takes approved ones and cancels abandoned orders, returning their stock. Only needed with PayPal. | Every hour |
@@ -326,11 +334,12 @@ Run them with `vendor/bin/pooch-job <name>` from cron. See Pooch's [scheduled jo
 pouch/
 ├── config/              # config.php (platform settings) and routes.php (URLs)
 ├── controllers/         # Storefront and admin controllers (admin_* require sign-in)
-├── docs/                # BRANDING.md (brand guidelines), API.md (API and webhooks), THEMES.md
+├── docs/                # BRANDING.md (brand guidelines), API.md (API and webhooks), THEMES.md, PLUGINS.md
 ├── jobs/                # Scheduled tasks, run with vendor/bin/pooch-job
 ├── lib/pouch/           # Pouch's business logic: cart, orders, catalog, money, settings…
 ├── migrations/          # Database schema (Phinx)
 ├── pages/               # 404 and 500 pages
+├── plugins/             # Plugins, such as shipstation/ (see docs/PLUGINS.md)
 ├── sample/              # Sample catalog images, and make-images.mjs, which draws them
 ├── public/              # Web root: index.php, CSS, JavaScript, images, uploads
 │   ├── assets/css/      # tokens.css (design tokens), base, admin and store styles

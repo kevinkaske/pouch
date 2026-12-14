@@ -28,7 +28,7 @@
     "scripts": {
         "test": "phpunit",
         "test:unit": "phpunit --testsuite unit",
-        "lint": "find config controllers jobs lib pages views tests public/index.php router.php phinx.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null",
+        "lint": "find config controllers jobs lib pages views tests plugins public/index.php router.php phinx.php -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null",
         "serve": [
             "Composer\\Config::disableProcessTimeout",
             "php -S localhost:8000 router.php"

@@ -159,15 +159,21 @@ final class PouchWebhooks{
 		return $counts;
 	}
 
-	//True when any endpoint listens for $event, so callers can skip building its data
+	//True when any endpoint or plugin listens for $event, so callers can skip
+	//building its data
 	public static function wanted($db, $event){
+		if(PouchPlugins::wants($db, $event)){
+			return true;
+		}
 		$db->where('FIND_IN_SET(?, events) > 0', array($event));
 		return (int)$db->getValue('webhooks', 'COUNT(*)') > 0;
 	}
 
-	//Queues $event for every endpoint that listens for it. $data is the
-	//event's object, such as an order from PouchApi::order().
+	//Queues $event for every endpoint and plugin that listens for it. $data is
+	//the event's object, such as an order from PouchApi::order(). Returns how
+	//many endpoints it was queued for.
 	public static function queue($db, $event, array $data){
+		PouchPlugins::queue($db, $event, $data);
 		$db->where('FIND_IN_SET(?, events) > 0', array($event));
 		$webhooks = $db->get('webhooks', null, array('id'));
 		if(count($webhooks) === 0){
