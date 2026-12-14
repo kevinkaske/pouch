@@ -218,24 +218,35 @@ final class PouchRefunds{
 
 	//True when an online refund is still waiting for the provider's answer
 	public static function awaitingProvider(array $refund){
-		return $refund['status'] === 'pending' && $refund['provider_reference'] === null
+		return $refund['status'] === 'pending' && (string)$refund['provider_reference'] === ''
 			&& !in_array($refund['method'], array('manual', self::STORE_CREDIT), true);
 	}
 
-	//Locks a refund that's still waiting for the provider's answer, inside a
-	//transaction the caller started. Returns its row, or null.
-	private static function lockWaiting($db, $refund_id){
+	//Locks a refund that's still waiting for the provider's answer, and its order
+	//first (as every refund change does), so two refunds on one order settle one
+	//after the other and each sees the other's result. Call it first thing in a
+	//transaction the caller started, before anything else is read. Returns the
+	//refund's row, or null.
+	private static function lockWaiting($db, $refund_id, $order_id){
+		$db->rawQuery('SELECT id FROM orders WHERE id = ? FOR UPDATE', array((int)$order_id));
 		$rows = $db->rawQuery('SELECT * FROM refunds WHERE id = ? FOR UPDATE', array((int)$refund_id));
-		return isset($rows[0]) && self::awaitingProvider($rows[0]) ? $rows[0] : null;
+		return isset($rows[0]) && (int)$rows[0]['order_id'] === (int)$order_id && self::awaitingProvider($rows[0]) ? $rows[0] : null;
+	}
+
+	//The order a refund belongs to, read before a transaction locks it
+	private static function orderOf($db, $refund_id){
+		$db->where('id', (int)$refund_id);
+		return (int)$db->getValue('refunds', 'order_id');
 	}
 
 	//Marks a refund the provider turned down as failed, freeing its amount and
 	//items: only while it's still waiting, so a run that already recorded it
 	//going through can't be undone. Returns true when this call marked it.
 	private static function fail($db, $refund_id){
+		$order_id = self::orderOf($db, $refund_id);
 		$db->startTransaction();
 		try{
-			$refund = self::lockWaiting($db, $refund_id);
+			$refund = self::lockWaiting($db, $refund_id, $order_id);
 			if($refund === null){
 				$db->rollback();
 				return false;
@@ -270,9 +281,10 @@ final class PouchRefunds{
 	//return and the customer's email are handled in the same transaction.
 	//Returns true when this call recorded it.
 	private static function settle($db, $refund_id, array $result, ?array $admin){
+		$order_id = self::orderOf($db, $refund_id);
 		$db->startTransaction();
 		try{
-			if(self::lockWaiting($db, $refund_id) === null){
+			if(self::lockWaiting($db, $refund_id, $order_id) === null){
 				$db->rollback();
 				return false;
 			}
@@ -321,7 +333,7 @@ final class PouchRefunds{
 	//Returns how many were sent.
 	public static function resendStale($db, array $config, array $settings, $now = null){
 		$now = $now ?? time();
-		$rows = $db->rawQuery('SELECT * FROM refunds WHERE status = \'pending\' AND provider_reference IS NULL AND resend_stopped_at IS NULL
+		$rows = $db->rawQuery('SELECT * FROM refunds WHERE status = \'pending\' AND (provider_reference IS NULL OR provider_reference = \'\') AND resend_stopped_at IS NULL
 			AND method <> ? AND method <> \'manual\' AND created_at < ? ORDER BY id',
 			array(self::STORE_CREDIT, date('Y-m-d H:i:s', $now - 60 * self::RESEND_AFTER_MINUTES)));
 		$sent = 0;
@@ -508,7 +520,7 @@ final class PouchRefunds{
 	//waiting to hear whether they reached it
 	private static function confirmedTotal($db, $order_id){
 		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ?
-			AND (status = \'succeeded\' OR (status = \'pending\' AND provider_reference IS NOT NULL)) LIMIT 1', array((int)$order_id));
+			AND (status = \'succeeded\' OR (status = \'pending\' AND provider_reference IS NOT NULL AND provider_reference <> \'\')) LIMIT 1', array((int)$order_id));
 	}
 
 	//A refund's items, with the order item's name and product

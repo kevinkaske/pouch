@@ -464,6 +464,9 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 		if(in_array($refund->status, array('failed', 'canceled'), true)){
 			throw new PouchPaymentException('Stripe says the refund '.$refund->status.'.');
 		}
+		if((string)$refund->id === ''){
+			throw new PouchPaymentUnknownException('Stripe\'s answer didn\'t include the refund.');
+		}
 		return array('reference' => (string)$refund->id, 'status' => $refund->status === 'succeeded' ? 'succeeded' : 'pending');
 	}
 

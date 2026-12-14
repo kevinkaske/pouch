@@ -295,4 +295,19 @@ final class PayPalTest extends DatabaseTestCase{
 		$this->assertSame('pending', $this->reload($order['id'])['status']);
 		$this->assertGreaterThan(time() - 60, strtotime($this->reload($order['id'])['payment_started_at']), 'pushed back, so it can\'t hold up later orders');
 	}
+
+	public function testARefundAnswerWithoutAnIdIsTreatedAsNoAnswer(): void{
+		$order = $this->order();
+		PouchOrders::changeStatus($this->db, $order, 'paid', null, array(), null, array('payment_reference' => 'CAPTURE9'));
+		$paid = $this->reload($order['id']);
+		$this->routes['GET /v2/payments/captures/CAPTURE9'] = array(200, array('id' => 'CAPTURE9', 'amount' => array('currency_code' => 'USD', 'value' => '55.00')));
+		$this->routes['POST /v2/payments/captures/CAPTURE9/refund'] = array(201, array());
+		list($clean) = PouchRefunds::validate($this->db, $paid, array('amount' => '10.00'));
+		list($refund_id, $error) = PouchRefunds::create($this->db, $paid, $clean, null, $this->paypal);
+		$this->assertNull($error);
+		$this->db->where('id', $refund_id);
+		$refund = $this->db->getOne('refunds');
+		$this->assertNull($refund['provider_reference']);
+		$this->assertTrue(PouchRefunds::awaitingProvider($refund), 'so check_payments sends it again');
+	}
 }

@@ -300,7 +300,11 @@ final class PouchPayPalPayments implements PouchPaymentProvider, PouchRefundingP
 		if(in_array($refund['status'] ?? '', array('FAILED', 'CANCELLED'), true)){
 			throw new PouchPaymentException('PayPal says the refund '.strtolower($refund['status']).'.');
 		}
-		return array('reference' => (string)($refund['id'] ?? ''), 'status' => ($refund['status'] ?? '') === 'COMPLETED' ? 'succeeded' : 'pending');
+		if(!is_string($refund['id'] ?? null) || $refund['id'] === ''){
+			//An answer without the refund's id can't be told apart from no answer
+			throw new PouchPaymentUnknownException('PayPal\'s answer didn\'t include the refund.');
+		}
+		return array('reference' => $refund['id'], 'status' => ($refund['status'] ?? '') === 'COMPLETED' ? 'succeeded' : 'pending');
 	}
 
 	public function dashboardUrl(string $payment_reference): ?string{

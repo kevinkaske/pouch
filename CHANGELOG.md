@@ -45,6 +45,8 @@ each release says how to upgrade.
       stays set aside until a resend works or the merchant settles it.
     - Gift cards bought on an order are only disabled for a full refund once the refunds are confirmed, not while
       one is still waiting to reach the provider.
+    - Refunds on one order settle one after another (the order is locked first), so two finishing at once still
+      see each other, and an answer from Stripe or PayPal without the refund's id counts as no answer.
     - Run the new migrations.
   - Each order's confirmation (and the store's new-order email) is sent once, saved with a mark on the order. If a
     request stops after an order is paid online but before its emails are saved, the `check_payments` job sends them.
