@@ -19,9 +19,18 @@ Each is a set of `--store-*` token values (in `lib/pouch/themes.php`) plus a cla
 ## Colors
 
 Every theme lets merchants choose three colors on the Theme page, with a live preview:
-**accent** (buttons, links, highlights), **background** and **text**. Each theme keeps its own
-colors, so switching themes doesn't carry one theme's palette over to another, and
-**Reset to … colors** goes back to the theme's defaults.
+**accent** (buttons, links, highlights), **background** and **text**, once for light mode and
+once for dark. Each theme keeps its own colors, so switching themes doesn't carry one theme's
+palette over to another, and **Reset to … colors** goes back to the theme's defaults.
+
+The **color mode** says which palette shoppers see: light, dark, or whatever their device is
+set to (`prefers-color-scheme`). Merchants can also show a light/dark switch in the store
+header; a shopper's choice is kept in their browser and set as `data-color-mode="light"` or
+`"dark"` on `<html>` before the page is drawn. Pouch writes the palettes as CSS for each case,
+so a theme's CSS only needs the tokens below. A **logo for dark mode** (under Settings) is
+shown in place of the logo wherever the dark palette is: the header has both, as
+`.store-logo-light` and `.store-logo-dark`. A theme that replaces `layouts/_store_header.php`
+should keep those classes and the switch (`data-color-mode-switch`).
 
 Pouch refuses colors that would be hard to read: text and the accent need a contrast of at
 least 4.5:1 with the background. The rest of the palette is worked out from the three:
@@ -71,6 +80,9 @@ themes/
   numbers and dashes, up to six of them) adds a color the merchant can change, with a
   `label`, a `default` and an optional `hint`; your CSS uses it as `--store-color-<name>`
   (here `--store-color-sale`). Added colors need a contrast of at least 3:1 with the background.
+- `dark_colors` (optional) sets the defaults for dark mode the same way, as hex colors for
+  `accent`, `background`, `text` and any colors the theme added. Anything not set comes from
+  the base theme's dark colors (or, for added colors, their light default).
 - `"lock_colors": true` keeps the theme's own colors: the Theme page doesn't offer to change them.
 - Once the folder is there, the theme appears on the Theme page. Choosing it there makes
   it live. If the folder is removed later, the store falls back to Classic.

@@ -137,6 +137,11 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .store h1, .store h2, .store h3 { font-family: var(--store-heading-font); font-weight: var(--store-heading-weight); }
 .store .button { border-radius: var(--store-button-radius); }
 .store-logo { display: block; max-height: 44px; max-width: 220px; width: auto; }
+.color-mode-switch { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--store-border); border-radius: 50%; background: none; color: var(--store-text); cursor: pointer; }
+.color-mode-switch:hover { background: var(--store-surface); }
+.color-mode-switch[hidden] { display: none; }
+.color-mode-switch svg { width: 18px; height: 18px; }
+.color-mode-switch[aria-pressed=true] path { fill: currentColor; }
 .store-hero-with-image { display: grid; gap: var(--space-8); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
 .store-hero-image { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--store-radius); }
 .store-footer-text { max-width: 640px; margin-bottom: var(--space-3); }

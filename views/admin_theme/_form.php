@@ -30,7 +30,7 @@ $chosen = $view_data['themes'][$f['store_theme']];
 			<legend class="visually-hidden">Theme</legend>
 			<?php echo fieldError($e, 'store_theme'); ?>
 			<div class="theme-choices">
-				<?php foreach($view_data['themes'] as $id => $theme){ $tokens = $theme['preview_tokens']; ?>
+				<?php foreach($view_data['themes'] as $id => $theme){ $tokens = $theme['layout_tokens'] + $theme['light_tokens']; ?>
 					<label class="theme-choice" for="field-store_theme-<?php echo h($id); ?>">
 						<input id="field-store_theme-<?php echo h($id); ?>" type="radio" name="store_theme" value="<?php echo h($id); ?>"<?php echo $f['store_theme'] === $id ? ' checked' : ''; ?>>
 						<span class="theme-swatch theme-swatch-<?php echo h($theme['base']); ?>" aria-hidden="true" style="background: <?php echo h($tokens['--store-background']); ?>; --swatch-radius: <?php echo h($tokens['--store-radius']); ?>; --swatch-surface: <?php echo h($tokens['--store-surface']); ?>; --swatch-accent: <?php echo h($tokens['--store-accent']); ?>; --swatch-text: <?php echo h($tokens['--store-text']); ?>; font-family: <?php echo h($tokens['--store-heading-font']); ?>">
@@ -46,33 +46,51 @@ $chosen = $view_data['themes'][$f['store_theme']];
 	</section>
 	<section class="card" aria-labelledby="colors-heading" data-theme-colors>
 		<h2 id="colors-heading">Colors</h2>
-		<p class="muted">Each theme keeps its own colors. Pouch works out the rest (muted text, panels and borders) from these, and checks that everything stays easy to read. Your logo and tab icon are on the <a href="<?php echo appUrl('/admin/settings'); ?>">Settings</a> page.</p>
+		<p class="muted">Each theme keeps its own light and dark colors. Pouch works out the rest (muted text, panels and borders) from these, and checks that everything stays easy to read. Your logo, a logo for dark mode and your tab icon are on the <a href="<?php echo appUrl('/admin/settings'); ?>">Settings</a> page.</p>
+		<fieldset class="field">
+			<legend>Color mode</legend>
+			<span class="hint">Which colors shoppers see.</span>
+			<?php foreach(PouchThemes::MODES as $mode => $label){ ?>
+				<div class="check"><input id="field-store_color_mode-<?php echo $mode; ?>" type="radio" name="store_color_mode" value="<?php echo $mode; ?>"<?php echo $f['store_color_mode'] === $mode ? ' checked' : ''; ?>><label for="field-store_color_mode-<?php echo $mode; ?>"><?php echo h($label); ?><?php if($mode === 'auto'){ ?> <span class="muted">(light or dark, as their phone or computer is set)</span><?php } ?></label></div>
+			<?php } ?>
+			<div class="check" style="margin-top: var(--space-3)"><input id="field-store_color_switch" type="checkbox" name="store_color_switch" value="1"<?php echo $f['store_color_switch'] === '1' ? ' checked' : ''; ?>><label for="field-store_color_switch">Show a light/dark switch in the store's header</label></div>
+			<span class="hint check-hint">Shoppers' choice is remembered on their device.</span>
+		</fieldset>
 		<input type="hidden" name="colors_theme" value="<?php echo h($chosen['id']); ?>">
 		<div class="theme-colors">
 			<div>
 				<?php foreach($view_data['themes'] as $id => $theme){ $is_chosen = $id === $chosen['id']; $errors = $is_chosen ? $e : array(); $suffix = $is_chosen ? '' : '-'.$id; ?>
-					<div data-colors-for="<?php echo h($id); ?>" data-tokens="<?php echo h(json_encode($theme['preview_tokens'])); ?>" data-defaults="<?php echo h(json_encode(array_map(function($field){ return $field['default']; }, $theme['color_fields']))); ?>"<?php echo $is_chosen ? '' : ' hidden'; ?>>
+					<div data-colors-for="<?php echo h($id); ?>" data-layout="<?php echo h(json_encode($theme['layout_tokens'])); ?>"<?php echo $is_chosen ? '' : ' hidden'; ?>>
 						<?php if($theme['lock_colors']){ ?>
 							<p class="muted"><?php echo h($theme['name']); ?> sets its own colors, so they can't be changed here.</p>
 						<?php }else{ ?>
-							<?php foreach($theme['color_fields'] as $name => $field){ $key = 'color_'.$name; $field_id = 'field-'.$key.$suffix; ?>
-								<div class="field">
-									<label for="<?php echo h($field_id); ?>"><?php echo h($field['label']); ?></label>
-									<?php if($field['hint'] !== ''){ ?><span class="hint"><?php echo h($field['hint']); ?></span><?php } ?>
-									<div class="color-input">
-										<input type="color" value="<?php echo h(PouchColor::normalize($theme['colors'][$name]) ?? $field['default']); ?>" aria-label="Pick <?php echo h(strtolower($field['label'])); ?>" data-color-picker hidden<?php echo $is_chosen ? '' : ' disabled'; ?>>
-										<input id="<?php echo h($field_id); ?>" type="text" name="colors[<?php echo h($name); ?>]" value="<?php echo h($theme['colors'][$name]); ?>" data-color="<?php echo h($name); ?>" pattern="#?[0-9A-Fa-f]{6}" maxlength="7" spellcheck="false" autocomplete="off"<?php echo fieldErrorAttrs($errors, $key); ?><?php echo $is_chosen ? '' : ' disabled'; ?>>
-									</div>
-									<?php echo fieldError($errors, $key); ?>
-								</div>
+							<?php foreach(array('light' => array('colors', 'color_', 'Light colors'), 'dark' => array('dark_colors', 'dark_color_', 'Dark colors')) as $mode => list($input_name, $prefix, $legend)){ ?>
+								<fieldset class="theme-palette" data-palette="<?php echo $mode; ?>" data-defaults="<?php echo h(json_encode(array_map(function($field){ return $field['default']; }, $theme[$mode.'_fields']))); ?>" data-tokens="<?php echo h(json_encode($theme[$mode.'_tokens'])); ?>">
+									<legend><?php echo $legend; ?></legend>
+									<?php foreach($theme[$mode.'_fields'] as $name => $field){ $key = $prefix.$name; $field_id = 'field-'.$key.$suffix; $value = $theme[$mode.'_colors'][$name]; ?>
+										<div class="field">
+											<label for="<?php echo h($field_id); ?>"><?php echo h($field['label']); ?></label>
+											<?php if($field['hint'] !== '' && $mode === 'light'){ ?><span class="hint"><?php echo h($field['hint']); ?></span><?php } ?>
+											<div class="color-input">
+												<input type="color" value="<?php echo h(PouchColor::normalize($value) ?? $field['default']); ?>" aria-label="Pick <?php echo h(strtolower($field['label'])); ?> (<?php echo $mode; ?>)" data-color-picker hidden<?php echo $is_chosen ? '' : ' disabled'; ?>>
+												<input id="<?php echo h($field_id); ?>" type="text" name="<?php echo $input_name; ?>[<?php echo h($name); ?>]" value="<?php echo h($value); ?>" data-color="<?php echo h($name); ?>" pattern="#?[0-9A-Fa-f]{6}" maxlength="7" spellcheck="false" autocomplete="off"<?php echo fieldErrorAttrs($errors, $key); ?><?php echo $is_chosen ? '' : ' disabled'; ?>>
+											</div>
+											<?php echo fieldError($errors, $key); ?>
+										</div>
+									<?php } ?>
+									<button class="button button-secondary" type="button" data-reset-colors hidden>Reset to <?php echo h($theme['name']); ?>'s <?php echo $mode; ?> colors</button>
+								</fieldset>
 							<?php } ?>
-							<button class="button button-secondary" type="button" data-reset-colors hidden>Reset to <?php echo h($theme['name']); ?>'s colors</button>
 						<?php } ?>
 					</div>
 				<?php } ?>
 			</div>
 			<figure class="theme-preview-figure">
-				<div class="theme-preview theme-preview-<?php echo h($chosen['base']); ?>" data-theme-preview aria-hidden="true" style="<?php echo $tokenStyle($chosen['preview_tokens']); ?>">
+				<div class="theme-preview-modes" role="group" aria-label="Preview" hidden>
+					<button class="button button-secondary" type="button" data-preview-mode="light" aria-pressed="true">Light</button>
+					<button class="button button-secondary" type="button" data-preview-mode="dark" aria-pressed="false">Dark</button>
+				</div>
+				<div class="theme-preview theme-preview-<?php echo h($chosen['base']); ?>" data-theme-preview aria-hidden="true" style="<?php echo $tokenStyle($chosen['layout_tokens'] + $chosen['light_tokens']); ?>">
 					<div class="tp-header"><span class="tp-name"><?php echo h($f['store_name']); ?></span><span class="tp-nav">Shop all</span><span class="tp-cart">Cart <span class="tp-count">2</span></span></div>
 					<div class="tp-main">
 						<div class="tp-card"><div class="tp-image"></div><div class="tp-title">Canvas tote</div><div class="tp-price">$28.00 <s>$34.00</s></div><div class="tp-muted">Only 3 left</div></div>

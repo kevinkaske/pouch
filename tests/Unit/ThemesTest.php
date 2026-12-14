@@ -105,7 +105,9 @@ final class ThemesTest extends TestCase{
 	public function testThePaletteIsWorkedOutFromCustomColors(): void{
 		$classic = PouchThemes::all($this->dir)['classic'];
 		$own = PouchThemes::colorTokens($classic, PouchThemes::BASE_COLORS);
-		$this->assertArrayNotHasKey('--store-muted', $own, 'the theme\'s own palette is kept');
+		$this->assertSame('#565F5A', $own['--store-muted'], 'the theme\'s own palette is kept');
+		$boutique = PouchThemes::all($this->dir)['boutique'];
+		$this->assertSame('#F3EDE4', PouchThemes::colorTokens($boutique, PouchThemes::colors($boutique, array()))['--store-surface']);
 		$this->assertSame('#1F2421', $own['--store-accent-hover']);
 		$this->assertSame('light', $own['--store-color-scheme']);
 
@@ -152,5 +154,59 @@ final class ThemesTest extends TestCase{
 		$this->assertSame('#808080', PouchColor::mix('#000000', '#FFFFFF', 0.5));
 		$this->assertSame('#FFFFFF', PouchColor::textOn('#3E607B'));
 		$this->assertSame('#111111', PouchColor::textOn('#F2C14E'));
+	}
+
+	public function testEachThemeHasADarkPalette(): void{
+		$all = PouchThemes::all($this->dir);
+		foreach($all as $theme){
+			$dark = PouchThemes::colors($theme, array(), 'dark');
+			$this->assertSame(array(), PouchThemes::checkColors($theme, $dark, 'dark'), $theme['name'].'\'s dark colors are readable');
+			$this->assertSame('dark', PouchThemes::colorTokens($theme, $dark, 'dark')['--store-color-scheme']);
+		}
+		$tokens = PouchThemes::colorTokens($all['boutique'], PouchThemes::colors($all['boutique'], array(), 'dark'), 'dark');
+		$this->assertNotSame('#F3EDE4', $tokens['--store-surface'], 'dark surfaces are worked out, not the light theme\'s');
+
+		//Light and dark are saved separately
+		list($clean, $errors) = PouchThemes::validate(array('store_theme' => 'classic', 'colors_theme' => 'classic', 'dark_colors' => array('accent' => '#F2C14E', 'background' => '#101010', 'text' => '#FAFAFA'), 'store_color_mode' => 'auto', 'store_color_switch' => '1'), $this->dir);
+		$this->assertSame(array(), $errors);
+		$this->assertSame('#F2C14E', json_decode($clean['theme_colors_dark'], true)['classic']['accent']);
+		$this->assertSame('#3E607B', json_decode($clean['theme_colors'], true)['classic']['accent'], 'light colors that weren\'t sent are kept');
+		$this->assertSame(array('auto', '1'), array($clean['store_color_mode'], $clean['store_color_switch']));
+
+		list(, $errors) = PouchThemes::validate(array('store_theme' => 'classic', 'colors_theme' => 'classic', 'dark_colors' => array('text' => '#202020'), 'store_color_mode' => 'sepia'), $this->dir);
+		$this->assertStringContainsString('Text (dark) needs a contrast', $errors['dark_color_text']);
+		list($clean) = PouchThemes::validate(array('store_theme' => 'classic', 'store_color_mode' => 'sepia'), $this->dir);
+		$this->assertSame('light', $clean['store_color_mode']);
+	}
+
+	public function testCssFollowsTheColorMode(): void{
+		$classic = PouchThemes::all($this->dir)['classic'];
+		$light = PouchThemes::css($classic, array('store_color_mode' => 'light'));
+		$this->assertStringContainsString('--store-background: #FFFFFF', $light);
+		$this->assertStringNotContainsString('#16181A', $light, 'no dark palette when it can\'t be shown');
+
+		$dark = PouchThemes::css($classic, array('store_color_mode' => 'dark'));
+		$this->assertStringStartsWith(':root { ', $dark);
+		$this->assertStringContainsString('--store-background: #16181A', $dark);
+		$this->assertStringContainsString(':root .store-logo-dark { display: block; }', $dark);
+
+		$auto = PouchThemes::css($classic, array('store_color_mode' => 'auto', 'store_color_switch' => '1'));
+		$this->assertStringContainsString('@media (prefers-color-scheme: dark) { :root:not([data-color-mode]) { ', $auto);
+		$this->assertStringContainsString(':root[data-color-mode=light] { --store-accent: #3E607B', $auto);
+		$this->assertStringContainsString(':root[data-color-mode=dark] { --store-accent: #8DB4D6', $auto);
+		$this->assertMatchesRegularExpression('/:root\[data-color-mode=light\] \{[^}]*--store-muted: #565F5A/', $auto, 'switching back to light restores the whole light palette');
+		$this->assertSame(array('light', false), PouchThemes::mode(array('store_color_mode' => 'nope')));
+	}
+
+	public function testDeveloperThemesCanSetDarkColors(): void{
+		$this->theme('night', json_encode(array('name' => 'Night', 'base' => 'bold',
+			'colors' => array('sale' => array('label' => 'Sale badge', 'default' => '#B42318')),
+			'dark_colors' => array('background' => '#000000', 'sale' => '#FF8A80', 'unknown' => '#FFFFFF'))));
+		$night = PouchThemes::all($this->dir)['night'];
+		$fields = PouchThemes::colorFields($night, 'dark');
+		$this->assertSame('#000000', $fields['background']['default']);
+		$this->assertSame('#F1F3F5', $fields['text']['default'], 'from Bold\'s dark colors');
+		$this->assertSame('#FF8A80', $fields['sale']['default']);
+		$this->assertArrayNotHasKey('unknown', $fields);
 	}
 }

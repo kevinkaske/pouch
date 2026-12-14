@@ -31,15 +31,20 @@ class AdminThemeController extends AdminController{
 		if(!isset($themes[$values['store_theme']])){
 			$values['store_theme'] = PouchThemes::DEFAULT_THEME;
 		}
-		//Each theme with its color fields, its colors (as typed, for the chosen
-		//theme after an error) and the tokens its swatch and preview start from
+		//Each theme with its light and dark color fields, its colors (as typed, for
+		//the chosen theme after an error) and the tokens its swatch and preview use
 		foreach($themes as $id => $theme){
-			$saved = PouchThemes::colors($theme, $this->settings);
-			$colors = $id === $values['store_theme'] && isset($values['colors']) ? $values['colors'] : $saved;
-			$themes[$id]['color_fields'] = PouchThemes::colorFields($theme);
-			$themes[$id]['colors'] = $colors;
-			$themes[$id]['preview_tokens'] = array_merge(array('--store-radius' => '8px', '--store-button-radius' => '6px', '--store-heading-font' => 'inherit', '--store-heading-weight' => '700', '--store-surface' => '#F6F6F4', '--store-border' => '#DCDFDC', '--store-muted' => '#565F5A'), $theme['tokens'], PouchThemes::colorTokens($theme, count(PouchThemes::checkColors($theme, $colors)) === 0 ? $colors : $saved));
+			foreach(array('light' => 'colors', 'dark' => 'dark_colors') as $mode => $key){
+				$saved = PouchThemes::colors($theme, $this->settings, $mode);
+				$colors = $id === $values['store_theme'] && isset($values[$key]) ? $values[$key] : $saved;
+				$themes[$id][$mode.'_fields'] = PouchThemes::colorFields($theme, $mode);
+				$themes[$id][$mode.'_colors'] = $colors;
+				$themes[$id][$mode.'_tokens'] = PouchThemes::colorTokens($theme, count(PouchThemes::checkColors($theme, $colors, $mode)) === 0 ? $colors : $saved, $mode);
+			}
+			//Layout tokens (corners, fonts) for the preview
+			$themes[$id]['layout_tokens'] = array_diff_key(array_merge(array('--store-radius' => '8px', '--store-button-radius' => '6px', '--store-heading-font' => 'inherit', '--store-heading-weight' => '700'), $theme['tokens']), $themes[$id]['light_tokens']);
 		}
+		$values += array('store_color_mode' => 'light', 'store_color_switch' => '0');
 		$this->values['themes'] = $themes;
 		$this->values['fields'] = $values;
 		$this->values['errors'] = $errors;

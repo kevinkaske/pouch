@@ -35,6 +35,10 @@ $seo_canonical = isset($seo['canonical']) ? appUrl($seo['canonical']) : null;
 		<link rel="icon" href="<?php echo appUrl('/favicon.svg'); ?>" type="image/svg+xml">
 	<?php } ?>
 	<?php echo csrfMetaTag(); ?>
+	<?php if(PouchThemes::mode($settings)[1]){ ?>
+		<?php //A shopper's light or dark choice, applied before the page is drawn so it doesn't flash ?>
+		<script>try{var m=localStorage.getItem('pouch-color-mode');if(m==='light'||m==='dark'){document.documentElement.setAttribute('data-color-mode',m);}}catch(e){}</script>
+	<?php } ?>
 	<?php echo cssTags(); ?>
 	<style><?php echo PouchThemes::css($theme, $settings); ?></style>
 	<?php if($theme['css'] !== null){ ?><link rel="stylesheet" href="<?php echo appUrl('/theme.css?v='.PouchThemes::cssVersion($theme)); ?>"><?php } ?>

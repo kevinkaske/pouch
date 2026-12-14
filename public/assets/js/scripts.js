@@ -263,14 +263,40 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
-  // Theme colors: each theme shows its own color fields, a color picker sits
-  // beside each hex field, and the preview follows what's chosen. The palette
-  // is worked out the same way as PouchThemes::colorTokens on the server.
+  // Storefront light/dark switch: the choice is kept on this device, and set
+  // on <html> early by a script in the page's head so it doesn't flash
+  var modeSwitch = document.querySelector('[data-color-mode-switch]');
+  if (modeSwitch) {
+    var root = document.documentElement;
+    var storeMode = modeSwitch.getAttribute('data-color-mode-switch');
+    var deviceDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var isDark = function () {
+      var chosen = root.getAttribute('data-color-mode');
+      if (chosen) return chosen === 'dark';
+      return storeMode === 'dark' || (storeMode === 'auto' && !!deviceDark && deviceDark.matches);
+    };
+    var show = function () { modeSwitch.setAttribute('aria-pressed', isDark() ? 'true' : 'false'); };
+    modeSwitch.hidden = false;
+    show();
+    modeSwitch.addEventListener('click', function () {
+      var next = isDark() ? 'light' : 'dark';
+      root.setAttribute('data-color-mode', next);
+      try { localStorage.setItem('pouch-color-mode', next); } catch (e) {}
+      show();
+    });
+    if (deviceDark && deviceDark.addEventListener) deviceDark.addEventListener('change', show);
+  }
+
+  // Theme colors: each theme shows its own light and dark color fields, a
+  // color picker sits beside each hex field, and the preview follows what's
+  // chosen. The palette is worked out as PouchThemes::colorTokens does it.
   var colorSection = document.querySelector('[data-theme-colors]');
   if (colorSection) {
     var form = colorSection.closest('form');
     var preview = colorSection.querySelector('[data-theme-preview]');
     var colorsTheme = colorSection.querySelector('input[name=colors_theme]');
+    var modeButtons = colorSection.querySelectorAll('[data-preview-mode]');
+    var previewMode = 'light';
     var hex = function (value) {
       value = String(value || '').trim().toUpperCase();
       if (value && value[0] !== '#') value = '#' + value;
@@ -290,15 +316,26 @@ document.addEventListener('DOMContentLoaded', function () {
       return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     };
     var textOn = function (c) { return contrast(c, '#FFFFFF') >= contrast(c, '#111111') ? '#FFFFFF' : '#111111'; };
-    var tokens = function (defaults, colors) {
-      var t = {};
+    // A palette's tokens: its saved tokens, with what's typed worked in
+    var paletteTokens = function (palette) {
+      var t = JSON.parse(palette.getAttribute('data-tokens'));
+      var defaults = JSON.parse(palette.getAttribute('data-defaults'));
+      var colors = {};
+      var ok = true;
+      palette.querySelectorAll('input[data-color]').forEach(function (input) {
+        var value = hex(input.value);
+        colors[input.getAttribute('data-color')] = value;
+        if (!value) ok = false;
+      });
+      if (!ok) return t;
       var bg = colors.background, text = colors.text, on = textOn(colors.accent);
       t['--store-accent'] = colors.accent;
       t['--store-accent-contrast'] = on;
       t['--store-accent-hover'] = contrast(on, text) >= 4.5 ? text : mix(colors.accent, on === '#FFFFFF' ? '#000000' : '#FFFFFF', 0.2);
       t['--store-background'] = bg;
       t['--store-text'] = text;
-      if (bg !== defaults.background || text !== defaults.text) {
+      var own = palette.getAttribute('data-palette') === 'light' && bg === defaults.background && text === defaults.text;
+      if (!own) {
         var muted = text;
         for (var a = 0.5; a > 0; a -= 0.05) { if (contrast(mix(text, bg, a), bg) >= 4.5) { muted = mix(text, bg, a); break; } }
         t['--store-muted'] = muted;
@@ -315,53 +352,57 @@ document.addEventListener('DOMContentLoaded', function () {
     var update = function () {
       var block = current();
       if (!block) return;
-      var defaults = JSON.parse(block.getAttribute('data-defaults'));
-      var base = JSON.parse(block.getAttribute('data-tokens'));
-      var colors = {};
-      var ok = true;
-      block.querySelectorAll('input[data-color]').forEach(function (input) {
-        colors[input.getAttribute('data-color')] = hex(input.value);
-        if (!colors[input.getAttribute('data-color')]) ok = false;
-      });
-      var all = base;
-      if (ok && colors.accent) {
-        all = Object.assign({}, base);
-        ['--store-muted', '--store-surface', '--store-border', '--store-control-border'].forEach(function (name) {
-          if (defaults.background !== colors.background || defaults.text !== colors.text) delete all[name];
-        });
-        Object.assign(all, tokens(defaults, colors));
-      }
+      var layout = JSON.parse(block.getAttribute('data-layout'));
+      var light = block.querySelector('[data-palette=light]');
+      var palette = block.querySelector('[data-palette=' + previewMode + ']');
+      var all = Object.assign({}, layout, palette ? paletteTokens(palette) : {});
       preview.removeAttribute('style');
       Object.keys(all).forEach(function (name) { preview.style.setProperty(name, all[name]); });
+      // The theme's swatch shows its light colors
       var swatch = form.querySelector('#field-store_theme-' + block.getAttribute('data-colors-for') + ' ~ .theme-swatch');
-      if (swatch) {
-        swatch.style.background = all['--store-background'];
-        swatch.style.setProperty('--swatch-accent', all['--store-accent']);
-        swatch.style.setProperty('--swatch-text', all['--store-text']);
-        swatch.style.setProperty('--swatch-surface', all['--store-surface'] || '#F6F6F4');
+      if (swatch && light) {
+        var l = paletteTokens(light);
+        swatch.style.background = l['--store-background'];
+        swatch.style.setProperty('--swatch-accent', l['--store-accent']);
+        swatch.style.setProperty('--swatch-text', l['--store-text']);
+        swatch.style.setProperty('--swatch-surface', l['--store-surface']);
       }
     };
-    blocks.forEach(function (block) {
-      block.querySelectorAll('.color-input').forEach(function (wrap) {
-        var picker = wrap.querySelector('[data-color-picker]');
-        var field = wrap.querySelector('input[data-color]');
-        picker.hidden = false;
-        picker.addEventListener('input', function () { field.value = picker.value.toUpperCase(); update(); });
-        field.addEventListener('input', function () { var v = hex(field.value); if (v) picker.value = v; update(); });
+    var setPreviewMode = function (mode) {
+      previewMode = mode;
+      modeButtons.forEach(function (button) { button.setAttribute('aria-pressed', button.getAttribute('data-preview-mode') === mode ? 'true' : 'false'); });
+      update();
+    };
+    if (modeButtons.length) {
+      colorSection.querySelector('.theme-preview-modes').hidden = false;
+      modeButtons.forEach(function (button) {
+        button.addEventListener('click', function () { setPreviewMode(button.getAttribute('data-preview-mode')); });
       });
-      var reset = block.querySelector('[data-reset-colors]');
-      if (reset) {
+    }
+    blocks.forEach(function (block) {
+      block.querySelectorAll('[data-palette]').forEach(function (palette) {
+        var mode = palette.getAttribute('data-palette');
+        palette.querySelectorAll('.color-input').forEach(function (wrap) {
+          var picker = wrap.querySelector('[data-color-picker]');
+          var field = wrap.querySelector('input[data-color]');
+          picker.hidden = false;
+          var changed = function () { if (previewMode !== mode) setPreviewMode(mode); else update(); };
+          picker.addEventListener('input', function () { field.value = picker.value.toUpperCase(); changed(); });
+          field.addEventListener('input', function () { var v = hex(field.value); if (v) picker.value = v; changed(); });
+          field.addEventListener('focus', function () { if (previewMode !== mode) setPreviewMode(mode); });
+        });
+        var reset = palette.querySelector('[data-reset-colors]');
         reset.hidden = false;
         reset.addEventListener('click', function () {
-          var defaults = JSON.parse(block.getAttribute('data-defaults'));
-          block.querySelectorAll('.color-input').forEach(function (wrap) {
+          var defaults = JSON.parse(palette.getAttribute('data-defaults'));
+          palette.querySelectorAll('.color-input').forEach(function (wrap) {
             var field = wrap.querySelector('input[data-color]');
             field.value = defaults[field.getAttribute('data-color')];
             wrap.querySelector('[data-color-picker]').value = field.value;
           });
-          update();
+          setPreviewMode(mode);
         });
-      }
+      });
     });
     form.querySelectorAll('input[name=store_theme]').forEach(function (radio) {
       radio.addEventListener('change', function () {

@@ -27,6 +27,7 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 	<section class="card" aria-labelledby="logo-heading">
 		<h2 id="logo-heading">Logo and tab icon</h2>
 		<?php echo storeImageField($view_data['images']['store_logo'], 'store_logo', 'logo', 'Logo', 'Shown in place of your store name in the store header and in emails, up to 44 pixels tall. A PNG with a transparent background works best. Up to 5 MB.', $e); ?>
+		<?php echo storeImageField($view_data['images']['store_logo_dark'], 'store_logo_dark', 'logo_dark', 'Logo for dark mode', 'Optional: shown instead of your logo when your store is dark (see Colors on the Theme page), such as a light version of a dark logo.', $e); ?>
 		<?php echo storeImageField($view_data['images']['store_icon'], 'store_icon', 'icon', 'Tab icon', 'The small icon shown on your store\'s browser tabs and bookmarks, and on phone home screens. A simple square image works best, at least 180 by 180 pixels; other shapes are fitted inside a square. Up to 5 MB.', $e, 'icon'); ?>
 	</section>
 	<section class="card" aria-labelledby="money-heading">

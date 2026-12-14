@@ -11,6 +11,7 @@ final class PouchThemes{
 			'name' => 'Classic',
 			'description' => 'Clean and simple, with a sans-serif face and soft corners.',
 			'tokens' => array(),
+			'dark_colors' => array('accent' => '#8DB4D6', 'background' => '#16181A', 'text' => '#ECEEEC'),
 		),
 		'boutique' => array(
 			'name' => 'Boutique',
@@ -27,6 +28,7 @@ final class PouchThemes{
 				'--store-heading-weight' => '500',
 				'--store-image-ratio' => '4 / 5',
 			),
+			'dark_colors' => array('accent' => '#E2A86B', 'background' => '#1E1B18', 'text' => '#F3ECE2'),
 		),
 		'bold' => array(
 			'name' => 'Bold',
@@ -38,6 +40,7 @@ final class PouchThemes{
 				'--store-button-radius' => '999px',
 				'--store-heading-weight' => '800',
 			),
+			'dark_colors' => array('accent' => '#8AB4F8', 'background' => '#111418', 'text' => '#F1F3F5'),
 		),
 	);
 
@@ -49,6 +52,10 @@ final class PouchThemes{
 		'text' => array('label' => 'Text', 'hint' => 'Headings and body text.'),
 	);
 	const BASE_COLORS = array('accent' => '#3E607B', 'background' => '#FFFFFF', 'text' => '#1F2421');
+	//The rest of the light palette when a theme doesn't set it (as in tokens.css)
+	const BASE_PALETTE = array('--store-muted' => '#565F5A', '--store-surface' => '#F6F6F4', '--store-border' => '#DCDFDC', '--store-control-border' => '#8A928D');
+	//Color modes: the store's palette, or the visitor's device setting
+	const MODES = array('light' => 'Light', 'dark' => 'Dark', 'auto' => 'Match the shopper\'s device');
 	//A developer theme can add up to this many colors of its own
 	const MAX_EXTRA_COLORS = 6;
 	//The error color, and a lighter one for dark backgrounds
@@ -73,6 +80,12 @@ final class PouchThemes{
 			}
 			$base = is_string($manifest['base'] ?? null) && isset(self::BUILT_IN[$manifest['base']]) ? $manifest['base'] : self::DEFAULT_THEME;
 			list($color_defaults, $extra_colors) = self::manifestColors($manifest['colors'] ?? null);
+			$dark_defaults = array();
+			foreach(is_array($manifest['dark_colors'] ?? null) ? $manifest['dark_colors'] : array() as $name => $value){
+				if((isset(self::COLORS[$name]) || isset($extra_colors[$name])) && PouchColor::normalize(is_string($value) ? $value : '') !== null){
+					$dark_defaults[$name] = PouchColor::normalize($value);
+				}
+			}
 			$themes[$id] = array(
 				'name' => mb_substr(trim($manifest['name']), 0, 60),
 				'description' => is_string($manifest['description'] ?? null) ? mb_substr(trim($manifest['description']), 0, 200) : '',
@@ -81,6 +94,7 @@ final class PouchThemes{
 				'dir' => $dir,
 				'css' => is_file($dir.'/theme.css') ? $dir.'/theme.css' : null,
 				'color_defaults' => $color_defaults,
+				'dark_defaults' => $dark_defaults + self::BUILT_IN[$base]['dark_colors'],
 				'extra_colors' => $extra_colors,
 				'lock_colors' => ($manifest['lock_colors'] ?? false) === true,
 			);
@@ -118,7 +132,7 @@ final class PouchThemes{
 	public static function all($themes_dir){
 		$all = array();
 		foreach(self::BUILT_IN as $id => $theme){
-			$all[$id] = $theme + array('base' => $id, 'dir' => null, 'css' => null, 'color_defaults' => array(), 'extra_colors' => array(), 'lock_colors' => false);
+			$all[$id] = $theme + array('base' => $id, 'dir' => null, 'css' => null, 'color_defaults' => array(), 'dark_defaults' => $theme['dark_colors'], 'extra_colors' => array(), 'lock_colors' => false);
 		}
 		$all += self::custom($themes_dir);
 		foreach($all as $id => $theme){
@@ -150,31 +164,37 @@ final class PouchThemes{
 		return $root.'/views/'.$path.'.php';
 	}
 
-	//The colors a theme offers: name => label, hint and default. The main
-	//colors first, then any the theme adds.
-	public static function colorFields(array $theme){
+	//The colors a theme offers in a mode (light or dark): name => label, hint
+	//and default. The main colors first, then any the theme adds.
+	public static function colorFields(array $theme, $mode = 'light'){
 		$fields = array();
 		foreach(self::COLORS as $name => $field){
-			$fields[$name] = $field + array('default' => $theme['color_defaults'][$name] ?? $theme['tokens']['--store-'.$name] ?? self::BASE_COLORS[$name]);
+			$fields[$name] = $field + array('default' => $mode === 'dark'
+				? $theme['dark_defaults'][$name]
+				: $theme['color_defaults'][$name] ?? $theme['tokens']['--store-'.$name] ?? self::BASE_COLORS[$name]);
 		}
-		return $fields + $theme['extra_colors'];
+		foreach($theme['extra_colors'] as $name => $field){
+			$fields[$name] = array_merge($field, $mode === 'dark' && isset($theme['dark_defaults'][$name]) ? array('default' => $theme['dark_defaults'][$name]) : array());
+		}
+		return $fields;
 	}
 
-	//Each theme's saved colors: theme id => name => #RRGGBB
-	public static function savedColors(array $settings){
-		$saved = json_decode((string)($settings['theme_colors'] ?? ''), true);
+	//Each theme's saved colors in a mode: theme id => name => #RRGGBB
+	public static function savedColors(array $settings, $mode = 'light'){
+		$saved = json_decode((string)($settings[$mode === 'dark' ? 'theme_colors_dark' : 'theme_colors'] ?? ''), true);
 		return is_array($saved) ? $saved : array();
 	}
 
-	//The colors a store uses with $theme: what was saved for it, else the
-	//theme's defaults. A theme that hasn't been saved yet keeps the store's accent
-	//unless it has one of its own. A theme with lock_colors always uses its own.
-	public static function colors(array $theme, array $settings){
-		$saved = $theme['lock_colors'] ? null : (self::savedColors($settings)[$theme['id']] ?? null);
+	//The colors a store uses with $theme in a mode: what was saved for it, else
+	//the theme's defaults. A theme whose light colors haven't been saved yet
+	//keeps the store's accent unless it has one of its own. A theme with
+	//lock_colors always uses its own.
+	public static function colors(array $theme, array $settings, $mode = 'light'){
+		$saved = $theme['lock_colors'] ? null : (self::savedColors($settings, $mode)[$theme['id']] ?? null);
 		$colors = array();
-		foreach(self::colorFields($theme) as $name => $field){
+		foreach(self::colorFields($theme, $mode) as $name => $field){
 			$value = is_array($saved) ? PouchColor::normalize($saved[$name] ?? '') : null;
-			if($value === null && $saved === null && $name === 'accent' && !$theme['lock_colors'] && !isset($theme['color_defaults']['accent'])){
+			if($value === null && $saved === null && $mode === 'light' && $name === 'accent' && !$theme['lock_colors'] && !isset($theme['color_defaults']['accent'])){
 				$value = PouchColor::normalize($settings['store_accent'] ?? '');
 			}
 			$colors[$name] = $value ?? $field['default'];
@@ -182,11 +202,11 @@ final class PouchThemes{
 		return $colors;
 	}
 
-	//The --store-* tokens for a set of colors. With the theme's own background
-	//and text, its muted, surface and border colors are kept; with others they're
-	//worked out from the background and text.
-	public static function colorTokens(array $theme, array $colors){
-		$fields = self::colorFields($theme);
+	//Every --store-* color token for a set of colors. In light mode with the
+	//theme's own background and text, its muted, surface and border colors are
+	//kept; otherwise they're worked out from the background and text.
+	public static function colorTokens(array $theme, array $colors, $mode = 'light'){
+		$fields = self::colorFields($theme, $mode);
 		$background = $colors['background'];
 		$text = $colors['text'];
 		$on_accent = PouchColor::textOn($colors['accent']);
@@ -198,13 +218,17 @@ final class PouchThemes{
 			'--store-background' => $background,
 			'--store-text' => $text,
 		);
-		if($background !== $fields['background']['default'] || $text !== $fields['text']['default']){
+		if($mode === 'light' && $background === $fields['background']['default'] && $text === $fields['text']['default']){
+			foreach(self::BASE_PALETTE as $name => $value){
+				$tokens[$name] = $theme['tokens'][$name] ?? $value;
+			}
+		}else{
 			$tokens['--store-muted'] = self::mutedFor($text, $background);
 			$tokens['--store-surface'] = PouchColor::mix($background, $text, 0.05);
 			$tokens['--store-border'] = PouchColor::mix($background, $text, 0.15);
 			$tokens['--store-control-border'] = PouchColor::readableMix($background, $text, $background, 3, 0.35);
 		}
-		//Dark backgrounds get light form controls and scrollbars from the browser
+		//Dark backgrounds get dark form controls and scrollbars from the browser
 		$tokens['--store-color-scheme'] = PouchColor::textOn($background) === '#FFFFFF' ? 'dark' : 'light';
 		$tokens['--store-danger'] = PouchColor::contrastRatio(self::DANGER[0], $background) >= PouchColor::contrastRatio(self::DANGER[1], $background) ? self::DANGER[0] : self::DANGER[1];
 		foreach($theme['extra_colors'] as $name => $field){
@@ -225,13 +249,15 @@ final class PouchThemes{
 		return $text;
 	}
 
-	//Problems with a set of colors for $theme: error key (color_<name>) => message
-	public static function checkColors(array $theme, array $colors){
+	//Problems with a set of colors for $theme: error key (color_<name>, or
+	//dark_color_<name>) => message
+	public static function checkColors(array $theme, array $colors, $mode = 'light'){
 		$errors = array();
-		$fields = self::colorFields($theme);
-		foreach($fields as $name => $field){
+		$prefix = $mode === 'dark' ? 'dark_color_' : 'color_';
+		$which = $mode === 'dark' ? ' (dark)' : '';
+		foreach(self::colorFields($theme, $mode) as $name => $field){
 			if(PouchColor::normalize($colors[$name] ?? '') === null){
-				$errors['color_'.$name] = 'Enter '.strtolower($field['label']).' as a hex color, such as #3E607B.';
+				$errors[$prefix.$name] = 'Enter '.strtolower($field['label']).$which.' as a hex color, such as #3E607B.';
 			}
 		}
 		if(count($errors) > 0){
@@ -242,30 +268,55 @@ final class PouchThemes{
 		};
 		$background = $colors['background'];
 		if(PouchColor::contrastRatio($colors['text'], $background) < 4.5){
-			$errors['color_text'] = 'Text needs a contrast of at least 4.5:1 with the background to be easy to read (this is '.$ratio($colors['text'], $background).'). Choose a darker or lighter text color.';
+			$errors[$prefix.'text'] = 'Text'.$which.' needs a contrast of at least 4.5:1 with the background to be easy to read (this is '.$ratio($colors['text'], $background).'). Choose a darker or lighter text color.';
 		}
 		if(PouchColor::contrastRatio($colors['accent'], $background) < 4.5){
-			$errors['color_accent'] = 'Links use the accent color, so it needs a contrast of at least 4.5:1 with the background (this is '.$ratio($colors['accent'], $background).'). Choose a darker or lighter accent.';
+			$errors[$prefix.'accent'] = 'Links use the accent color, so the accent'.$which.' needs a contrast of at least 4.5:1 with the background (this is '.$ratio($colors['accent'], $background).'). Choose a darker or lighter accent.';
 		}elseif(PouchColor::contrastRatio($colors['accent'], PouchColor::textOn($colors['accent'])) < 4.5){
-			$errors['color_accent'] = 'Button text wouldn\'t be easy to read on this accent color. Choose a darker or lighter accent.';
+			$errors[$prefix.'accent'] = 'Button text wouldn\'t be easy to read on this accent color'.$which.'. Choose a darker or lighter accent.';
 		}
 		foreach($theme['extra_colors'] as $name => $field){
 			if(PouchColor::contrastRatio($colors[$name], $background) < 3){
-				$errors['color_'.$name] = $field['label'].' needs a contrast of at least 3:1 with the background to stand out (this is '.$ratio($colors[$name], $background).').';
+				$errors[$prefix.$name] = $field['label'].$which.' needs a contrast of at least 3:1 with the background to stand out (this is '.$ratio($colors[$name], $background).').';
 			}
 		}
 		return $errors;
 	}
 
-	//The :root rule with the theme's tokens and the store's colors
+	//The store's color mode (light, dark or auto) and whether shoppers get a switch
+	public static function mode(array $settings){
+		$mode = $settings['store_color_mode'] ?? 'light';
+		return array(isset(self::MODES[$mode]) ? $mode : 'light', ($settings['store_color_switch'] ?? '0') === '1');
+	}
+
+	//The theme's tokens and the store's colors as CSS. The store's mode sets the
+	//palette shown first; "auto" follows the visitor's device; with the switch,
+	//a data-color-mode attribute on <html> (set from the visitor's choice) wins.
+	//The dark-mode logo, when there is one, shows wherever the dark palette does.
 	public static function css(array $theme, array $settings){
-		$tokens = array_merge($theme['tokens'], self::colorTokens($theme, self::colors($theme, $settings)));
-		$rules = array();
-		foreach($tokens as $name => $value){
-			//Values come from this file, or a hex color checked on save
-			$rules[] = $name.': '.str_replace(array('<', '>', '{', '}', ';'), '', $value);
+		list($mode, $switch) = self::mode($settings);
+		$light = self::colorTokens($theme, self::colors($theme, $settings, 'light'), 'light');
+		$dark = self::colorTokens($theme, self::colors($theme, $settings, 'dark'), 'dark');
+		$rule = function($selector, array $tokens){
+			$rules = array();
+			foreach($tokens as $name => $value){
+				//Values come from this file, or a hex color checked on save
+				$rules[] = $name.': '.str_replace(array('<', '>', '{', '}', ';'), '', $value);
+			}
+			return $selector.' { '.implode('; ', $rules).'; }';
+		};
+		$logos = function($selector, $dark_mode){
+			return ' '.$selector.' .store-logo-light { display: '.($dark_mode ? 'none' : 'block').'; } '.$selector.' .store-logo-dark { display: '.($dark_mode ? 'block' : 'none').'; }';
+		};
+		$css = $rule(':root', array_merge($theme['tokens'], $mode === 'dark' ? $dark : $light)).$logos(':root', $mode === 'dark');
+		if($mode === 'auto'){
+			$css .= ' @media (prefers-color-scheme: dark) { '.$rule(':root:not([data-color-mode])', $dark).$logos(':root:not([data-color-mode])', true).' }';
 		}
-		return ':root { '.implode('; ', $rules).'; }';
+		if($switch){
+			$css .= ' '.$rule(':root[data-color-mode=light]', $light).$logos(':root[data-color-mode=light]', false);
+			$css .= ' '.$rule(':root[data-color-mode=dark]', $dark).$logos(':root[data-color-mode=dark]', true);
+		}
+		return $css;
 	}
 
 	//A version for theme.css's URL, so browsers can keep it until it changes
@@ -274,8 +325,9 @@ final class PouchThemes{
 	}
 
 	//Validates the theme form against the store's current $settings. Returns
-	//array($clean, $errors). $clean['colors'] is the chosen theme's colors as
-	//entered, for showing the form again; theme_colors and store_accent are saved.
+	//array($clean, $errors). $clean['colors'] and $clean['dark_colors'] are the
+	//chosen theme's colors as entered, for showing the form again; theme_colors,
+	//theme_colors_dark, store_accent and the color mode are saved.
 	//Colors count only when colors_theme says they were shown for the chosen
 	//theme: switching theme without the page's script keeps that theme's colors.
 	public static function validate(array $input, $themes_dir, array $settings = array()){
@@ -288,22 +340,32 @@ final class PouchThemes{
 			$clean['store_theme'] = self::DEFAULT_THEME;
 		}
 		$theme = $all[$clean['store_theme']];
-		$colors = self::colors($theme, $settings);
-		$entered = is_array($input['colors'] ?? null) ? $input['colors'] : array();
-		if(!$theme['lock_colors'] && ($input['colors_theme'] ?? null) === $theme['id']){
-			foreach($colors as $name => $value){
-				$typed = is_string($entered[$name] ?? null) ? $entered[$name] : '';
-				$colors[$name] = PouchColor::normalize($typed) ?? PouchText::input($typed);
+		//Colors count only when they were shown for the chosen theme
+		$shown = !$theme['lock_colors'] && ($input['colors_theme'] ?? null) === $theme['id'];
+		foreach(array('light' => 'colors', 'dark' => 'dark_colors') as $mode => $field){
+			$colors = self::colors($theme, $settings, $mode);
+			$entered = is_array($input[$field] ?? null) ? $input[$field] : array();
+			if($shown){
+				foreach($colors as $name => $value){
+					//A color that wasn't sent keeps its value
+					if(!array_key_exists($name, $entered)){
+						continue;
+					}
+					$typed = is_string($entered[$name]) ? $entered[$name] : '';
+					$colors[$name] = PouchColor::normalize($typed) ?? PouchText::input($typed);
+				}
+				$errors += self::checkColors($theme, $colors, $mode);
 			}
-			$errors += self::checkColors($theme, $colors);
+			$clean[$field] = $colors;
+			$saved = self::savedColors($settings, $mode);
+			if(!$theme['lock_colors']){
+				$saved[$theme['id']] = $colors;
+			}
+			$clean[$mode === 'dark' ? 'theme_colors_dark' : 'theme_colors'] = json_encode($saved);
 		}
-		$clean['colors'] = $colors;
-		$saved = self::savedColors($settings);
-		if(!$theme['lock_colors']){
-			$saved[$theme['id']] = $colors;
-		}
-		$clean['theme_colors'] = json_encode($saved);
-		$clean['store_accent'] = $colors['accent'];
+		$clean['store_accent'] = $clean['colors']['accent'];
+		$clean['store_color_mode'] = is_string($input['store_color_mode'] ?? null) && isset(self::MODES[$input['store_color_mode']]) ? $input['store_color_mode'] : 'light';
+		$clean['store_color_switch'] = !empty($input['store_color_switch']) ? '1' : '0';
 		$labels = array('hero_heading' => 'the heading', 'hero_text' => 'the text', 'hero_button' => 'the button label', 'footer_text' => 'the footer text');
 		foreach(self::LIMITS as $field => $max){
 			$clean[$field] = PouchText::input($input[$field] ?? '');

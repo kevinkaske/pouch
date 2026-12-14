@@ -5,6 +5,10 @@ each release says how to upgrade.
 
 ## Unreleased
 
+- Dark mode: every theme has dark colors too, with its own defaults, which merchants can change on the Theme page
+  (with a light/dark preview). Choose whether the store is light, dark, or follows each shopper's device, and
+  optionally show a light/dark switch in the header that remembers the shopper's choice. Settings has an optional
+  logo for dark mode. Developer themes can set `dark_colors` in theme.json.
 - Themes: choose a theme's accent, background and text colors, with a live preview. Each theme keeps its own colors,
   and Pouch works out the rest of the palette (muted text, panels, borders, form fields), so dark stores work too.
   Colors that would be hard to read are refused. Developer themes can set their default colors, add colors of their

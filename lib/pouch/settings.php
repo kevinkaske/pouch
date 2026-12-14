@@ -35,10 +35,16 @@ final class PouchSettings{
 		//Logo and tab icon (Settings page, PouchStoreImages)
 		'store_logo' => '',
 		'store_icon' => '',
+		//Shown instead of the logo where the store is dark
+		'store_logo_dark' => '',
 		//The accent of the theme in use, kept here for emails
 		'store_accent' => '#3E607B',
 		//Each theme's colors, as chosen on the Theme page: JSON, theme id => name => #RRGGBB
 		'theme_colors' => '',
+		'theme_colors_dark' => '',
+		//light, dark or auto (the visitor's device), and a switch for shoppers
+		'store_color_mode' => 'light',
+		'store_color_switch' => '0',
 		'show_powered_by' => '1',
 		//Theme (admin Theme page, PouchThemes)
 		'store_theme' => 'classic',

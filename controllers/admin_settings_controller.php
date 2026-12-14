@@ -11,7 +11,7 @@ class AdminSettingsController extends AdminController{
 	}
 
 	//The logo and tab icon: setting => file field
-	const IMAGES = array('store_logo' => 'logo', 'store_icon' => 'icon');
+	const IMAGES = array('store_logo' => 'logo', 'store_logo_dark' => 'logo_dark', 'store_icon' => 'icon');
 
 	//POST /admin/settings/update, multipart with optional logo and icon files
 	function update(){
