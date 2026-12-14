@@ -1,0 +1,5 @@
+# Serve the static site inside the studio's PHP application.
+RewriteEngine On
+DirectorySlash On
+DirectoryIndex disabled
+DirectoryIndex index.html
