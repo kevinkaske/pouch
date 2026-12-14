@@ -173,7 +173,9 @@ final class PouchPluginRequest{
 		if(strlen($body) > self::MAX_BODY){
 			return null;
 		}
-		list($username, $password) = self::basicAuth($_SERVER['PHP_AUTH_USER'] ?? null, $_SERVER['PHP_AUTH_PW'] ?? null, $headers['authorization'] ?? null);
+		//Apache can hand the header over as REDIRECT_HTTP_AUTHORIZATION after a rewrite
+		$authorization = $headers['authorization'] ?? (isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION']) ? (string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION'] : null);
+		list($username, $password) = self::basicAuth($_SERVER['PHP_AUTH_USER'] ?? null, $_SERVER['PHP_AUTH_PW'] ?? null, $authorization);
 		return new self($_SERVER['REQUEST_METHOD'] ?? 'GET', $_GET, $headers, $body, $username, $password);
 	}
 

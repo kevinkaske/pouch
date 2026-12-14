@@ -18,6 +18,10 @@
 # Emails saved in development (when MAIL_DSN isn't set)
 /storage/
 
+# Plugins are installed here from their own repositories (see docs/PLUGINS.md)
+/plugins/*
+!/plugins/README.md
+
 # Tooling
 /.phpunit.cache/
 .DS_Store

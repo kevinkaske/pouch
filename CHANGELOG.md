@@ -9,9 +9,9 @@ each release says how to upgrade.
   and set up under **Admin → Plugins**. Plugins can act on store events (the webhook events, retried when they fail),
   answer requests at `/plugins/{id}`, and keep settings and state. See docs/PLUGINS.md. Run the new migration
   (`vendor/bin/phinx migrate`), and schedule the `run_plugin_events` job if you use a plugin that listens for events.
-- ShipStation plugin: connect the store to ShipStation as a Custom Store. ShipStation downloads paid orders that need
-  shipping, and when it makes a label, the order is marked fulfilled with the carrier, tracking number and a tracking
-  link, and the customer is emailed (optional).
+  Plugins live in their own repositories and are cloned into `plugins/`, which git ignores. The first is
+  [ShipStation](https://github.com/kevinkaske/pouch_shipstation): ShipStation downloads paid orders that need shipping,
+  and when it makes a label, the order is marked fulfilled with tracking.
 - Admin: a dark mode. Each admin chooses Light, Dark or Match your device under **Your account → Appearance**, or
   flips between light and dark with the switch at the bottom of the sidebar. Badge,
   message and button colors are now tokens with dark versions; see the Dark mode section of docs/BRANDING.md.

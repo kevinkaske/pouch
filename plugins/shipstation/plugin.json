@@ -1,8 +1,0 @@
-{
-	"name": "ShipStation",
-	"description": "Sends paid orders to ShipStation to print labels, and marks them fulfilled, with tracking, when ShipStation ships them.",
-	"version": "1.0.0",
-	"author": "Pouch",
-	"url": "https://www.shipstation.com",
-	"class": "ShipStationPlugin"
-}

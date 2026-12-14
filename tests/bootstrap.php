@@ -8,6 +8,7 @@ foreach(array('money', 'text', 'weight', 'settings', 'totals', 'discounts', 'gif
 }
 //Tests send no webhooks over the network; queued events stay in the database
 PouchWebhooks::$deliver_on_shutdown = false;
-//Plugin events wait for PouchPlugins::retry() too; tests use the bundled plugins
+//Plugin events wait for PouchPlugins::retry() too. Tests use the plugins in
+//tests/fixtures, not the ones installed in plugins/.
 PouchPlugins::$run_on_shutdown = false;
-PouchPlugins::$dir = ROOT.'/plugins';
+PouchPlugins::$dir = ROOT.'/tests/fixtures/plugins';

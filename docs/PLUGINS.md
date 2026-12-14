@@ -7,15 +7,18 @@ Plugins add features to a Pouch store without changing Pouch's code. A plugin ca
 - **Have settings** that the store owner fills in under **Admin → Plugins**.
 - **Keep a little state**, such as when it last synced.
 
-Pouch comes with one plugin, [ShipStation](#shipstation). It's off until an owner turns it on.
+Plugins aren't part of Pouch: each comes from its own repository. For example,
+[ShipStation](https://github.com/kevinkaske/pouch_shipstation) connects a store to ShipStation as a Custom Store.
 
 > **Plugins are PHP code that runs inside Pouch, with the same access as Pouch.** They can read and change every
 > order and customer. Only install plugins you trust, from people you trust.
 
 ## Installing a plugin
 
-1. Put the plugin's folder in `plugins/`, for example `plugins/shipstation/`. The folder name is the plugin's id:
-   lowercase letters, numbers and dashes.
+1. Put the plugin's folder in `plugins/`, usually by cloning its repository, for example
+   `git clone https://github.com/kevinkaske/pouch_shipstation.git plugins/shipstation`. The folder name is the
+   plugin's id (lowercase letters, numbers and dashes), so use the name the plugin's instructions give. Git ignores
+   `plugins/`, so installed plugins aren't committed with Pouch.
 2. In the admin, open **Plugins**, choose the plugin, fill in its settings and choose **Turn on**.
 
 Only store owners can see the Plugins page. Turning a plugin off keeps its settings. If a plugin can't be loaded (its
@@ -179,46 +182,11 @@ $plugin = new OrderAlertsPlugin('order-alerts', array('name' => 'Order alerts'),
 $response = $plugin->handleRequest(new PouchPluginRequest('GET', array('name' => 'Pat')), new PouchPluginContext($db, 'order-alerts', array(), array()));
 ```
 
-Pouch's own tests do this for the ShipStation plugin, in `tests/Unit/ShipStationTest.php` and
-`tests/Integration/ShipStationOrdersTest.php`.
+The [ShipStation plugin](https://github.com/kevinkaske/pouch_shipstation) has tests that do this, run with Pouch's
+PHPUnit and test database. Copy its `tests/bootstrap.php` to load Pouch from a plugin's own repository.
 
-## ShipStation
+### Publishing a plugin
 
-The ShipStation plugin connects the store to [ShipStation](https://www.shipstation.com) as a **Custom Store**:
+Keep each plugin in its own repository, with `plugin.json` and `plugin.php` at the top, so it can be cloned straight
+into `plugins/`. Say in its README which folder name to clone it as.
 
-- ShipStation downloads paid orders that need shipping from the store. It gets the items, with SKUs, weights, pictures
-  and options; the shipping address; and the shipping method that was chosen.
-- When you make a label in ShipStation, ShipStation tells the store. The order is marked fulfilled, with the carrier,
-  tracking number and a tracking link for USPS, UPS, FedEx and DHL. The customer gets the "Your order has shipped"
-  email, unless you turn that off.
-
-To set it up:
-
-1. In the admin, open **Plugins → ShipStation**. Choose a username and a password (at least 16 characters), save, and
-   choose **Turn on**.
-2. In ShipStation, open **Settings → Selling Channels → Store Setup**, choose **Connect a Store**, then
-   **Custom Store**.
-3. Paste the **URL to custom XML page** from the plugin's page, and enter the same username and password.
-4. Enter the order statuses as Pouch names them:
-
-   | ShipStation | Pouch |
-   | --- | --- |
-   | Awaiting Payment | `pending` |
-   | Awaiting Shipment | `paid` |
-   | Shipped | `fulfilled` |
-   | Cancelled | `cancelled` |
-   | On-Hold | `on-hold` (Pouch doesn't use it) |
-
-5. Test the connection and connect.
-
-ShipStation downloads orders on its own schedule. Choose **Update All Stores** in ShipStation to fetch them now. The
-plugin's page shows when ShipStation last downloaded orders and last sent a shipment.
-
-Notes:
-
-- The store must be reachable from the internet over `https://`, so ShipStation can call it.
-- Only orders that are paid (or were paid and then cancelled) and have something to ship are sent. Downloads and gift
-  cards are left off the item list. A discount is sent as a negative line so the items add up to the order total.
-- Weights are sent in grams, from each product or variant as it is now.
-- Orders are matched by their order number. If ShipStation reports a shipment for an order that's unpaid or cancelled,
-  Pouch leaves the order as it is, notes the shipment on the order's timeline, and tells ShipStation it was refused.

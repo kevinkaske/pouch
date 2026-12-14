@@ -89,8 +89,8 @@ management — together in one small, approachable application you host yourself
 - Add features without changing Pouch's code. A plugin can act on store events (such as an order being paid), answer
   requests from other services, and have settings that store owners fill in under Plugins. See
   [docs/PLUGINS.md](docs/PLUGINS.md).
-- Comes with a ShipStation plugin: ShipStation downloads paid orders to print labels, and each order is marked
-  fulfilled, with tracking, when it ships.
+- Plugins live in their own repositories. For example, [ShipStation](https://github.com/kevinkaske/pouch_shipstation)
+  downloads paid orders to print labels, and each order is marked fulfilled, with tracking, when it ships.
 
 **Customer accounts**
 - Optional: shoppers sign in with a one-time link sent by email, with no password to remember. Guest checkout stays.
@@ -339,7 +339,7 @@ pouch/
 ├── lib/pouch/           # Pouch's business logic: cart, orders, catalog, money, settings…
 ├── migrations/          # Database schema (Phinx)
 ├── pages/               # 404 and 500 pages
-├── plugins/             # Plugins, such as shipstation/ (see docs/PLUGINS.md)
+├── plugins/             # Installed plugins, each from its own repository (see docs/PLUGINS.md)
 ├── sample/              # Sample catalog images, and make-images.mjs, which draws them
 ├── public/              # Web root: index.php, CSS, JavaScript, images, uploads
 │   ├── assets/css/      # tokens.css (design tokens), base, admin and store styles
