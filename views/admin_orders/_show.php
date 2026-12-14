@@ -121,6 +121,14 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 							<div class="muted"><?php echo h(formatDate($r['created_at'])); ?> · <?php echo $r['method'] === 'manual' ? 'Paid back outside Pouch' : ($r['method'] === PouchRefunds::STORE_CREDIT ? 'Store credit on gift card <a href="'.appUrl('/admin/gift-cards/'.(int)$r['gift_card_id']).'">…'.h($r['gift_card_last4']).'</a>' : h((PouchPayments::provider($r['method'], $config) ? PouchPayments::provider($r['method'], $config)->name() : $r['method'])).($r['provider_reference'] ? ' <code>'.h($r['provider_reference']).'</code>' : '')); ?><?php if($r['admin_name'] !== null){ ?> · <?php echo h($r['admin_name']); ?><?php } ?></div>
 							<?php if(count($r['items']) > 0){ ?><div>Returned <?php echo h(implode(', ', array_map(function($i){ return $i['quantity'].' × '.$i['name'].($i['variant_name'] ? ' ('.$i['variant_name'].')' : ''); }, $r['items']))); ?><?php echo $r['restocked'] ? ', back in stock' : ''; ?></div><?php } ?>
 							<?php if($r['reason'] !== null){ ?><div class="muted"><?php echo h($r['reason']); ?></div><?php } ?>
+							<?php if(PouchRoles::can($application_data['admin']['role'], 'admin_orders', 'resolve_refund') && $r['resend_stopped_at'] !== null && PouchRefunds::awaitingProvider($r)){ ?>
+								<form class="refund-resolve" method="post" action="<?php echo appUrl('/admin/orders/resolve-refund/'.(int)$r['id']); ?>">
+									<?php echo csrfField(); ?>
+									<p>Pouch didn't hear back about this refund and can't safely send it again. Check the payment with the provider, then say what happened:</p>
+									<button class="button" type="submit" name="went_through" value="1">It went through</button>
+									<button class="button button-secondary" type="submit" name="went_through" value="0">It didn't go through</button>
+								</form>
+							<?php } ?>
 						</li>
 					<?php } ?>
 				</ul>

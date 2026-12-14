@@ -146,6 +146,7 @@ $config['routes'] = array(
 	array('/admin/orders/status/:id', 'admin_orders', 'status'),
 	array('/admin/orders/refund/:id', 'admin_orders', 'refund'),
 	array('/admin/orders/refund/create/:id', 'admin_orders', 'create_refund'),
+	array('/admin/orders/resolve-refund/:id', 'admin_orders', 'resolve_refund'),
 	array('/admin/orders/tracking/:id', 'admin_orders', 'tracking'),
 	array('/admin/orders/note/:id', 'admin_orders', 'note'),
 

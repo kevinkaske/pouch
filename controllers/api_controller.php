@@ -660,13 +660,8 @@ class ApiController extends ApplicationController{
 		if($error !== null){
 			$this->error(502, 'refund_failed', $error);
 		}
-		if($request !== null){
-			PouchReturns::markRefunded($this->db, $request['id'], $refund_id);
-		}
+		//The return is closed and the customer emailed with the refund itself
 		PouchOrders::addEvent($this->db, $order['id'], 'refund', 'Refund made through the API ('.$this->key['name'].').');
-		if($clean['notify']){
-			$this->notify('orderRefunded', $refund_id, $code);
-		}
 		foreach(PouchRefunds::forOrder($this->db, $order['id']) as $refund){
 			if((int)$refund['id'] === (int)$refund_id){
 				$data = PouchApi::refund($refund);

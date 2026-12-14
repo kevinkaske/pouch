@@ -5,6 +5,7 @@ require_once __DIR__.'/DatabaseTestCase.php';
 final class FakeRefundProvider implements PouchPaymentProvider, PouchRefundingProvider{
 	public $calls = array();
 	public $fail = false;
+	public $no_answer = false;
 	public function id(): string{ return 'fake'; }
 	public function name(): string{ return 'FakePay'; }
 	public function isConfigured(): bool{ return true; }
@@ -13,6 +14,9 @@ final class FakeRefundProvider implements PouchPaymentProvider, PouchRefundingPr
 	public function dashboardUrl(string $payment_reference): ?string{ return null; }
 	public function refund(string $payment_reference, int $amount_cents, string $idempotency_key): array{
 		$this->calls[] = array($payment_reference, $amount_cents, $idempotency_key);
+		if($this->no_answer){
+			throw new PouchPaymentUnknownException('Timed out.');
+		}
 		if($this->fail){
 			throw new PouchPaymentException('Card issuer said no.');
 		}
@@ -241,5 +245,88 @@ final class RefundsTest extends DatabaseTestCase{
 		}finally{
 			PouchPayments::$extra = array();
 		}
+	}
+
+	public function testAnUnansweredRefundStaysSetAsideAndARefusedOneIsFreed(): void{
+		$provider = new FakeRefundProvider();
+		PouchPayments::$extra = array('fake' => $provider);
+		try{
+			$order = $this->paidOrder('fake');
+			$provider->no_answer = true;
+			list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '10.00'));
+			list($id, $error) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+			$this->assertNull($error);
+			$this->db->where('id', $id);
+			$refund = $this->db->getOne('refunds');
+			$this->assertTrue(PouchRefunds::awaitingProvider($refund), 'it may have gone through');
+			$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents']);
+
+			//The job sends it again later and the provider says no: now it's freed
+			$this->db->where('id', $id);
+			$this->db->update('refunds', array('created_at' => date('Y-m-d H:i:s', time() - 3600)));
+			$provider->no_answer = false;
+			$provider->fail = true;
+			$this->assertSame(0, PouchRefunds::resendStale($this->db, array(), PouchSettings::DEFAULTS));
+			$this->db->where('id', $id);
+			$this->assertSame('failed', $this->db->getValue('refunds', 'status'));
+			$this->assertSame(0, (int)$this->order((int)$order['id'])['refunded_cents']);
+		}finally{
+			PouchPayments::$extra = array();
+		}
+	}
+
+	public function testALateFailureCantUndoARefundThatWentThrough(): void{
+		$provider = new FakeRefundProvider();
+		PouchPayments::$extra = array('fake' => $provider);
+		try{
+			$order = $this->paidOrder('fake');
+			list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '10.00'));
+			list($id) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+			$fail = new ReflectionMethod('PouchRefunds', 'fail');
+			$this->assertFalse($fail->invoke(null, $this->db, $id));
+			$this->db->where('id', $id);
+			$this->assertSame('succeeded', $this->db->getValue('refunds', 'status'));
+			$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents']);
+		}finally{
+			PouchPayments::$extra = array();
+		}
+	}
+
+	public function testTheMerchantSettlesARefundTooOldToSendAgain(): void{
+		$order = $this->paidOrder('fake');
+		$mug = $this->itemId($order, $this->mug);
+		$stuck = function() use ($order, $mug){
+			$id = (int)$this->db->insert('refunds', array('order_id' => $order['id'], 'amount_cents' => 1000, 'method' => 'fake', 'status' => 'pending', 'restocked' => 1,
+				'resend_stopped_at' => date('Y-m-d H:i:s'), 'created_at' => date('Y-m-d H:i:s', time() - 86400 * 2)));
+			$this->db->insert('refund_items', array('refund_id' => $id, 'order_item_id' => $mug, 'quantity' => 1));
+			$this->db->where('id', $id);
+			return $this->db->getOne('refunds');
+		};
+		$before = $this->inventory($this->mug);
+		$made = $stuck();
+		$this->assertTrue(PouchRefunds::resolve($this->db, $made, true, null));
+		$this->assertSame($before + 1, $this->inventory($this->mug), 'finished like any refund');
+		$this->assertFalse(PouchRefunds::resolve($this->db, $made, false, null), 'once');
+
+		$not_made = $stuck();
+		$this->assertTrue(PouchRefunds::resolve($this->db, $not_made, false, null));
+		$this->db->where('id', $not_made['id']);
+		$this->assertSame('failed', $this->db->getValue('refunds', 'status'));
+		$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents'], 'only the one that was made');
+	}
+
+	public function testARefundForAReturnClosesItAndEmailsTheCustomerWithTheRefund(): void{
+		$order = $this->paidOrder();
+		$mug = $this->itemId($order, $this->mug);
+		$request = (int)$this->db->insert('return_requests', array('order_id' => $order['id'], 'status' => 'approved', 'refund_to' => 'original',
+			'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')));
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '10.00', 'quantity' => array($mug => '1'), 'notify' => '1'));
+		$clean['return_request_id'] = $request;
+		list($id) = PouchRefunds::create($this->db, $order, $clean, null, null);
+		$this->db->where('id', $request);
+		$this->assertSame('refunded', $this->db->getValue('return_requests', 'status'));
+		$this->db->where('to_email', $order['email']);
+		$this->db->where('subject', 'Your refund%', 'LIKE');
+		$this->assertSame(1, (int)$this->db->getValue('email_messages', 'COUNT(*)'));
 	}
 }

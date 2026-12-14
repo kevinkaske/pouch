@@ -157,17 +157,18 @@ final class PouchNotifications{
 
 	//After a refund or return made in the admin
 	//$gift_card_code is the code of a new gift card the refund went on, if any
-	public static function orderRefunded($db, $refund_id, $gift_card_code, array $settings, array $config){
+	//With $queue, the email is only saved (PouchMail::queue). Returns the message's id, or null.
+	public static function orderRefunded($db, $refund_id, $gift_card_code, array $settings, array $config, $queue = false){
 		$db->where('id', (int)$refund_id);
 		$refund = $db->getOne('refunds');
 		if(!$refund){
-			return;
+			return null;
 		}
 		list($order) = self::load($db, $refund['order_id']);
 		$subject = (int)$refund['amount_cents'] > 0
 			? 'Your refund for '.$settings['store_name'].' order '.$order['number']
 			: 'Your return for '.$settings['store_name'].' order '.$order['number'];
-		PouchMail::send($db, $order['email'], $subject, 'order_refunded', array(
+		return PouchMail::{$queue ? 'queue' : 'send'}($db, $order['email'], $subject, 'order_refunded', array(
 			'order' => $order,
 			'refund' => $refund,
 			'returned' => PouchRefunds::items($db, $refund_id),

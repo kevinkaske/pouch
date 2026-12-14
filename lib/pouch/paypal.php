@@ -291,6 +291,9 @@ final class PouchPayPalPayments implements PouchPaymentProvider, PouchRefundingP
 		list($status, $refund) = $this->request('POST', '/v2/payments/captures/'.$payment_reference.'/refund', array(
 			'amount' => array('currency_code' => $capture['amount']['currency_code'], 'value' => PouchMoney::toDecimalString($amount_cents)),
 		), array('PayPal-Request-Id' => $idempotency_key));
+		if($status >= 500){
+			throw new PouchPaymentUnknownException($this->problem($refund));
+		}
 		if($status !== 200 && $status !== 201){
 			throw new PouchPaymentException($this->problem($refund));
 		}
@@ -368,7 +371,7 @@ final class PouchPayPalPayments implements PouchPaymentProvider, PouchRefundingP
 		try{
 			$response = PoochHttp::request($method, $url, $options);
 		}catch(PoochHttpException $e){
-			throw new PouchPaymentException('Couldn\'t reach PayPal: '.$e->getMessage());
+			throw new PouchPaymentUnknownException('Couldn\'t reach PayPal: '.$e->getMessage());
 		}
 		$answer = json_decode($response->body, true);
 		return array($response->status, is_array($answer) ? $answer : array());

@@ -1,6 +1,6 @@
 <?php
 class AdminOrdersController extends AdminController{
-	public $post_only_actions = array('status', 'tracking', 'note', 'create_refund');
+	public $post_only_actions = array('status', 'tracking', 'note', 'create_refund', 'resolve_refund');
 
 	//GET /admin/orders, with optional ?status= and ?q= (number, email or name)
 	function index(){
@@ -146,14 +146,13 @@ class AdminOrdersController extends AdminController{
 				$clean['return_request_id'] = $request !== null ? (int)$request['id'] : null;
 				list($refund_id, $error, $code) = PouchRefunds::create($this->db, $order, $clean, $this->admin, $provider instanceof PouchRefundingProvider ? $provider : null);
 				if($error === null){
-					if($request !== null){
-						PouchReturns::markRefunded($this->db, $request['id'], $refund_id);
-					}
-					if($clean['notify']){
-						$this->notify('orderRefunded', $refund_id, $code);
-					}
+					//The return is closed and the customer emailed with the refund itself
 					$amount = PouchMoney::format($clean['amount_cents'], $order['currency']);
-					if($code !== null){
+					$this->db->where('id', $refund_id);
+					$refund = $this->db->getOne('refunds');
+					if(PouchRefunds::awaitingProvider($refund)){
+						flash('notice', 'The refund of '.$amount.' was sent, but no answer came back yet. Pouch will check again within the hour; the order\'s timeline will show when it goes through.');
+					}elseif($code !== null){
 						//The only time the new card's code can be shown
 						flash('notice', 'Refunded '.$amount.' on order '.$order['number'].' as store credit on a new gift card, code '.$code.'.'.($clean['notify'] ? ' The customer was emailed the code.' : ' Give the customer this code: it isn\'t shown again.'));
 					}else{
@@ -228,6 +227,21 @@ class AdminOrdersController extends AdminController{
 		);
 		$this->values['note'] = is_string($note) ? $note : '';
 		$this->title('Order '.$order['number']);
+	}
+
+	//POST /admin/orders/resolve-refund/{refund id} with went_through=1 or 0: for
+	//a refund Pouch stopped sending again, after checking it with the provider
+	function resolve_refund(){
+		$refund = $this->findOr404('refunds');
+		$this->db->where('id', $refund['order_id']);
+		$order = $this->db->getOne('orders');
+		$went_through = ($_POST['went_through'] ?? '') === '1';
+		if($refund['resend_stopped_at'] === null || !PouchRefunds::resolve($this->db, $refund, $went_through, $this->admin)){
+			flash('error', 'That refund isn\'t waiting to be checked any more.');
+		}else{
+			flash('notice', $went_through ? 'The refund was recorded as made.' : 'The refund was recorded as not made. You can refund the order again.');
+		}
+		$this->redirect('/admin/orders/'.$order['number'].'#refunds-heading');
 	}
 
 	private function findOrder(){

@@ -263,6 +263,9 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .refund-list { list-style: none; margin: 0; padding: 0; }
 .refund-list li { border-top: 1px solid var(--pouch-border); padding: var(--space-3) 0; }
 .refund-list li:first-child { border-top: 0; padding-top: 0; }
+.refund-resolve { margin-top: var(--space-2); }
+.refund-resolve p { margin: 0 0 var(--space-2); }
+.refund-resolve .button { margin-right: var(--space-2); }
 .refund-list .muted { font-size: 14px; }
 .tax-rate-table td:first-child { width: 32%; }
 .tax-rate-table select { min-width: 140px; }

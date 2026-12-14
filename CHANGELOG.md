@@ -32,11 +32,16 @@ each release says how to upgrade.
     overwrites the newer result. Plugins get `$context->event_id` to tell events they've already handled.
   - A PayPal payment's reference is saved with the order's paid status, so refunds always use the capture (before,
     a request that stopped in between could leave the checkout's id).
-  - An online refund that was saved but never reached Stripe or PayPal (the request stopped partway) is sent again by
-    the `check_payments` job with the same idempotency key, so it's refunded once, and then closes its return and
-    emails the customer as asked. A refund is only ever recorded once, even if two runs send it. After 23 hours it
-    isn't sent again (the provider may have forgotten the key): its amount stays set aside and the order gets a note
-    to check it with the provider. Run the new migrations.
+  - Online refunds are safe when something goes wrong partway:
+    - If Stripe or PayPal can't be reached, or fails on its side, the refund stays set aside (it may have gone
+      through) and the `check_payments` job sends it again with the same idempotency key, so it's refunded once. A
+      refund the provider turns down is freed to try again.
+    - A refund that was saved but never sent (the request stopped) is sent by the same job.
+    - A refund is recorded once, even if two runs send it, and a late error can't undo one that went through. Closing
+      its return and emailing the customer happen in the same step, so a recovered refund does both.
+    - After 23 hours a refund isn't sent again (the provider may have forgotten the key). The order page asks the
+      merchant to check with the provider and click **It went through** or **It didn't go through**.
+    - Run the new migrations.
   - Each order's confirmation (and the store's new-order email) is sent once, saved with a mark on the order. If a
     request stops after an order is paid online but before its emails are saved, the `check_payments` job sends them.
     Run the new migration (existing orders count as confirmed).

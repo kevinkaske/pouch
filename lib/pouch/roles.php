@@ -38,6 +38,7 @@ final class PouchRoles{
 		//Refunds give money back, so staff can't make them
 		'admin_orders/refund' => array('owner', 'manager'),
 		'admin_orders/create_refund' => array('owner', 'manager'),
+		'admin_orders/resolve_refund' => array('owner', 'manager'),
 	);
 
 	public static function label($role){

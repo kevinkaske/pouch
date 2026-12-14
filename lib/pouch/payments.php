@@ -63,7 +63,10 @@ interface PouchCapturingProvider{
 	public function check(string $reference): ?array;
 }
 
-final class PouchPaymentException extends RuntimeException{}
+class PouchPaymentException extends RuntimeException{}
+//The request may or may not have reached the provider (no answer, or its server
+//failed): for a refund, it's sent again later with the same idempotency key
+final class PouchPaymentUnknownException extends PouchPaymentException{}
 
 final class PouchPayments{
 	const PROVIDERS = array(
@@ -448,6 +451,13 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 				array('payment_intent' => $payment_reference, 'amount' => $amount_cents),
 				array('idempotency_key' => $idempotency_key)
 			);
+		}catch(\Stripe\Exception\ApiConnectionException $e){
+			throw new PouchPaymentUnknownException($e->getMessage(), 0, $e);
+		}catch(\Stripe\Exception\ApiErrorException $e){
+			if((int)$e->getHttpStatus() >= 500){
+				throw new PouchPaymentUnknownException($e->getMessage(), 0, $e);
+			}
+			throw new PouchPaymentException($e->getMessage(), 0, $e);
 		}catch(\Stripe\Exception\ExceptionInterface $e){
 			throw new PouchPaymentException($e->getMessage(), 0, $e);
 		}
