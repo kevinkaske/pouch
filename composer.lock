@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "62c61cf6470d55cdbbbdc7121330001c",
+    "content-hash": "569a7868d1b86d32f4f76e7e3a8f24ae",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -749,16 +749,16 @@
         },
         {
             "name": "kevinkaske/pooch_mail",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/pooch_mail.git",
-                "reference": "a04567d1cda8e57941b285781c29af13026d2e5e"
+                "reference": "74c0931bc8cbbc4b473de8aa96b848a1a349d984"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/pooch_mail/zipball/a04567d1cda8e57941b285781c29af13026d2e5e",
-                "reference": "a04567d1cda8e57941b285781c29af13026d2e5e",
+                "url": "https://api.github.com/repos/kevinkaske/pooch_mail/zipball/74c0931bc8cbbc4b473de8aa96b848a1a349d984",
+                "reference": "74c0931bc8cbbc4b473de8aa96b848a1a349d984",
                 "shasum": ""
             },
             "require": {
@@ -788,10 +788,10 @@
             "description": "Email for Pooch apps: HTML and plain-text messages rendered from views, sent over SMTP, logged in a table and retried when sending fails.",
             "support": {
                 "issues": "https://github.com/kevinkaske/pooch_mail/issues",
-                "source": "https://github.com/kevinkaske/pooch_mail/tree/v0.1.0"
+                "source": "https://github.com/kevinkaske/pooch_mail/tree/v0.2.0"
             },
-            "time": "2026-12-12T19:33:21+00:00",
-            "published-time": "2026-12-12T21:51:20+00:00"
+            "time": "2026-12-14T07:17:12+00:00",
+            "published-time": "2026-12-14T07:17:16+00:00"
         },
         {
             "name": "league/container",

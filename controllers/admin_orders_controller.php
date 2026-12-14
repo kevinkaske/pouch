@@ -142,9 +142,10 @@ class AdminOrdersController extends AdminController{
 			if($clean['to'] === 'original' && $order['payment_method'] !== 'manual' && $clean['amount_cents'] > 0 && !($provider instanceof PouchRefundingProvider)){
 				$errors['amount'] = 'Pouch can\'t refund this payment, because its payment provider isn\'t set up or can\'t make refunds. Refund it with the provider, then record any returned items here with no amount.';
 			}else{
+				$request = $this->approvedReturn($order, $_POST['return'] ?? null);
+				$clean['return_request_id'] = $request !== null ? (int)$request['id'] : null;
 				list($refund_id, $error, $code) = PouchRefunds::create($this->db, $order, $clean, $this->admin, $provider instanceof PouchRefundingProvider ? $provider : null);
 				if($error === null){
-					$request = $this->approvedReturn($order, $_POST['return'] ?? null);
 					if($request !== null){
 						PouchReturns::markRefunded($this->db, $request['id'], $refund_id);
 					}

@@ -12,8 +12,9 @@ each release says how to upgrade.
   - Changing an admin's sign-in email now asks for their current password, and the old address gets an email saying
     it changed.
   - When `APP_ENV` isn't set, a real web server (Apache, or nginx with PHP-FPM) now runs Pouch as `prod`, so a
-    forgotten setting no longer shows PHP errors to visitors or lets webhooks reach local addresses. PHP's built-in
-    server and the command line still default to `dev`.
+    forgotten setting no longer shows PHP errors to visitors or lets webhooks reach local addresses. Jobs and other
+    commands do too when `APP_ADDRESS` names a real site; PHP's built-in server and local commands still default to
+    `dev`.
   - One visitor can ask for at most 10 customer sign-in links an hour (across any emails), so the sign-in form can't
     be used to send the store's email to endless addresses. Run the new migration. The `prune_login_attempts` job
     also deletes sign-in and password reset links older than a day.
@@ -32,11 +33,15 @@ each release says how to upgrade.
   - A PayPal payment's reference is saved with the order's paid status, so refunds always use the capture (before,
     a request that stopped in between could leave the checkout's id).
   - An online refund that was saved but never reached Stripe or PayPal (the request stopped partway) is sent again by
-    the `check_payments` job with the same idempotency key, so it's refunded once. After 23 hours it's marked failed
-    with a note on the order instead, since the provider may have forgotten the key.
+    the `check_payments` job with the same idempotency key, so it's refunded once, and then closes its return and
+    emails the customer as asked. A refund is only ever recorded once, even if two runs send it. After 23 hours it
+    isn't sent again (the provider may have forgotten the key): its amount stays set aside and the order gets a note
+    to check it with the provider. Run the new migrations.
   - Refunds suggested for returns of an item's units one at a time now add up to exactly what the line cost.
   - PayPal: a product named, or with a SKU of, "0" no longer stops the payment.
   - A product URL made from a long name no longer ends in a dash (which made the product fail to save).
+- Requires pooch_mail 0.2 (`composer update kevinkaske/pooch_mail`), for saving an email in the same transaction as
+  the change it's about.
 - Requires Pooch 1.9 (`composer update kevinkaske/pooch`). Webhooks and the PayPal client now make their requests
   with Pooch's `PoochHttp`, and webhooks keep refusing addresses on the server's own network (each address a name
   points to is checked, and only those are connected to). Plugin requests are read with Pooch's `PoochRequest`, which

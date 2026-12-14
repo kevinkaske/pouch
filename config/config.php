@@ -24,8 +24,14 @@ setlocale(LC_ALL, "en_US.UTF-8");
 //---------------------------------------------
 //Without APP_ENV, a real web server (Apache, nginx with PHP-FPM) runs as prod,
 //so a forgotten setting never shows errors to visitors. PHP's built-in server
-//and the command line (jobs, tests, migrations) default to dev.
-$config['env'] = env('APP_ENV', in_array(PHP_SAPI, array('cli', 'cli-server', 'phpdbg'), true) ? 'dev' : 'prod');
+//defaults to dev, and so does the command line (jobs, tests, migrations) unless
+//APP_ADDRESS names a real site, so a server's jobs match its web pages.
+$config['env'] = env('APP_ENV', '');
+if($config['env'] === ''){
+	$host = strtolower((string)parse_url((string)env('APP_ADDRESS', ''), PHP_URL_HOST));
+	$local = $host === '' || in_array($host, array('localhost', '127.0.0.1', '[::1]'), true) || preg_match('/\.(test|localhost|local)$/', $host) === 1;
+	$config['env'] = PHP_SAPI === 'cli-server' || (in_array(PHP_SAPI, array('cli', 'phpdbg'), true) && $local) ? 'dev' : 'prod';
+}
 
 //---------------------------------------------
 // Error Reporting

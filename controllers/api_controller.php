@@ -655,6 +655,7 @@ class ApiController extends ApplicationController{
 		if($clean['to'] === 'original' && $order['payment_method'] !== 'manual' && $clean['amount_cents'] > 0 && !($provider instanceof PouchRefundingProvider)){
 			$this->error(409, 'provider_unavailable', 'Pouch can\'t refund this payment, because its payment provider isn\'t set up or can\'t make refunds. Refund it with the provider, then record any returned items with amount_cents 0.');
 		}
+		$clean['return_request_id'] = $request !== null ? (int)$request['id'] : null;
 		list($refund_id, $error, $code) = PouchRefunds::create($this->db, $order, $clean, null, $provider instanceof PouchRefundingProvider ? $provider : null);
 		if($error !== null){
 			$this->error(502, 'refund_failed', $error);

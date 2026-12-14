@@ -12,7 +12,7 @@ class CheckPaymentsJob extends ApplicationController{
 			$this->notify('orderPlaced', $order_id);
 			$this->notify('giftCardsDue', $order_id);
 		}
-		$resent = PouchRefunds::resendStale($this->db, $this->config);
+		$resent = PouchRefunds::resendStale($this->db, $this->config, $this->settings);
 		echo 'Checked unfinished payments; '.count($paid).' '.(count($paid) === 1 ? 'order was' : 'orders were').' paid, and '.$resent.' unsent '.($resent === 1 ? 'refund was' : 'refunds were')." sent.\n";
 	}
 }

@@ -33,25 +33,7 @@ final class PouchMail{
 	//a gift card's code, which is kept nowhere else). Send it after the commit
 	//with deliver(); if that never happens, the send_email job sends it.
 	public static function queue($db, $to, $subject, $template, array $vars, array $settings, array $config){
-		$to = trim((string)$to);
-		if(filter_var($to, FILTER_VALIDATE_EMAIL) === false){
-			throw new InvalidArgumentException('Not an email address: '.$to);
-		}
-		$subject = trim(preg_replace('/[\r\n\t]+/', ' ', (string)$subject));
-		list($text, $html) = self::mailer($db, $settings, $config)->render($template, array_merge($vars, array('settings' => $settings, 'subject' => $subject)));
-		$id = $db->insert('email_messages', array(
-			'to_email' => $to,
-			'subject' => $subject,
-			'body_text' => $text,
-			'body_html' => $html,
-			'status' => 'pending',
-			'attempts' => 0,
-			'created_at' => date('Y-m-d H:i:s'),
-		));
-		if(!$id){
-			throw new RuntimeException('Could not save the email: '.$db->getLastError());
-		}
-		return (int)$id;
+		return self::mailer($db, $settings, $config)->queue((string)$to, (string)$subject, $template, array_merge($vars, array('settings' => $settings)));
 	}
 
 	//Tries to send messages saved with queue(). Never throws for a delivery problem.

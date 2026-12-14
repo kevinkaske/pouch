@@ -507,6 +507,8 @@ final class PouchPlugins{
 		$method = $plugin === null ? null : (self::eventsOf($plugin)[$row['event']] ?? null);
 		if($method === null){
 			$db->where('id', (int)$event_id);
+			$db->where('status', 'pending');
+			$db->where('next_attempt_at', $claim);
 			$db->update('plugin_events', array('status' => 'skipped', 'next_attempt_at' => null, 'completed_at' => date('Y-m-d H:i:s'),
 				'last_error' => $plugin === null ? 'The plugin was turned off or removed before this ran.' : 'The plugin no longer listens for this event.'));
 			return null;

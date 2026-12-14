@@ -172,6 +172,9 @@ final class PouchRefunds{
 				'reason' => $clean['reason'] !== '' ? $clean['reason'] : null,
 				'restocked' => $clean['restock'] && count($clean['items']) > 0 ? 1 : 0,
 				'admin_user_id' => $admin ? (int)$admin['id'] : null,
+				//For the check_payments job, if this request stops before the refund is sent
+				'return_request_id' => isset($clean['return_request_id']) ? (int)$clean['return_request_id'] : null,
+				'notify_customer' => !empty($clean['notify']) ? 1 : 0,
 				'created_at' => date('Y-m-d H:i:s'),
 			));
 			foreach($clean['items'] as $item_id => $quantity){
@@ -199,15 +202,29 @@ final class PouchRefunds{
 			PouchOrders::addEvent($db, $order['id'], 'refund', 'A refund of '.PouchMoney::format($clean['amount_cents'], $order['currency']).' with '.$provider->name().' didn\'t go through: '.$e->getMessage(), $admin);
 			return array(null, $provider->name().' couldn\'t make the refund: '.$e->getMessage(), null);
 		}
+		self::settle($db, $refund_id, $result, $admin);
+		return array($refund_id, null, null);
+	}
+
+	//Records the provider's answer for a refund that was sent, once: the refund
+	//row is locked and must still be waiting for it, so two runs that both sent
+	//it (with the same idempotency key) can't both restock or count it. Returns
+	//true when this call recorded it.
+	private static function settle($db, $refund_id, array $result, ?array $admin){
 		$db->startTransaction();
 		try{
+			$rows = $db->rawQuery('SELECT status, provider_reference FROM refunds WHERE id = ? FOR UPDATE', array((int)$refund_id));
+			if(!isset($rows[0]) || $rows[0]['status'] !== 'pending' || $rows[0]['provider_reference'] !== null){
+				$db->rollback();
+				return false;
+			}
 			self::finish($db, $refund_id, $result['status'], $result['reference'], $admin);
 			$db->commit();
+			return true;
 		}catch(Throwable $e){
 			$db->rollback();
 			throw $e;
 		}
-		return array($refund_id, null, null);
 	}
 
 	//Online refunds are saved as pending before they're sent to the provider. One
@@ -215,46 +232,57 @@ final class PouchRefunds{
 	//sent (the request stopped partway), or its answer was lost.
 	const RESEND_AFTER_MINUTES = 10;
 	//Providers forget idempotency keys after a day (Stripe: 24 hours). Past this,
-	//sending again could refund twice, so the refund is marked failed instead.
+	//sending again could refund twice, so it's left for the merchant to check.
 	const RESEND_WITHIN_HOURS = 23;
 
 	//For the check_payments job: sends those refunds again with the same
 	//idempotency key, so the provider refunds once whether or not the first try
-	//reached it. Returns how many were sent.
-	public static function resendStale($db, array $config, $now = null){
+	//reached it, then links the return and emails the customer as the request
+	//would have. Refunds too old to send again keep their amount set aside (the
+	//provider may have made them) and get a note on the order to check by hand.
+	//Returns how many were sent.
+	public static function resendStale($db, array $config, array $settings, $now = null){
 		$now = $now ?? time();
-		$rows = $db->rawQuery('SELECT * FROM refunds WHERE status = \'pending\' AND provider_reference IS NULL AND method <> ? AND method <> \'manual\' AND created_at < ? ORDER BY id LIMIT 100',
+		$rows = $db->rawQuery('SELECT * FROM refunds WHERE status = \'pending\' AND provider_reference IS NULL AND resend_stopped_at IS NULL
+			AND method <> ? AND method <> \'manual\' AND created_at < ? ORDER BY id',
 			array(self::STORE_CREDIT, date('Y-m-d H:i:s', $now - 60 * self::RESEND_AFTER_MINUTES)));
 		$sent = 0;
 		foreach($rows as $refund){
 			$db->where('id', $refund['order_id']);
 			$order = $db->getOne('orders');
-			$provider = PouchPayments::provider((string)$refund['method'], $config);
-			$amount = PouchMoney::format((int)$refund['amount_cents'], $order['currency']);
-			if(strtotime($refund['created_at']) < $now - 3600 * self::RESEND_WITHIN_HOURS || !($provider instanceof PouchRefundingProvider) || !$provider->isConfigured()){
+			if(strtotime($refund['created_at']) < $now - 3600 * self::RESEND_WITHIN_HOURS){
 				$db->where('id', $refund['id']);
-				$db->where('status', 'pending');
-				$db->update('refunds', array('status' => 'failed'));
-				$refunded = self::countedTotal($db, $order['id']);
-				$db->where('id', $order['id']);
-				$db->update('orders', array('refunded_cents' => $refunded, 'updated_at' => date('Y-m-d H:i:s')));
-				PouchOrders::addEvent($db, $order['id'], 'refund', 'A refund of '.$amount.' may not have gone through. Check the payment with the provider, and refund again if it isn\'t there.');
+				$db->where('resend_stopped_at', null, 'IS');
+				$db->update('refunds', array('resend_stopped_at' => date('Y-m-d H:i:s', $now)));
+				if($db->count === 1){
+					PouchOrders::addEvent($db, $order['id'], 'refund', 'A refund of '.PouchMoney::format((int)$refund['amount_cents'], $order['currency']).' may not have reached '
+						.$refund['method'].'. Check the payment there: if it wasn\'t refunded, refund it there and its webhook will record it here.');
+				}
+				continue;
+			}
+			$provider = PouchPayments::provider((string)$refund['method'], $config);
+			if(!($provider instanceof PouchRefundingProvider) || !$provider->isConfigured()){
 				continue;
 			}
 			try{
 				$result = $provider->refund((string)$order['payment_reference'], (int)$refund['amount_cents'], 'pouch-refund-'.$refund['id']);
 			}catch(PouchPaymentException $e){
-				//Tried again on the next run, until RESEND_WITHIN_HOURS
+				//Tried again on the next run; the others aren't held up
 				error_log('Pouch: resending refund '.$refund['id'].' failed: '.$e->getMessage());
 				continue;
 			}
-			$db->startTransaction();
-			try{
-				self::finish($db, $refund['id'], $result['status'], $result['reference'], null);
-				$db->commit();
-			}catch(Throwable $e){
-				$db->rollback();
-				throw $e;
+			if(!self::settle($db, $refund['id'], $result, null)){
+				continue;
+			}
+			if($refund['return_request_id'] !== null){
+				PouchReturns::markRefunded($db, $refund['return_request_id'], $refund['id']);
+			}
+			if($refund['notify_customer']){
+				try{
+					PouchNotifications::orderRefunded($db, $refund['id'], null, $settings, $config);
+				}catch(Throwable $e){
+					error_log('Pouch: orderRefunded email failed: '.$e->getMessage());
+				}
 			}
 			$sent++;
 		}

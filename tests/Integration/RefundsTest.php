@@ -194,24 +194,50 @@ final class RefundsTest extends DatabaseTestCase{
 		try{
 			$order = $this->paidOrder('fake');
 			//As if the request stopped after saving the refund, before calling the provider
-			$insert = function(int $minutes_ago) use ($order){
+			$insert = function(int $minutes_ago, bool $notify = false) use ($order){
 				return (int)$this->db->insert('refunds', array('order_id' => $order['id'], 'amount_cents' => 500, 'method' => 'fake', 'status' => 'pending',
-					'restocked' => 0, 'created_at' => date('Y-m-d H:i:s', time() - 60 * $minutes_ago)));
+					'restocked' => 0, 'notify_customer' => $notify ? 1 : 0, 'created_at' => date('Y-m-d H:i:s', time() - 60 * $minutes_ago)));
 			};
 			$recent = $insert(1);
-			$stuck = $insert(30);
+			$stuck = $insert(30, true);
 			$too_old = $insert(60 * 24);
+			$status = function(int $id){
+				$this->db->where('id', $id);
+				return $this->db->getValue('refunds', 'status');
+			};
 
-			$this->assertSame(1, PouchRefunds::resendStale($this->db, array()));
+			$this->assertSame(1, PouchRefunds::resendStale($this->db, array(), PouchSettings::DEFAULTS));
 			$this->assertSame(array(array('pi_123', 500, 'pouch-refund-'.$stuck)), $provider->calls, 'the same key, so it refunds once');
-			$this->db->where('id', $stuck);
-			$this->assertSame('succeeded', $this->db->getValue('refunds', 'status'));
-			$this->db->where('id', $recent);
-			$this->assertSame('pending', $this->db->getValue('refunds', 'status'), 'may still be on its way');
-			$this->db->where('id', $too_old);
-			$this->assertSame('failed', $this->db->getValue('refunds', 'status'), 'too late to resend safely');
-			$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents'], 'the sent one and the recent one still on its way; not the failed one');
-			$this->assertSame(0, PouchRefunds::resendStale($this->db, array()), 'once');
+			$this->assertSame('succeeded', $status($stuck));
+			$this->db->where('to_email', $order['email']);
+			$this->assertSame(1, (int)$this->db->getValue('email_messages', 'COUNT(*)'), 'the customer is emailed, as they asked');
+			$this->assertSame('pending', $status($recent), 'may still be on its way');
+			$this->assertSame('pending', $status($too_old), 'too late to resend safely, and it may have gone through: still set aside');
+			$this->assertSame(1500, (int)$this->order((int)$order['id'])['refunded_cents']);
+
+			$this->assertSame(0, PouchRefunds::resendStale($this->db, array(), PouchSettings::DEFAULTS), 'once');
+			$this->assertCount(1, $provider->calls);
+			$this->db->where('order_id', $order['id']);
+			$this->db->where('message', '%may not have reached%', 'LIKE');
+			$this->assertSame(1, (int)$this->db->getValue('order_events', 'COUNT(*)'), 'one note for the merchant');
+		}finally{
+			PouchPayments::$extra = array();
+		}
+	}
+
+	public function testTwoRunsSendingTheSameRefundRecordItOnce(): void{
+		$provider = new FakeRefundProvider();
+		PouchPayments::$extra = array('fake' => $provider);
+		try{
+			$order = $this->paidOrder('fake');
+			$mug = $this->itemId($order, $this->mug);
+			list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '10.00', 'quantity' => array($mug => '1'), 'restock' => '1'));
+			list($refund_id) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+			$before = $this->inventory($this->mug);
+			//Another run that sent it too gets the same answer: nothing more happens
+			$settle = new ReflectionMethod('PouchRefunds', 'settle');
+			$this->assertFalse($settle->invoke(null, $this->db, $refund_id, array('status' => 'succeeded', 'reference' => 're_1'), null));
+			$this->assertSame($before, $this->inventory($this->mug), 'restocked once');
 		}finally{
 			PouchPayments::$extra = array();
 		}
