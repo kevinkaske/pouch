@@ -8,8 +8,9 @@ final class AddOrderConfirmationSent extends AbstractMigration{
 		$this->table('orders')
 			->addColumn('confirmation_sent_at', 'datetime', ['null' => true])
 			->update();
-		//Orders before this were confirmed (or never will be): don't send them now
-		$this->execute('UPDATE orders SET confirmation_sent_at = created_at');
+		//Orders before this were confirmed, except online checkouts still waiting
+		//for payment: those are confirmed when they're paid
+		$this->execute("UPDATE orders SET confirmation_sent_at = created_at WHERE NOT (status = 'pending' AND payment_method <> 'manual' AND paid_at IS NULL)");
 	}
 
 	public function down(): void{

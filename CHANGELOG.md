@@ -41,10 +41,14 @@ each release says how to upgrade.
       its return and emailing the customer happen in the same step, so a recovered refund does both.
     - After 23 hours a refund isn't sent again (the provider may have forgotten the key). The order page asks the
       merchant to check with the provider and click **It went through** or **It didn't go through**.
+    - An error while the job sends a refund again doesn't free it either (the first try may have gone through); it
+      stays set aside until a resend works or the merchant settles it.
+    - Gift cards bought on an order are only disabled for a full refund once the refunds are confirmed, not while
+      one is still waiting to reach the provider.
     - Run the new migrations.
   - Each order's confirmation (and the store's new-order email) is sent once, saved with a mark on the order. If a
     request stops after an order is paid online but before its emails are saved, the `check_payments` job sends them.
-    Run the new migration (existing orders count as confirmed).
+    Run the new migrations (existing orders count as confirmed, except online checkouts still waiting for payment).
   - Refunds suggested for returns of an item's units one at a time now add up to exactly what the line cost.
   - PayPal: a product named, or with a SKU of, "0" no longer stops the payment.
   - A product URL made from a long name no longer ends in a dash (which made the product fail to save).

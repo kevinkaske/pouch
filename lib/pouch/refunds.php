@@ -344,15 +344,13 @@ final class PouchRefunds{
 			}
 			try{
 				$result = $provider->refund((string)$order['payment_reference'], (int)$refund['amount_cents'], 'pouch-refund-'.$refund['id']);
-			}catch(PouchPaymentUnknownException $e){
-				//Tried again on the next run; the others aren't held up
-				error_log('Pouch: resending refund '.$refund['id'].' got no answer: '.$e->getMessage());
-				continue;
 			}catch(PouchPaymentException $e){
-				//Turned down: nothing was refunded, so the amount is free again
-				if(self::fail($db, $refund['id'])){
-					PouchOrders::addEvent($db, $order['id'], 'refund', 'A refund of '.PouchMoney::format((int)$refund['amount_cents'], $order['currency']).' with '.$provider->name().' didn\'t go through: '.$e->getMessage());
-				}
+				//Tried again on the next run; the others aren't held up. Even a clear
+				//"no" isn't taken as the answer here: it may be about a step before
+				//the refund (signing in, looking up the payment), and the first try may
+				//have gone through. The amount stays set aside until a resend works or
+				//the merchant checks it.
+				error_log('Pouch: resending refund '.$refund['id'].' failed: '.$e->getMessage());
 				continue;
 			}
 			if(self::settle($db, $refund['id'], $result, null)){
@@ -427,7 +425,9 @@ final class PouchRefunds{
 				$untracked = true;
 			}
 		}
-		$gift_cards = $status === 'failed' ? '' : PouchGiftCardSales::cancelForRefund($db, $order, $items, $refunded >= (int)$order['total_cents']);
+		//Only refunds the provider has accepted count toward "refunded in full":
+		//one still waiting for an answer may turn out never to have happened
+		$gift_cards = $status === 'failed' ? '' : PouchGiftCardSales::cancelForRefund($db, $order, $items, self::confirmedTotal($db, $order['id']) >= (int)$order['total_cents']);
 
 		$amount = PouchMoney::format($refund['amount_cents'], $order['currency']);
 		if((int)$refund['amount_cents'] === 0){
@@ -502,6 +502,13 @@ final class PouchRefunds{
 	private static function countedTotal($db, $order_id, $with_store_credit = true){
 		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ? AND status IN (\'pending\', \'succeeded\')'
 			.($with_store_credit ? '' : ' AND method <> \''.self::STORE_CREDIT.'\'').' LIMIT 1', array((int)$order_id));
+	}
+
+	//Refunds made, or accepted by the provider and still processing; not ones
+	//waiting to hear whether they reached it
+	private static function confirmedTotal($db, $order_id){
+		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ?
+			AND (status = \'succeeded\' OR (status = \'pending\' AND provider_reference IS NOT NULL)) LIMIT 1', array((int)$order_id));
 	}
 
 	//A refund's items, with the order item's name and product

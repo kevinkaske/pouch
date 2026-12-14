@@ -197,4 +197,20 @@ final class GiftCardSalesTest extends DatabaseTestCase{
 		list(, $errors) = PouchCatalog::validateProduct($this->db, array('name' => 'Both', 'price' => '25', 'inventory' => '0', 'status' => 'active', 'has_digital_field' => '1', 'is_gift_card' => '1', 'is_digital' => '1'));
 		$this->assertArrayHasKey('is_gift_card', $errors);
 	}
+
+	public function testARefundStillWaitingForTheProviderDoesntDisableCards(): void{
+		$card = $this->giftCardProduct(5000);
+		$this->cart()->add($card, 2, null, $this->details());
+		$order = $this->pay($this->place());
+		$sent = $this->purchases($order['id'])[0]['cards'];
+		//Half is waiting to hear whether it reached the provider
+		$this->db->insert('refunds', array('order_id' => $order['id'], 'amount_cents' => 5000, 'method' => 'stripe', 'status' => 'pending',
+			'restocked' => 0, 'created_at' => date('Y-m-d H:i:s')));
+		$order = $this->reload($order['id']);
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '50.00'));
+		PouchRefunds::create($this->db, $order, $clean, null, null);
+		foreach($sent as $c){
+			$this->assertNull(PouchGiftCards::findById($this->db, $c['id'])['disabled_at'], 'not refunded in full yet');
+		}
+	}
 }

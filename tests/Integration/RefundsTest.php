@@ -247,7 +247,7 @@ final class RefundsTest extends DatabaseTestCase{
 		}
 	}
 
-	public function testAnUnansweredRefundStaysSetAsideAndARefusedOneIsFreed(): void{
+	public function testAnUnansweredRefundStaysSetAsideUntilItsSettled(): void{
 		$provider = new FakeRefundProvider();
 		PouchPayments::$extra = array('fake' => $provider);
 		try{
@@ -261,15 +261,21 @@ final class RefundsTest extends DatabaseTestCase{
 			$this->assertTrue(PouchRefunds::awaitingProvider($refund), 'it may have gone through');
 			$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents']);
 
-			//The job sends it again later and the provider says no: now it's freed
+			//An error when the job sends it again doesn't free it: the first try may have worked
 			$this->db->where('id', $id);
 			$this->db->update('refunds', array('created_at' => date('Y-m-d H:i:s', time() - 3600)));
 			$provider->no_answer = false;
 			$provider->fail = true;
 			$this->assertSame(0, PouchRefunds::resendStale($this->db, array(), PouchSettings::DEFAULTS));
 			$this->db->where('id', $id);
-			$this->assertSame('failed', $this->db->getValue('refunds', 'status'));
-			$this->assertSame(0, (int)$this->order((int)$order['id'])['refunded_cents']);
+			$this->assertSame('pending', $this->db->getValue('refunds', 'status'));
+			$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents']);
+
+			//A refusal the first time is clear: nothing was sent before it
+			list($clean) = PouchRefunds::validate($this->db, $this->order((int)$order['id']), array('amount' => '5.00'));
+			list($none, $error) = PouchRefunds::create($this->db, $this->order((int)$order['id']), $clean, null, $provider);
+			$this->assertNotNull($error);
+			$this->assertSame(1000, (int)$this->order((int)$order['id'])['refunded_cents'], 'the refused one is freed');
 		}finally{
 			PouchPayments::$extra = array();
 		}
