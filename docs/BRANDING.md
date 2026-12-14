@@ -144,6 +144,28 @@ The five core Pouch brand colors are Harbor Blue, Charcoal, Parchment, Blue Mist
 
 Use white text on Harbor Blue primary buttons and charcoal text on Blue Mist backgrounds. Pair the Harbor Blue logo icon with the charcoal wordmark; the monochrome SVG remains available for single-color applications.
 
+### Dark mode
+
+The admin has a dark mode, chosen by each admin under **Your account**. It keeps the brand's character: charcoal-green
+surfaces in place of Parchment and white, Parchment-toned text, and a lightened Harbor Blue (Harbor Light) for
+buttons, links and the logo icon, with dark text on primary buttons. Every text pairing is at least 4.5:1, and form
+field borders at least 3:1. The full set is in `public/assets/css/tokens.css` under `[data-pouch-mode=dark]`.
+
+| Token | Hex | Role |
+| --- | --- | --- |
+| Harbor Light | `#8DB3D1` | Primary buttons, links, active navigation and logo icon |
+| Night | `#141A17` | Page background |
+| Night Surface | `#1C2420` | Cards, forms and surfaces |
+| Harbor Night | `#22384A` | Selected backgrounds (Blue Mist in light mode) |
+| Parchment Text | `#E8EAE4` | Primary text and wordmark |
+| Muted | `#A2AEA7` | Secondary text |
+| Border | `#2E3833` | Separators and card outlines |
+| Control Border | `#6F7D75` | Input boundaries |
+| Danger | `#FF9C8F` | Errors and destructive actions (dark text on danger buttons) |
+
+Use `#0F1D29` text on Harbor Light buttons. Sign-in, setup and merchants' storefronts don't use the admin's dark mode;
+storefronts have their own light and dark colors per theme.
+
 ### CSS design tokens
 
 ```css

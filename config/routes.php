@@ -144,6 +144,7 @@ $config['routes'] = array(
 	array('/admin/account', 'admin_account', 'index'),
 	array('/admin/account/update', 'admin_account', 'update'),
 	array('/admin/account/password', 'admin_account', 'password'),
+	array('/admin/account/appearance', 'admin_account', 'appearance'),
 
 	array('/admin/admins', 'admin_users', 'index'),
 	array('/admin/admins/new', 'admin_users', 'new'),

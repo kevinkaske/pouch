@@ -46,9 +46,11 @@ $icon = function($name) use ($icons){
 };
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<?php $color_mode = in_array($admin['color_mode'] ?? 'light', array('light', 'dark', 'auto'), true) ? $admin['color_mode'] : 'light'; ?>
+<html lang="en" data-pouch-mode="<?php echo $color_mode; ?>">
 <head>
 	<meta charset="utf-8">
+	<meta name="color-scheme" content="<?php echo $color_mode === 'auto' ? 'light dark' : $color_mode; ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="robots" content="noindex">
 	<title><?php echo h($page_title); ?></title>

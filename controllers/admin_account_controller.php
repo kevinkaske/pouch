@@ -1,7 +1,10 @@
 <?php
-//The signed-in admin's own name, email and password
+//The signed-in admin's own name, email, password and appearance
 class AdminAccountController extends AdminController{
-	public $post_only_actions = array('update', 'password');
+	public $post_only_actions = array('update', 'password', 'appearance');
+
+	//How the admin looks: color_mode => label
+	const APPEARANCES = array('light' => 'Light', 'dark' => 'Dark', 'auto' => 'Match your device');
 
 	//GET /admin/account
 	function index(){
@@ -44,10 +47,20 @@ class AdminAccountController extends AdminController{
 		$this->form(array('name' => $this->admin['name'], 'email' => $this->admin['email']), array(), $errors);
 	}
 
+	//POST /admin/account/appearance
+	function appearance(){
+		$mode = is_string($_POST['color_mode'] ?? null) && isset(self::APPEARANCES[$_POST['color_mode']]) ? $_POST['color_mode'] : 'light';
+		$this->db->where('id', $this->admin['id']);
+		$this->db->update('admin_users', array('color_mode' => $mode, 'updated_at' => date('Y-m-d H:i:s')));
+		flash('notice', 'Your appearance was saved.');
+		$this->redirect('/admin/account#appearance-heading');
+	}
+
 	private function form(array $profile, array $profile_errors, array $password_errors){
 		$this->values['profile'] = $profile;
 		$this->values['profile_errors'] = $profile_errors;
 		$this->values['password_errors'] = $password_errors;
+		$this->values['color_mode'] = $this->admin['color_mode'] ?? 'light';
 		$this->title('Your account');
 	}
 }

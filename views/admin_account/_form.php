@@ -23,6 +23,19 @@ $we = $view_data['password_errors'];
 		<button class="button" type="submit">Save details</button>
 	</form>
 
+	<form class="card" method="post" action="<?php echo appUrl('/admin/account/appearance'); ?>" aria-labelledby="appearance-heading">
+		<h2 id="appearance-heading">Appearance</h2>
+		<?php echo csrfField(); ?>
+		<fieldset class="field">
+			<legend>Admin colors</legend>
+			<span class="hint">Just for you: other admins choose their own. Your store's colors are on the <a href="<?php echo appUrl('/admin/theme'); ?>">Theme</a> page.</span>
+			<?php $current = $view_data['color_mode']; foreach(AdminAccountController::APPEARANCES as $mode => $label){ ?>
+				<div class="check"><input id="field-color_mode-<?php echo $mode; ?>" type="radio" name="color_mode" value="<?php echo $mode; ?>"<?php echo $current === $mode ? ' checked' : ''; ?>><label for="field-color_mode-<?php echo $mode; ?>"><?php echo $label; ?><?php if($mode === 'auto'){ ?> <span class="muted">(light or dark, as your computer or phone is set)</span><?php } ?></label></div>
+			<?php } ?>
+		</fieldset>
+		<button class="button" type="submit">Save appearance</button>
+	</form>
+
 	<form class="card" method="post" action="<?php echo appUrl('/admin/account/password'); ?>" novalidate aria-labelledby="password-heading">
 		<h2 id="password-heading">Change password</h2>
 		<p class="muted">You'll stay signed in here. Any other browsers signed in to your account will be signed out.</p>

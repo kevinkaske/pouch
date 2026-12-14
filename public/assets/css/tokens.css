@@ -19,6 +19,21 @@
   --pouch-success-soft: #E3F0E8;
   --pouch-danger-soft: #FBEAE8;
   --pouch-warning-soft: #FBF0E1;
+  /* Supporting UI colors: text on buttons, and status badges and messages */
+  --pouch-on-primary: #FFFFFF;
+  --pouch-danger-hover: #8F1C13;
+  --pouch-on-danger: #FFFFFF;
+  --pouch-success-text: #1E4A35;
+  --pouch-success-border: #B5D3C1;
+  --pouch-danger-text: #7A1A12;
+  --pouch-danger-border: #EBB8B2;
+  --pouch-warning-text: #6B4510;
+  --pouch-warning-border: #E8CFA8;
+  --pouch-info-text: #253C50;
+  --pouch-neutral-soft: #ECEEEC;
+  --pouch-neutral-text: #4A524D;
+  --pouch-sample-soft: #F6E7E1;
+  --pouch-sample-text: #7E3A25;
 
   /* Shape and type */
   --pouch-radius-sm: 6px;
@@ -54,4 +69,75 @@
   --store-heading-weight: 700;
   --store-button-radius: 6px;
   --store-image-ratio: 1 / 1;
+}
+
+/* The admin in dark mode: an admin's choice under Your account, set as
+   data-pouch-mode on <html> ("auto" follows the device). Storefronts never
+   have this attribute, so they're unaffected. Every pairing is at least 4.5:1
+   for text and 3:1 for form field borders. */
+:root[data-pouch-mode=dark] {
+  --pouch-primary: #8DB3D1;
+  --pouch-primary-hover: #AECAE0;
+  --pouch-on-primary: #0F1D29;
+  --pouch-text: #E8EAE4;
+  --pouch-background: #141A17;
+  --pouch-surface: #1C2420;
+  --pouch-accent-soft: #22384A;
+  --pouch-text-muted: #A2AEA7;
+  --pouch-border: #2E3833;
+  --pouch-control-border: #6F7D75;
+  --pouch-accent-warm: #E3906F;
+  --pouch-danger: #FF9C8F;
+  --pouch-danger-hover: #FFBDB4;
+  --pouch-on-danger: #2A0703;
+  --pouch-success: #7CC4A0;
+  --pouch-success-soft: #1B3327;
+  --pouch-success-text: #BFE3CF;
+  --pouch-success-border: #2F5A44;
+  --pouch-danger-soft: #3B1A17;
+  --pouch-danger-text: #FFC9C1;
+  --pouch-danger-border: #6E2C25;
+  --pouch-warning-soft: #382B16;
+  --pouch-warning-text: #F2D29E;
+  --pouch-warning-border: #6B5326;
+  --pouch-info-text: #CFE0EE;
+  --pouch-neutral-soft: #29302C;
+  --pouch-neutral-text: #C6CDC8;
+  --pouch-sample-soft: #3A2620;
+  --pouch-sample-text: #F1C4B2;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-pouch-mode=auto] {
+    --pouch-primary: #8DB3D1;
+    --pouch-primary-hover: #AECAE0;
+    --pouch-on-primary: #0F1D29;
+    --pouch-text: #E8EAE4;
+    --pouch-background: #141A17;
+    --pouch-surface: #1C2420;
+    --pouch-accent-soft: #22384A;
+    --pouch-text-muted: #A2AEA7;
+    --pouch-border: #2E3833;
+    --pouch-control-border: #6F7D75;
+    --pouch-accent-warm: #E3906F;
+    --pouch-danger: #FF9C8F;
+    --pouch-danger-hover: #FFBDB4;
+    --pouch-on-danger: #2A0703;
+    --pouch-success: #7CC4A0;
+    --pouch-success-soft: #1B3327;
+    --pouch-success-text: #BFE3CF;
+    --pouch-success-border: #2F5A44;
+    --pouch-danger-soft: #3B1A17;
+    --pouch-danger-text: #FFC9C1;
+    --pouch-danger-border: #6E2C25;
+    --pouch-warning-soft: #382B16;
+    --pouch-warning-text: #F2D29E;
+    --pouch-warning-border: #6B5326;
+    --pouch-info-text: #CFE0EE;
+    --pouch-neutral-soft: #29302C;
+    --pouch-neutral-text: #C6CDC8;
+    --pouch-sample-soft: #3A2620;
+    --pouch-sample-text: #F1C4B2;
+    color-scheme: dark;
+  }
 }
