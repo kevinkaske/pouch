@@ -1,11 +1,10 @@
 /* Cedar + Code marketing header and footer, scoped to the shared branding. */
 .cedar-header, .cedar-footer {
-    --cedar-forest: #203d32;
+    background: #282828;
     font: 1.0625rem/1.65 system-ui, -apple-system, sans-serif;
 }
 .cedar-header {
     border-bottom: 1px solid #d6d2c6;
-    background: #282828;
     color: #F4F1E8;
 }
 .cedar-wrap { width: min(1120px, calc(100% - 3rem)); margin-inline: auto; }
@@ -37,7 +36,6 @@
 }
 .cedar-footer {
     padding-block: 2rem;
-    background: var(--cedar-forest);
     color: #e7dfcb;
 }
 .cedar-footer .cedar-brand { max-width: 100%; }
