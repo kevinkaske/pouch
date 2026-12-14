@@ -263,6 +263,48 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  // Admin light/dark switch: switches at once and saves in the background.
+  // Without this script the form posts and the page reloads in the new mode.
+  var adminMode = document.querySelector('[data-admin-mode-switch]');
+  if (adminMode) {
+    var html = document.documentElement;
+    var button = adminMode.querySelector('button');
+    var deviceDarkAdmin = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var adminIsDark = function () {
+      var mode = html.getAttribute('data-pouch-mode');
+      return mode === 'dark' || (mode === 'auto' && !!deviceDarkAdmin && deviceDarkAdmin.matches);
+    };
+    var showAdminMode = function () {
+      var dark = adminIsDark();
+      button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      button.value = dark ? 'light' : 'dark';
+    };
+    showAdminMode();
+    if (deviceDarkAdmin && deviceDarkAdmin.addEventListener) deviceDarkAdmin.addEventListener('change', showAdminMode);
+    adminMode.addEventListener('submit', function (event) {
+      event.preventDefault();
+      var next = adminIsDark() ? 'light' : 'dark';
+      html.setAttribute('data-pouch-mode', next);
+      var scheme = document.querySelector('meta[name="color-scheme"]');
+      if (scheme) scheme.content = next;
+      showAdminMode();
+      var data = new URLSearchParams(new FormData(adminMode));
+      data.set('color_mode', next);
+      fetch(adminMode.action, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'X-Requested-With': 'fetch' },
+        body: data
+      }).then(function (response) {
+        // Not saved (signed out, say): put the page back as it was
+        if (!response.ok) {
+          html.setAttribute('data-pouch-mode', next === 'dark' ? 'light' : 'dark');
+          showAdminMode();
+        }
+      }).catch(function () {});
+    });
+  }
+
   // Storefront light/dark switch: the choice is kept on this device, and set
   // on <html> early by a script in the page's head so it doesn't flash
   var modeSwitch = document.querySelector('[data-color-mode-switch]');

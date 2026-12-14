@@ -47,11 +47,21 @@ class AdminAccountController extends AdminController{
 		$this->form(array('name' => $this->admin['name'], 'email' => $this->admin['email']), array(), $errors);
 	}
 
-	//POST /admin/account/appearance
+	//POST /admin/account/appearance, from Your account or the sidebar's
+	//light/dark switch. The switch sends return_to (the admin page it's on) and,
+	//from its script, X-Requested-With: fetch, which gets an empty reply.
 	function appearance(){
 		$mode = is_string($_POST['color_mode'] ?? null) && isset(self::APPEARANCES[$_POST['color_mode']]) ? $_POST['color_mode'] : 'light';
 		$this->db->where('id', $this->admin['id']);
 		$this->db->update('admin_users', array('color_mode' => $mode, 'updated_at' => date('Y-m-d H:i:s')));
+		if(($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch'){
+			header('Cache-Control: no-store');
+			$this->halt(204, '');
+		}
+		$return_to = is_string($_POST['return_to'] ?? null) ? $_POST['return_to'] : '';
+		if(PouchAuth::isAdminPath($return_to)){
+			$this->redirect($return_to);
+		}
 		flash('notice', 'Your appearance was saved.');
 		$this->redirect('/admin/account#appearance-heading');
 	}

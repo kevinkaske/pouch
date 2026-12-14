@@ -117,5 +117,31 @@ final class PouchAuth{
 		$clean['password'] = $password;
 		return array($clean, $errors);
 	}
+
+	//An admin page on this site to send someone back to, such as
+	///admin/orders?status=paid: never another site (//host, a backslash or
+	//control characters)
+	public static function isAdminPath($path){
+		return is_string($path)
+			&& preg_match('#^/admin(?:[/?\#]|$)#', $path) === 1
+			&& strpos($path, '//') === false
+			&& strpos($path, '\\') === false
+			&& preg_match('/[\x00-\x1F\x7F]/', $path) !== 1;
+	}
+
+	//The admin page being shown, relative to the app's address, to come back to
+	//after a form elsewhere. A page shown after a form post (with errors) can't be
+	//loaded again, so that gives the dashboard.
+	public static function returnPath(){
+		if(($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET'){
+			return '/admin';
+		}
+		$path = (string)($_SERVER['REQUEST_URI'] ?? '');
+		$base = rtrim((string)parse_url(appUrl('/'), PHP_URL_PATH), '/');
+		if($base !== '' && strpos($path, $base.'/') === 0){
+			$path = substr($path, strlen($base));
+		}
+		return self::isAdminPath($path) ? $path : '/admin';
+	}
 }
 ?>

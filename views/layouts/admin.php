@@ -79,6 +79,15 @@ $icon = function($name) use ($icons){
 			<div class="admin-account">
 				<p><strong><?php echo h($admin['name']); ?></strong><br><span class="muted"><?php echo h($admin['email']); ?></span></p>
 				<p><a href="<?php echo appUrl('/admin/account'); ?>"<?php echo currentAttr($controller === 'admin_account'); ?>>Your account</a></p>
+				<?php //Light/dark switch: posts the other mode; the script switches at once and saves in the background ?>
+				<form class="admin-mode-form" method="post" action="<?php echo appUrl('/admin/account/appearance'); ?>" data-admin-mode-switch>
+					<?php echo csrfField(); ?>
+					<input type="hidden" name="return_to" value="<?php echo h(PouchAuth::returnPath()); ?>">
+					<button class="admin-mode-switch" type="submit" name="color_mode" value="<?php echo $color_mode === 'dark' ? 'light' : 'dark'; ?>" aria-pressed="<?php echo $color_mode === 'dark' ? 'true' : 'false'; ?>">
+						<span class="admin-mode-track" aria-hidden="true"><span class="admin-mode-thumb"></span></span>
+						Dark mode
+					</button>
+				</form>
 				<form method="post" action="<?php echo appUrl('/admin/logout'); ?>">
 					<?php echo csrfField(); ?>
 					<button class="button-link" type="submit">Sign out</button>

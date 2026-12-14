@@ -5,7 +5,8 @@ each release says how to upgrade.
 
 ## Unreleased
 
-- Admin: a dark mode. Each admin chooses Light, Dark or Match your device under **Your account → Appearance**. Badge,
+- Admin: a dark mode. Each admin chooses Light, Dark or Match your device under **Your account → Appearance**, or
+  flips between light and dark with the switch at the bottom of the sidebar. Badge,
   message and button colors are now tokens with dark versions; see the Dark mode section of docs/BRANDING.md.
   Run the new migration (`vendor/bin/phinx migrate`).
 - Dark mode: every theme has dark colors too, with its own defaults, which merchants can change on the Theme page

@@ -10,6 +10,14 @@
 .admin-nav a[aria-current=page] svg { color: var(--pouch-primary); }
 .admin-account { margin-top: auto; border-top: 1px solid var(--pouch-border); padding-top: var(--space-4); font-size: 14px; }
 .admin-account p { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.admin-mode-form { margin: 0 0 var(--space-2); }
+.admin-mode-switch { display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px 0; border: 0; background: none; font: inherit; color: var(--pouch-text); cursor: pointer; }
+.admin-mode-track { position: relative; width: 32px; height: 18px; flex: none; border-radius: 9px; border: 1px solid var(--pouch-control-border); background: var(--pouch-surface); transition: background-color .15s; }
+.admin-mode-thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--pouch-text-muted); transition: transform .15s, background-color .15s; }
+.admin-mode-switch[aria-pressed=true] .admin-mode-track { background: var(--pouch-primary); border-color: var(--pouch-primary); }
+.admin-mode-switch[aria-pressed=true] .admin-mode-thumb { transform: translateX(14px); background: var(--pouch-on-primary); }
+.admin-mode-switch:focus-visible { outline: 2px solid var(--pouch-primary); outline-offset: 2px; border-radius: var(--pouch-radius-sm); }
+@media (prefers-reduced-motion: reduce) { .admin-mode-track, .admin-mode-thumb { transition: none; } }
 .admin-main { padding: var(--space-8); max-width: 1120px; width: 100%; }
 .admin-footer { margin-top: var(--space-12); padding-top: var(--space-4); border-top: 1px solid var(--pouch-border); color: var(--pouch-text-muted); font-size: 13px; }
 .page-header { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; justify-content: space-between; margin-bottom: var(--space-6); }

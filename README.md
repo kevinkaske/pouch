@@ -69,7 +69,8 @@ management — together in one small, approachable application you host yourself
 - Three built-in storefront themes (Classic, Boutique and Bold), each with your own accent, background and text
   colors for light and dark mode (checked for readability, with a live preview), plus a homepage banner with an
   optional image and button, and footer text, all from the admin's Theme page.
-- A dark mode for the admin, chosen by each admin under Your account (light, dark, or matching their device).
+- A dark mode for the admin, chosen by each admin under Your account (light, dark, or matching their device), with a
+  light/dark switch in the sidebar.
 - Dark mode: show your store light, dark, or matching each shopper's device, with an optional light/dark switch in
   the header and a separate logo for dark mode.
 - Your logo, shown in the store header and emails, and your own browser tab icon, both under Settings.

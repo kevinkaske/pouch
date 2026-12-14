@@ -105,4 +105,13 @@ final class ValidationTest extends TestCase{
 		$this->assertStringEndsWith('word…', $excerpt);
 		$this->assertSame('Crème…', PouchText::excerpt('Crème brûlée', 8));
 	}
+
+	public function testOnlyAdminPagesAreReturnedTo(): void{
+		foreach(array('/admin', '/admin/orders', '/admin/orders?status=paid', '/admin/theme#colors-heading') as $path){
+			$this->assertTrue(PouchAuth::isAdminPath($path), $path);
+		}
+		foreach(array('', '/', '/administrator', 'https://example.com/admin', '//example.com/admin', '/admin//example.com', '/admin/\\example.com', "/admin/x\r\nLocation: y", '/products', null) as $path){
+			$this->assertFalse(PouchAuth::isAdminPath($path), var_export($path, true));
+		}
+	}
 }
