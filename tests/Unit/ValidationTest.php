@@ -5,6 +5,9 @@ final class ValidationTest extends TestCase{
 	public function testSlugs(): void{
 		$this->assertSame('canvas-tote-large', PouchText::slug('  Canvas Tote — Large! '));
 		$this->assertSame('creme-brulee', PouchText::slug('Crème Brûlée'));
+		$long = PouchText::slug(str_repeat('Blue ', 24).'Canvas');
+		$this->assertTrue(PouchText::isSlug($long), 'a slug cut at a dash is still valid');
+		$this->assertLessThanOrEqual(120, strlen($long));
 		$this->assertSame('', PouchText::slug('!!!'));
 		$this->assertTrue(PouchText::isSlug('a-b-1'));
 		$this->assertFalse(PouchText::isSlug('A-b'));

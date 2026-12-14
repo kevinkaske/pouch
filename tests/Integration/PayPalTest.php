@@ -116,6 +116,17 @@ final class PayPalTest extends DatabaseTestCase{
 		$this->assertSame('PPORDER2', $this->reload($order['id'])['payment_reference']);
 	}
 
+	public function testANameOrSkuOfZeroIsKept(): void{
+		$order = $this->order(array('name' => '0'));
+		$this->db->where('order_id', $order['id']);
+		$this->db->update('order_items', array('sku' => '0'));
+		$this->routes['POST /v2/checkout/orders'] = $this->created();
+		PouchPayments::start($this->db, $this->paypal, $order, PouchSettings::DEFAULTS);
+		$item = json_decode($this->sent('POST', '/v2/checkout/orders')['body'], true)['purchase_units'][0]['items'][0];
+		$this->assertSame('0', $item['name'], 'PayPal refuses items without a name');
+		$this->assertSame('0', $item['sku']);
+	}
+
 	public function testAGiftCardPaymentSendsOneAmount(): void{
 		list($card_id) = PouchGiftCards::issue($this->db, 2000, 'USD', 'friend@example.com', null, 'admin', null);
 		$order = $this->order(array(), $card_id);
@@ -273,5 +284,15 @@ final class PayPalTest extends DatabaseTestCase{
 		$this->assertSame('paid', $this->reload($approved['id'])['status']);
 		$this->assertSame('pending', $this->reload($recent['id'])['status'], 'started an hour ago: left alone');
 		$this->assertCount(0, array_filter($this->requests, function($r){ return $r['path'] === '/v2/checkout/orders/PPORDER3'; }));
+	}
+
+	public function testAPaymentCheckThatFailsIsAskedAgainLater(): void{
+		PouchPayments::$extra = array();
+		$order = $this->startPayment($this->order());
+		$this->db->rawQuery('UPDATE orders SET payment_started_at = ? WHERE id = ?', array(date('Y-m-d H:i:s', time() - 25 * 3600), $order['id']));
+		$this->routes['GET /v2/checkout/orders/PPORDER1'] = array(500, array('name' => 'INTERNAL_SERVER_ERROR'));
+		$this->assertSame(array(), PouchPayments::checkStale($this->db, $this->config));
+		$this->assertSame('pending', $this->reload($order['id'])['status']);
+		$this->assertGreaterThan(time() - 60, strtotime($this->reload($order['id'])['payment_started_at']), 'pushed back, so it can\'t hold up later orders');
 	}
 }

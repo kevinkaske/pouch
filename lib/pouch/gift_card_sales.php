@@ -110,9 +110,12 @@ final class PouchGiftCardSales{
 		return $sent;
 	}
 
-	//Issues one purchase's cards and emails them. Claimed first, so it's never sent twice.
+	//Issues one purchase's cards and emails them. Claimed first, so it's never
+	//sent twice. The codes exist only in these emails, so the emails are saved in
+	//the same transaction as the cards: if sending stops partway, the send_email
+	//job sends the rest.
 	private static function send($db, $purchase_id, array $settings, array $config){
-		$codes = array();
+		$messages = array();
 		$db->startTransaction();
 		try{
 			$now = date('Y-m-d H:i:s');
@@ -127,32 +130,30 @@ final class PouchGiftCardSales{
 			$purchase = $db->getOne('gift_card_purchases');
 			$db->where('id', $purchase['order_id']);
 			$order = $db->getOne('orders');
-			for($n = 0; $n < (int)$purchase['quantity']; $n++){
+			$count = (int)$purchase['quantity'];
+			for($n = 0; $n < $count; $n++){
 				list($card_id, $code) = PouchGiftCards::issue($db, $purchase['amount_cents'], $order['currency'], $purchase['recipient_email'], 'Bought on order '.$order['number'].'.', 'purchase', null, $order['id']);
 				$db->where('id', $card_id);
 				$db->update('gift_cards', array('purchase_id' => (int)$purchase_id));
-				$codes[$card_id] = $code;
+				$messages[] = PouchMail::queue($db, $purchase['recipient_email'], self::subject($purchase, $order, $settings), 'gift_card', array(
+					'card' => PouchGiftCards::findById($db, $card_id),
+					'code' => $code,
+					'purchase' => $purchase,
+					'shop_url' => appUrl('/products'),
+				), $settings, $config);
 			}
-			PouchOrders::addEvent($db, $order['id'], 'gift_card', (count($codes) === 1 ? 'Gift card ' : count($codes).' gift cards ').'sent to '.$purchase['recipient_email'].'.');
+			$messages[] = PouchMail::queue($db, $order['email'], 'Your gift card to '.($purchase['recipient_name'] ?? $purchase['recipient_email']).' was sent', 'gift_card_sent', array(
+				'order' => $order,
+				'purchase' => $purchase,
+				'order_url' => appUrl('/orders/'.$order['access_token']),
+			), $settings, $config);
+			PouchOrders::addEvent($db, $order['id'], 'gift_card', ($count === 1 ? 'Gift card ' : $count.' gift cards ').'sent to '.$purchase['recipient_email'].'.');
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();
 			throw $e;
 		}
-		//The codes exist only here: email them now
-		foreach($codes as $card_id => $code){
-			PouchMail::send($db, $purchase['recipient_email'], self::subject($purchase, $order, $settings), 'gift_card', array(
-				'card' => PouchGiftCards::findById($db, $card_id),
-				'code' => $code,
-				'purchase' => $purchase,
-				'shop_url' => appUrl('/products'),
-			), $settings, $config);
-		}
-		PouchMail::send($db, $order['email'], 'Your gift card to '.($purchase['recipient_name'] ?? $purchase['recipient_email']).' was sent', 'gift_card_sent', array(
-			'order' => $order,
-			'purchase' => $purchase,
-			'order_url' => appUrl('/orders/'.$order['access_token']),
-		), $settings, $config);
+		PouchMail::deliver($db, $messages, $settings, $config);
 		return true;
 	}
 

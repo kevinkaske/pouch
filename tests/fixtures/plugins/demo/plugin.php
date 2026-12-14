@@ -3,6 +3,9 @@
 final class PouchTestDemoPlugin extends PouchPlugin{
 	public static $heard = array();
 	public static $fail = false;
+	//Called while handling an event, with its context: lets tests act mid-run
+	public static $during = null;
+	public static $event_ids = array();
 
 	public function settingsFields(){
 		return array(
@@ -24,6 +27,10 @@ final class PouchTestDemoPlugin extends PouchPlugin{
 	}
 
 	public function orderPaid(array $order, PouchPluginContext $context){
+		self::$event_ids[] = $context->event_id;
+		if(self::$during !== null){
+			(self::$during)($context);
+		}
 		if(self::$fail){
 			throw new RuntimeException('The service is down.');
 		}

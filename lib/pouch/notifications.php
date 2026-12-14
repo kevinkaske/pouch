@@ -62,9 +62,10 @@ final class PouchNotifications{
 	}
 
 	//One reminder about a checkout the shopper didn't finish. $lines are the
-	//cart's current lines (PouchCart::lines).
-	public static function cartReminder($db, array $checkout, array $lines, array $settings, array $config){
-		PouchMail::send($db, $checkout['email'], 'You left something in your '.$settings['store_name'].' cart', 'cart_reminder', array(
+	//cart's current lines (PouchCart::lines). With $queue, the email is only
+	//saved (PouchMail::queue). Returns the message's id.
+	public static function cartReminder($db, array $checkout, array $lines, array $settings, array $config, $queue = false){
+		return PouchMail::{$queue ? 'queue' : 'send'}($db, $checkout['email'], 'You left something in your '.$settings['store_name'].' cart', 'cart_reminder', array(
 			'lines' => $lines,
 			'cart_url' => appUrl('/cart/restore/'.$checkout['token']),
 			'stop_url' => appUrl('/cart/reminders/stop/'.$checkout['token']),

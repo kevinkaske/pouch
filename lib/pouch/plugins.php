@@ -95,12 +95,16 @@ final class PouchPluginContext{
 	//The store's settings (PouchSettings::all) and Pouch's $config
 	public $settings;
 	public $config;
+	//While handling an event: its id, the same on every attempt, so a plugin can
+	//tell an event it already acted on (say, by keeping it in its state)
+	public $event_id;
 
-	public function __construct($db, $plugin_id, array $settings, array $config){
+	public function __construct($db, $plugin_id, array $settings, array $config, $event_id = null){
 		$this->db = $db;
 		$this->plugin_id = $plugin_id;
 		$this->settings = $settings;
 		$this->config = $config;
+		$this->event_id = $event_id === null ? null : (int)$event_id;
 	}
 
 	//The plugin's address, such as https://shop.example.com/plugins/shipstation
@@ -218,6 +222,8 @@ final class PouchPlugins{
 	const FIELD_TYPES = array('text', 'secret', 'checkbox', 'select');
 	//Seconds to wait after each failed try; after the last, the event fails
 	const RETRY_DELAYS = array(60, 300, 1800, 7200, 43200);
+	//How long one run has an event before another run may take it
+	const CLAIM_SECONDS = 600;
 
 	//The plugins folder (set from $config['pouch_plugins_dir'] in lib/autoload.php)
 	public static $dir = null;
@@ -483,11 +489,14 @@ final class PouchPlugins{
 	//it, or the plugin is off or no longer listens for it.
 	public static function attempt($db, $event_id, array $config){
 		$now = date('Y-m-d H:i:s');
-		//Claim it, so the job and a request never run the same event at once
+		//Claim it, so the job and a request never run the same event at once. A
+		//claim lasts CLAIM_SECONDS; its end time also marks it as this run's, so a
+		//run that outlasts its claim can't overwrite what a later run recorded.
+		$claim = date('Y-m-d H:i:s', time() + self::CLAIM_SECONDS);
 		$db->where('id', (int)$event_id);
 		$db->where('status', 'pending');
 		$db->where('next_attempt_at', $now, '<=');
-		$db->update('plugin_events', array('next_attempt_at' => date('Y-m-d H:i:s', time() + 300)));
+		$db->update('plugin_events', array('next_attempt_at' => $claim));
 		if($db->count !== 1){
 			return null;
 		}
@@ -506,7 +515,7 @@ final class PouchPlugins{
 		$error = null;
 		try{
 			$data = json_decode($row['payload'], true);
-			$plugin->$method(is_array($data) ? $data : array(), new PouchPluginContext($db, $row['plugin'], PouchSettings::all($db), $config));
+			$plugin->$method(is_array($data) ? $data : array(), new PouchPluginContext($db, $row['plugin'], PouchSettings::all($db), $config, $row['id']));
 		}catch(Throwable $e){
 			$error = trim($e->getMessage()) !== '' ? $e->getMessage() : get_class($e);
 		}
@@ -520,7 +529,13 @@ final class PouchPlugins{
 			$changes['next_attempt_at'] = date('Y-m-d H:i:s', time() + self::RETRY_DELAYS[$attempts - 1]);
 		}
 		$db->where('id', (int)$event_id);
+		$db->where('status', 'pending');
+		$db->where('next_attempt_at', $claim);
 		$db->update('plugin_events', $changes);
+		if($db->count !== 1){
+			//The claim ran out and another run took the event: its result stands
+			return null;
+		}
 		return $error === null;
 	}
 

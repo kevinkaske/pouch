@@ -109,5 +109,12 @@ final class TotalsTest extends TestCase{
 
 	public function testEmptyCartHasNoShipping(): void{
 		$this->assertSame(0, PouchTotals::calculate(0, $this->settings(), null, $this->rate(500))['total_cents']);
+		$this->assertSame(0, PouchTotals::calculate(0, $this->settings(), null, $this->rate(500), null, array())['total_cents']);
+	}
+
+	public function testAFreeItemStillPaysForShipping(): void{
+		$totals = PouchTotals::calculate(0, $this->settings(), null, $this->rate(500), null, array(array('cents' => 0, 'tax_class_id' => null)));
+		$this->assertSame(500, $totals['shipping_cents']);
+		$this->assertSame(500, $totals['total_cents']);
 	}
 }

@@ -16,8 +16,8 @@ final class PouchText{
 		}
 		$text = strtolower($text);
 		$text = preg_replace('/[^a-z0-9]+/', '-', $text);
-		$text = trim($text, '-');
-		return substr($text, 0, 120);
+		//Cut to length, then trim again so a cut at a dash doesn't leave one at the end
+		return trim(substr(trim($text, '-'), 0, 120), '-');
 	}
 
 	public static function isSlug($value){

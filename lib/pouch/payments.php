@@ -191,9 +191,10 @@ final class PouchPayments{
 					$order_id = $event === null ? null : self::handle($db, $provider, $event + array('order_id' => (int)$order['id'], 'reference' => (string)$order['payment_reference']));
 				}catch(PouchPaymentException $e){
 					error_log('Pouch: '.$e->getMessage());
-					continue;
+					$order_id = null;
 				}
-				//Whatever happened, don't ask about it again for a while
+				//Whatever happened, even an error, don't ask about it again for a
+				//while, so attempts that keep failing don't hold up the ones after them
 				$db->where('id', $order['id']);
 				$db->where('status', 'pending');
 				$db->update('orders', array('payment_started_at' => date('Y-m-d H:i:s', $now ?? time())));

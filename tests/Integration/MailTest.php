@@ -161,4 +161,22 @@ final class MailTest extends DatabaseTestCase{
 		$this->db->where('to_email', 'new@example.com');
 		$this->assertSame(0, (int)$this->db->getValue('email_messages', 'COUNT(*)'));
 	}
+
+	public function testQueuedEmailsAreSavedWithTheirTransaction(): void{
+		$vars = array('admin' => array('name' => 'X'));
+		$this->db->startTransaction();
+		PouchMail::queue($this->db, 'gone@example.com', 'Hello', 'test', $vars, $this->settings(), $this->config);
+		$this->db->rollback();
+		$this->db->where('to_email', 'gone@example.com');
+		$this->assertSame(0, (int)$this->db->getValue('email_messages', 'COUNT(*)'), 'rolled back with the change');
+
+		$this->db->startTransaction();
+		$id = PouchMail::queue($this->db, 'kept@example.com', 'Hello', 'test', $vars, $this->settings(), $this->config);
+		$this->db->commit();
+		$this->db->where('id', $id);
+		$this->assertSame('pending', $this->db->getValue('email_messages', 'status'), 'saved, not sent yet');
+		PouchMail::deliver($this->db, array($id), $this->settings(), $this->config);
+		$this->db->where('id', $id);
+		$this->assertSame('sent', $this->db->getValue('email_messages', 'status'));
+	}
 }

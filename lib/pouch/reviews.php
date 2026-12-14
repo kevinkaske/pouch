@@ -252,20 +252,30 @@ final class PouchReviews{
 	public static function sendRequests($db, array $settings, array $config, $now = null){
 		$sent = 0;
 		foreach(self::due($db, $settings, $now) as $order){
-			$db->rawQuery('UPDATE orders SET review_requested_at = ? WHERE id = ? AND review_requested_at IS NULL', array(date('Y-m-d H:i:s'), (int)$order['id']));
-			if($db->count !== 1){
-				continue;
+			//The claim and the saved email commit together, so a run that stops
+			//partway can't mark an order asked without asking
+			$db->startTransaction();
+			try{
+				$db->rawQuery('UPDATE orders SET review_requested_at = ? WHERE id = ? AND review_requested_at IS NULL', array(date('Y-m-d H:i:s'), (int)$order['id']));
+				if($db->count !== 1){
+					$db->rollback();
+					continue;
+				}
+				$products = self::unreviewed($db, $order);
+				$message = count($products) === 0 ? null : PouchMail::queue($db, $order['email'], 'How was your '.$settings['store_name'].' order?', 'review_request', array(
+					'order' => $order,
+					'products' => array_column($products, 'product'),
+					'review_url' => appUrl('/orders/reviews/'.$order['access_token']),
+				), $settings, $config);
+				$db->commit();
+			}catch(Throwable $e){
+				$db->rollback();
+				throw $e;
 			}
-			$products = self::unreviewed($db, $order);
-			if(count($products) === 0){
-				continue;
+			if($message !== null){
+				PouchMail::deliver($db, array($message), $settings, $config);
+				$sent++;
 			}
-			PouchMail::send($db, $order['email'], 'How was your '.$settings['store_name'].' order?', 'review_request', array(
-				'order' => $order,
-				'products' => array_column($products, 'product'),
-				'review_url' => appUrl('/orders/reviews/'.$order['access_token']),
-			), $settings, $config);
-			$sent++;
 		}
 		return $sent;
 	}

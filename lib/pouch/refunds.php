@@ -58,6 +58,22 @@ final class PouchRefunds{
 		return round($unit, 4);
 	}
 
+	//What the customer paid for $quantity more units of an item when $returned
+	//were already refunded, in whole cents. Each unit's share is rounded so that
+	//refunding the units one at a time adds up to exactly what the line cost.
+	public static function paidFor(array $order, array $item, $returned, $quantity){
+		$units = (int)$item['quantity'];
+		if(!isset($item['discount_cents'], $item['tax_cents']) || $units <= 0){
+			return (int)round(self::unitPaid($order, $item) * (int)$quantity);
+		}
+		$line = (int)$item['line_total_cents'] - (int)$item['discount_cents'] + ($order['tax_included'] ? 0 : (int)$item['tax_cents']);
+		$upto = function($n) use ($line, $units){
+			$n = max(0, min($units, (int)$n));
+			return intdiv(2 * $line * $n + $units, 2 * $units);
+		};
+		return $upto((int)$returned + (int)$quantity) - $upto((int)$returned);
+	}
+
 	//Validates the refund form: amount ("12.50"), to ("original" or
 	//"store_credit"), quantity[order_item_id], reason, restock and notify.
 	//Returns array($clean, $errors).

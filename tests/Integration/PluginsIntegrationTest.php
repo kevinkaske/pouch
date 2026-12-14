@@ -15,6 +15,8 @@ final class PluginsIntegrationTest extends DatabaseTestCase{
 		require_once ROOT.'/tests/fixtures/plugins/demo/plugin.php';
 		PouchTestDemoPlugin::$heard = array();
 		PouchTestDemoPlugin::$fail = false;
+		PouchTestDemoPlugin::$during = null;
+		PouchTestDemoPlugin::$event_ids = array();
 		//Broken plugins are logged; keep the test output clean
 		$this->error_log = ini_set('error_log', '/dev/null');
 	}
@@ -142,5 +144,20 @@ final class PluginsIntegrationTest extends DatabaseTestCase{
 		$this->assertNull(PouchPlugins::enabledPlugin($this->db, 'load-error'));
 		$this->assertSame('paid', $this->paidOrder()['status']);
 		$this->assertCount(1, $this->events());
+	}
+
+	public function testARunThatOutlastsItsClaimDoesntOverwriteTheNextRun(): void{
+		$this->turnOnDemo();
+		$this->paidOrder();
+		$id = (int)$this->events()[0]['id'];
+		//While this run is still going, its claim runs out and another run finishes the event
+		PouchTestDemoPlugin::$during = function(PouchPluginContext $context){
+			$context->db->where('id', $context->event_id);
+			$context->db->update('plugin_events', array('status' => 'done', 'next_attempt_at' => null, 'completed_at' => date('Y-m-d H:i:s')));
+		};
+		PouchTestDemoPlugin::$fail = true;
+		$this->assertNull(PouchPlugins::attempt($this->db, $id, array()), 'the late run\'s failure isn\'t recorded');
+		$this->assertSame('done', $this->events()[0]['status']);
+		$this->assertSame(array($id), PouchTestDemoPlugin::$event_ids, 'plugins get the event\'s id');
 	}
 }

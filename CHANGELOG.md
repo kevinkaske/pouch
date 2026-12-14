@@ -16,6 +16,19 @@ each release says how to upgrade.
     server and the command line still default to `dev`.
   - CSV exports also neutralize cells that start with a tab or carriage return, which spreadsheets can read as
     formulas.
+- Bug fixes from the review:
+  - A free item that ships (a $0 sample, say) now pays for shipping; before, shipping was dropped whenever the
+    subtotal was zero.
+  - Gift cards bought in the store: their emails are saved with the cards, so if sending stops partway the
+    `send_email` job sends the rest. Before, a code could be lost. Cart reminders and review requests are saved the
+    same way.
+  - The `check_payments` job moves on from attempts the provider keeps failing to answer, so they can't hold up
+    later orders.
+  - A plugin event that runs longer than 10 minutes can be picked up by another run, but a late run no longer
+    overwrites the newer result. Plugins get `$context->event_id` to tell events they've already handled.
+  - Refunds suggested for returns of an item's units one at a time now add up to exactly what the line cost.
+  - PayPal: a product named, or with a SKU of, "0" no longer stops the payment.
+  - A product URL made from a long name no longer ends in a dash (which made the product fail to save).
 - Requires Pooch 1.9 (`composer update kevinkaske/pooch`). Webhooks and the PayPal client now make their requests
   with Pooch's `PoochHttp`, and webhooks keep refusing addresses on the server's own network (each address a name
   points to is checked, and only those are connected to). Plugin requests are read with Pooch's `PoochRequest`, which

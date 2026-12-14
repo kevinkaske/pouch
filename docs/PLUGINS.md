@@ -119,8 +119,9 @@ runs after the response has gone to the browser. If it throws an exception, Pouc
 with any errors, and owners can run a failed event again. Retries need the `run_plugin_events` job (see
 [Scheduled jobs](../README.md#scheduled-jobs)).
 
-An event can run more than once (if your method fails after doing part of its work, for example), so make handlers
-safe to repeat.
+An event can run more than once (if your method fails after doing part of its work, or takes longer than 10 minutes
+so another run picks it up, for example), so make handlers safe to repeat. `$context->event_id` stays the same across
+runs, so you can keep the ids you've acted on in your plugin's state.
 
 ### Answering requests
 
@@ -154,6 +155,7 @@ Event handlers and `handleRequest()` get a `PouchPluginContext`:
 | `$context->config` | Pouch's `$config`. |
 | `$context->url()` | The plugin's full address, such as `https://shop.example.com/plugins/order-alerts`. |
 | `$context->state()`, `$context->saveState(array)` | The plugin's own saved values. `saveState` merges into what's there. |
+| `$context->event_id` | While handling an event, the event's id. It's the same each time the event is tried, so a plugin whose work mustn't happen twice can note the ids it has acted on in its state. Otherwise `null`. |
 | `$context->notify($email, ...)` | Sends a customer email from `PouchNotifications`, such as `notify('orderShipped', $order_id)`. |
 
 Plugins can use Pouch's classes in `lib/pouch/`. These are the most useful, and the ones Pouch keeps stable:

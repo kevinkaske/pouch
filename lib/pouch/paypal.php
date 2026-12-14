@@ -109,14 +109,17 @@ final class PouchPayPalPayments implements PouchPaymentProvider, PouchRefundingP
 		$item_total = 0;
 		foreach($items as $item){
 			$lines[] = array(
-				'name' => mb_substr($item['name'].($item['variant_name'] ? ' ('.$item['variant_name'].')' : ''), 0, 127),
+				'name' => mb_substr($item['name'].((string)($item['variant_name'] ?? '') !== '' ? ' ('.$item['variant_name'].')' : ''), 0, 127),
 				'quantity' => (string)(int)$item['quantity'],
 				'unit_amount' => $money((int)$item['unit_price_cents']),
-				'sku' => $item['sku'] ?? null ? mb_substr((string)$item['sku'], 0, 127) : null,
+				'sku' => (string)($item['sku'] ?? '') !== '' ? mb_substr((string)$item['sku'], 0, 127) : null,
 			);
 			$item_total += (int)$item['unit_price_cents'] * (int)$item['quantity'];
 		}
-		$lines = array_map('array_filter', $lines);
+		//Leave out empty fields, but keep a name or SKU that's "0"
+		$lines = array_map(function($line){
+			return array_filter($line, function($value){ return $value !== null && $value !== ''; });
+		}, $lines);
 		//Tax included in prices is already in the items
 		$tax = $order['tax_included'] ? 0 : (int)$order['tax_cents'];
 		if(count($lines) === 0 || count($lines) > 100 || $item_total + (int)$order['shipping_cents'] + $tax - (int)$order['discount_cents'] !== PouchOrders::due($order)){

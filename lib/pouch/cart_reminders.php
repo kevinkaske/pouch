@@ -139,24 +139,37 @@ final class PouchCartReminders{
 		$sent = 0;
 		$skipped = 0;
 		foreach(self::due($db, $settings, $now) as $checkout){
-			//Claimed first, so two runs at once never send it twice
-			$db->where('id', $checkout['id']);
-			$db->where('status', 'open');
-			$db->update('abandoned_checkouts', array('status' => 'reminded', 'reminded_at' => date('Y-m-d H:i:s')));
-			if($db->count !== 1){
-				continue;
-			}
-			$items = self::items($checkout);
-			list($lines) = (new PouchCart($items))->lines($db);
-			if(count($lines) === 0 || self::orderedSince($db, $checkout)){
-				//Nothing left that can be bought, or they ordered another way
+			//Claimed first, so two runs at once never send it twice, and the email is
+			//saved with the claim, so a run that stops partway can't lose it
+			$db->startTransaction();
+			try{
 				$db->where('id', $checkout['id']);
-				$db->update('abandoned_checkouts', array('status' => 'closed', 'reminded_at' => null));
-				$skipped++;
-				continue;
+				$db->where('status', 'open');
+				$db->update('abandoned_checkouts', array('status' => 'reminded', 'reminded_at' => date('Y-m-d H:i:s')));
+				if($db->count !== 1){
+					$db->rollback();
+					continue;
+				}
+				$items = self::items($checkout);
+				list($lines) = (new PouchCart($items))->lines($db);
+				$message = null;
+				if(count($lines) === 0 || self::orderedSince($db, $checkout)){
+					//Nothing left that can be bought, or they ordered another way
+					$db->where('id', $checkout['id']);
+					$db->update('abandoned_checkouts', array('status' => 'closed', 'reminded_at' => null));
+					$skipped++;
+				}else{
+					$message = PouchNotifications::cartReminder($db, $checkout, $lines, $settings, $config, true);
+					$sent++;
+				}
+				$db->commit();
+			}catch(Throwable $e){
+				$db->rollback();
+				throw $e;
 			}
-			PouchNotifications::cartReminder($db, $checkout, $lines, $settings, $config);
-			$sent++;
+			if($message !== null){
+				PouchMail::deliver($db, array($message), $settings, $config);
+			}
 		}
 		return array($sent, $skipped);
 	}

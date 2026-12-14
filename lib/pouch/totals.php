@@ -21,6 +21,8 @@ final class PouchTotals{
 	//and tax, in the order given.
 	public static function calculate($subtotal_cents, array $settings, ?array $discount = null, ?array $shipping_rate = null, ?array $tax_rate = null, ?array $lines = null){
 		$subtotal = max(0, (int)$subtotal_cents);
+		//Something to ship: a free sample still pays postage, an empty cart doesn't
+		$has_lines = $lines === null ? $subtotal > 0 : count($lines) > 0;
 		if($lines === null){
 			$lines = array(array('cents' => $subtotal, 'tax_class_id' => null));
 		}
@@ -51,7 +53,7 @@ final class PouchTotals{
 
 		//A rate's free-over amount counts the discounted subtotal, without gift cards
 		$shipping = 0;
-		if($shipping_rate !== null && $subtotal > 0 && !$free_shipping){
+		if($shipping_rate !== null && $has_lines && !$free_shipping){
 			$shipping = PouchShipping::price($shipping_rate, $eligible - $discount_cents);
 		}
 

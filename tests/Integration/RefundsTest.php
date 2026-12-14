@@ -159,6 +159,16 @@ final class RefundsTest extends DatabaseTestCase{
 		$this->assertNull(PouchRefunds::recordFromProvider($this->db, $provider, 'pi_other', 500), 'unknown payments are ignored');
 	}
 
+	public function testUnitsRefundedOneAtATimeAddUpToTheLine(): void{
+		$order = array('tax_included' => 0);
+		//Three $1 units with a cent off the line: 299 cents
+		$item = array('quantity' => 3, 'unit_price_cents' => 100, 'line_total_cents' => 300, 'discount_cents' => 1, 'tax_cents' => 0);
+		$one_at_a_time = PouchRefunds::paidFor($order, $item, 0, 1) + PouchRefunds::paidFor($order, $item, 1, 1) + PouchRefunds::paidFor($order, $item, 2, 1);
+		$this->assertSame(299, $one_at_a_time);
+		$this->assertSame(299, PouchRefunds::paidFor($order, $item, 0, 3));
+		$this->assertSame(0, PouchRefunds::paidFor($order, $item, 3, 1), 'nothing for units already refunded');
+	}
+
 	public function testSuggestedAmountsAndReports(): void{
 		$order = array('subtotal_cents' => 2000, 'discount_cents' => 200, 'tax_included' => 0, 'tax_rate_bps' => 1000);
 		$this->assertSame(990.0, PouchRefunds::unitPaid($order, array('unit_price_cents' => 1000)), '10% off, then 10% tax');

@@ -147,7 +147,8 @@ final class PaymentsTest extends DatabaseTestCase{
 	}
 
 	public function testFreeOrdersUseManualPayment(): void{
-		$product = $this->product(array('price_cents' => 0));
+		//Free and nothing to ship (a free item that ships still pays for postage)
+		$product = $this->product(array('price_cents' => 0, 'is_digital' => 1, 'track_inventory' => 0));
 		$cart = array($product => 1);
 		$placed = PouchOrders::place($this->db, new PouchCart($cart), $this->customer(), PouchSettings::DEFAULTS, 'fake');
 		$this->assertSame('manual', $this->reload($placed)['payment_method']);

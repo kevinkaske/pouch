@@ -264,15 +264,17 @@ final class PouchReturns{
 
 	//What the customer paid for the request's items: the refund form's suggestion
 	public static function suggestedAmount($db, array $order, array $request){
-		$total = 0.0;
+		$total = 0;
+		$left = PouchRefunds::returnable($db, $order['id']);
 		foreach($request['items'] as $item){
 			$db->where('id', (int)$item['order_item_id']);
 			$order_item = $db->getOne('order_items');
 			if($order_item){
-				$total += PouchRefunds::unitPaid($order, $order_item) * (int)$item['quantity'];
+				$returned = (int)$order_item['quantity'] - ($left[(int)$order_item['id']] ?? 0);
+				$total += PouchRefunds::paidFor($order, $order_item, $returned, (int)$item['quantity']);
 			}
 		}
-		return min((int)round($total), PouchRefunds::remaining($order));
+		return min($total, PouchRefunds::remaining($order));
 	}
 }
 ?>
