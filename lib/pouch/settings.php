@@ -35,7 +35,10 @@ final class PouchSettings{
 		//Logo and tab icon (Settings page, PouchStoreImages)
 		'store_logo' => '',
 		'store_icon' => '',
+		//The accent of the theme in use, kept here for emails
 		'store_accent' => '#3E607B',
+		//Each theme's colors, as chosen on the Theme page: JSON, theme id => name => #RRGGBB
+		'theme_colors' => '',
 		'show_powered_by' => '1',
 		//Theme (admin Theme page, PouchThemes)
 		'store_theme' => 'classic',
@@ -196,6 +199,43 @@ final class PouchSettings{
 }
 
 final class PouchColor{
+	//"#3e607b" or "3E607B" as "#3E607B", or null when it isn't a 6-digit hex color
+	public static function normalize($value){
+		$value = strtoupper(trim((string)$value));
+		if($value !== '' && $value[0] !== '#'){
+			$value = '#'.$value;
+		}
+		return preg_match('/^#[0-9A-F]{6}$/', $value) === 1 ? $value : null;
+	}
+
+	//$a blended toward $b: $amount 0 is $a, 1 is $b
+	public static function mix($a, $b, $amount){
+		$out = '#';
+		foreach(array(1, 3, 5) as $offset){
+			$x = hexdec(substr($a, $offset, 2));
+			$y = hexdec(substr($b, $offset, 2));
+			$out .= sprintf('%02X', (int)round($x + ($y - $x) * $amount));
+		}
+		return $out;
+	}
+
+	//$color blended toward $toward just enough to have $ratio contrast with
+	//$against, starting from $start. $toward itself when nothing less will do.
+	public static function readableMix($color, $toward, $against, $ratio, $start = 0.0){
+		for($amount = $start; $amount < 1; $amount += 0.05){
+			$mixed = self::mix($color, $toward, $amount);
+			if(self::contrastRatio($mixed, $against) >= $ratio){
+				return $mixed;
+			}
+		}
+		return $toward;
+	}
+
+	//White or near-black: whichever reads better on $background
+	public static function textOn($background){
+		return self::contrastRatio($background, '#FFFFFF') >= self::contrastRatio($background, '#111111') ? '#FFFFFF' : '#111111';
+	}
+
 	//WCAG 2 contrast ratio between two #RRGGBB colors
 	public static function contrastRatio($a, $b){
 		$la = self::luminance($a);

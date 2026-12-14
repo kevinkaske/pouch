@@ -1,8 +1,8 @@
 # Storefront themes
 
 Merchants choose a theme and set its colors, homepage banner and footer on the admin
-**Theme** page, and their logo and tab icon under **Settings**. That covers most stores. This guide is for developers who want to
-go further with a theme of their own.
+**Theme** page, and their logo and tab icon under **Settings**. That covers most stores.
+This guide is for developers who want to go further with a theme of their own.
 
 ## Built-in themes
 
@@ -15,6 +15,28 @@ go further with a theme of their own.
 Each is a set of `--store-*` token values (in `lib/pouch/themes.php`) plus a class on
 `<body>`: `theme-classic`, `theme-boutique` or `theme-bold`. Storefront styles in
 `public/assets/css/store.css` use only `--store-*` tokens; never the admin's `--pouch-*` ones.
+
+## Colors
+
+Every theme lets merchants choose three colors on the Theme page, with a live preview:
+**accent** (buttons, links, highlights), **background** and **text**. Each theme keeps its own
+colors, so switching themes doesn't carry one theme's palette over to another, and
+**Reset to … colors** goes back to the theme's defaults.
+
+Pouch refuses colors that would be hard to read: text and the accent need a contrast of at
+least 4.5:1 with the background. The rest of the palette is worked out from the three:
+
+| Token | What it is |
+| --- | --- |
+| `--store-accent`, `--store-background`, `--store-text` | The chosen colors. |
+| `--store-accent-contrast` | Text on the accent: white or near-black, whichever reads better. |
+| `--store-accent-hover` | Buttons on hover. |
+| `--store-muted`, `--store-surface`, `--store-border` | Softer text, panels and lines. A theme's own values are kept while its background and text are unchanged; otherwise they're blended from the background and text. |
+| `--store-control-border` | Borders of form fields (at least 3:1 with the background). |
+| `--store-danger` | Error messages: a lighter red on dark backgrounds. |
+| `--store-color-scheme` | `light` or `dark`, so the browser draws matching form controls. |
+
+Use these tokens rather than fixed colors in a theme's CSS, so it works with any palette.
 
 ## Developer themes
 
@@ -35,6 +57,21 @@ themes/
 - `theme.json` needs a `name`. `description` is shown on the Theme page, and `base`
   (`classic`, `boutique` or `bold`) says which built-in theme's tokens and body class to
   start from. The body also gets `theme-<your id>`.
+- `colors` (optional) sets the theme's default colors and can add colors of its own:
+
+  ```json
+  "colors": {
+    "background": "#F4ECE4",
+    "accent": "#7A3E2B",
+    "sale": { "label": "Sale badge", "default": "#B42318", "hint": "Sale prices and badges." }
+  }
+  ```
+
+  `accent`, `background` and `text` take a hex color. Any other name (lowercase letters,
+  numbers and dashes, up to six of them) adds a color the merchant can change, with a
+  `label`, a `default` and an optional `hint`; your CSS uses it as `--store-color-<name>`
+  (here `--store-color-sale`). Added colors need a contrast of at least 3:1 with the background.
+- `"lock_colors": true` keeps the theme's own colors: the Theme page doesn't offer to change them.
 - Once the folder is there, the theme appears on the Theme page. Choosing it there makes
   it live. If the folder is removed later, the store falls back to Classic.
 

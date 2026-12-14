@@ -262,4 +262,119 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
   });
+
+  // Theme colors: each theme shows its own color fields, a color picker sits
+  // beside each hex field, and the preview follows what's chosen. The palette
+  // is worked out the same way as PouchThemes::colorTokens on the server.
+  var colorSection = document.querySelector('[data-theme-colors]');
+  if (colorSection) {
+    var form = colorSection.closest('form');
+    var preview = colorSection.querySelector('[data-theme-preview]');
+    var colorsTheme = colorSection.querySelector('input[name=colors_theme]');
+    var hex = function (value) {
+      value = String(value || '').trim().toUpperCase();
+      if (value && value[0] !== '#') value = '#' + value;
+      return /^#[0-9A-F]{6}$/.test(value) ? value : null;
+    };
+    var channels = function (c) { return [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); }); };
+    var mix = function (a, b, amount) {
+      var x = channels(a), y = channels(b);
+      return '#' + x.map(function (v, i) { return ('0' + Math.round(v + (y[i] - v) * amount).toString(16)).slice(-2); }).join('').toUpperCase();
+    };
+    var luminance = function (c) {
+      var v = channels(c).map(function (n) { n /= 255; return n <= 0.04045 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4); });
+      return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    };
+    var contrast = function (a, b) {
+      var la = luminance(a), lb = luminance(b);
+      return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    };
+    var textOn = function (c) { return contrast(c, '#FFFFFF') >= contrast(c, '#111111') ? '#FFFFFF' : '#111111'; };
+    var tokens = function (defaults, colors) {
+      var t = {};
+      var bg = colors.background, text = colors.text, on = textOn(colors.accent);
+      t['--store-accent'] = colors.accent;
+      t['--store-accent-contrast'] = on;
+      t['--store-accent-hover'] = contrast(on, text) >= 4.5 ? text : mix(colors.accent, on === '#FFFFFF' ? '#000000' : '#FFFFFF', 0.2);
+      t['--store-background'] = bg;
+      t['--store-text'] = text;
+      if (bg !== defaults.background || text !== defaults.text) {
+        var muted = text;
+        for (var a = 0.5; a > 0; a -= 0.05) { if (contrast(mix(text, bg, a), bg) >= 4.5) { muted = mix(text, bg, a); break; } }
+        t['--store-muted'] = muted;
+        t['--store-surface'] = mix(bg, text, 0.05);
+        t['--store-border'] = mix(bg, text, 0.15);
+        var control = text;
+        for (var b = 0.35; b < 1; b += 0.05) { if (contrast(mix(bg, text, b), bg) >= 3) { control = mix(bg, text, b); break; } }
+        t['--store-control-border'] = control;
+      }
+      return t;
+    };
+    var blocks = colorSection.querySelectorAll('[data-colors-for]');
+    var current = function () { return colorSection.querySelector('[data-colors-for]:not([hidden])'); };
+    var update = function () {
+      var block = current();
+      if (!block) return;
+      var defaults = JSON.parse(block.getAttribute('data-defaults'));
+      var base = JSON.parse(block.getAttribute('data-tokens'));
+      var colors = {};
+      var ok = true;
+      block.querySelectorAll('input[data-color]').forEach(function (input) {
+        colors[input.getAttribute('data-color')] = hex(input.value);
+        if (!colors[input.getAttribute('data-color')]) ok = false;
+      });
+      var all = base;
+      if (ok && colors.accent) {
+        all = Object.assign({}, base);
+        ['--store-muted', '--store-surface', '--store-border', '--store-control-border'].forEach(function (name) {
+          if (defaults.background !== colors.background || defaults.text !== colors.text) delete all[name];
+        });
+        Object.assign(all, tokens(defaults, colors));
+      }
+      preview.removeAttribute('style');
+      Object.keys(all).forEach(function (name) { preview.style.setProperty(name, all[name]); });
+      var swatch = form.querySelector('#field-store_theme-' + block.getAttribute('data-colors-for') + ' ~ .theme-swatch');
+      if (swatch) {
+        swatch.style.background = all['--store-background'];
+        swatch.style.setProperty('--swatch-accent', all['--store-accent']);
+        swatch.style.setProperty('--swatch-text', all['--store-text']);
+        swatch.style.setProperty('--swatch-surface', all['--store-surface'] || '#F6F6F4');
+      }
+    };
+    blocks.forEach(function (block) {
+      block.querySelectorAll('.color-input').forEach(function (wrap) {
+        var picker = wrap.querySelector('[data-color-picker]');
+        var field = wrap.querySelector('input[data-color]');
+        picker.hidden = false;
+        picker.addEventListener('input', function () { field.value = picker.value.toUpperCase(); update(); });
+        field.addEventListener('input', function () { var v = hex(field.value); if (v) picker.value = v; update(); });
+      });
+      var reset = block.querySelector('[data-reset-colors]');
+      if (reset) {
+        reset.hidden = false;
+        reset.addEventListener('click', function () {
+          var defaults = JSON.parse(block.getAttribute('data-defaults'));
+          block.querySelectorAll('.color-input').forEach(function (wrap) {
+            var field = wrap.querySelector('input[data-color]');
+            field.value = defaults[field.getAttribute('data-color')];
+            wrap.querySelector('[data-color-picker]').value = field.value;
+          });
+          update();
+        });
+      }
+    });
+    form.querySelectorAll('input[name=store_theme]').forEach(function (radio) {
+      radio.addEventListener('change', function () {
+        blocks.forEach(function (block) {
+          var on = block.getAttribute('data-colors-for') === radio.value;
+          block.hidden = !on;
+          block.querySelectorAll('input').forEach(function (input) { input.disabled = !on; });
+        });
+        colorsTheme.value = radio.value;
+        var base = radio.closest('.theme-choice').querySelector('.theme-swatch').className.match(/theme-swatch-(\w+)/);
+        preview.className = 'theme-preview' + (base ? ' theme-preview-' + base[1] : '');
+        update();
+      });
+    });
+  }
 });

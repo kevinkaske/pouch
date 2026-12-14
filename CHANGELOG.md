@@ -5,6 +5,11 @@ each release says how to upgrade.
 
 ## Unreleased
 
+- Themes: choose a theme's accent, background and text colors, with a live preview. Each theme keeps its own colors,
+  and Pouch works out the rest of the palette (muted text, panels, borders, form fields), so dark stores work too.
+  Colors that would be hard to read are refused. Developer themes can set their default colors, add colors of their
+  own (`--store-color-<name>`) or lock their colors; see docs/THEMES.md. Email buttons use dark text when the accent
+  is light.
 - Emails: the store's logo, when it has one, replaces the store name at the top of every email.
 - Settings: the logo moved from the Theme page to Settings, next to a new tab icon: the icon on the store's browser
   tabs, bookmarks and phone home screens, in place of the Pouch icon. Any image works; it's fitted into a square.

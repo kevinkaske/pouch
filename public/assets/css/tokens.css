@@ -39,11 +39,15 @@
   /* Storefront theme: defaults, overridden per store */
   --store-accent: #3E607B;
   --store-accent-contrast: #FFFFFF;
+  --store-accent-hover: #1F2421;
   --store-text: #1F2421;
   --store-muted: #565F5A;
   --store-background: #FFFFFF;
   --store-surface: #F6F6F4;
   --store-border: #DCDFDC;
+  --store-control-border: #8A928D;
+  --store-danger: #B42318;
+  --store-color-scheme: light;
   --store-radius: 8px;
   --store-font: var(--pouch-font);
   --store-heading-font: var(--store-font);

@@ -165,11 +165,40 @@ details > summary { cursor: pointer; color: var(--pouch-primary); font-weight: 6
 .theme-choice input { position: absolute; top: var(--space-4); right: var(--space-4); accent-color: var(--pouch-primary); }
 .theme-name { font-weight: 600; margin-top: var(--space-2); }
 .theme-swatch { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 10px 36px; gap: 6px; padding: 12px; height: 104px; border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-sm); }
-.swatch-title { grid-column: 1 / -1; font-size: 20px; line-height: 1; color: #202B26; }
+.swatch-title { grid-column: 1 / -1; font-size: 20px; line-height: 1; color: var(--swatch-text, #202B26); }
 .swatch-bar { grid-column: 1 / -1; width: 60%; background: var(--swatch-accent); border-radius: var(--swatch-radius); }
 .swatch-card { background: var(--swatch-surface); border-radius: var(--swatch-radius); }
 .theme-swatch-bold .swatch-title { font-weight: 800; }
 .theme-swatch-boutique .swatch-title { text-align: center; font-weight: 500; }
+/* Theme colors, with a small storefront preview drawn from --store-* tokens set on it */
+.theme-colors { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; }
+.color-input { display: flex; gap: var(--space-2); align-items: center; max-width: 220px; }
+.color-input input[type=color] { flex: none; width: 44px; height: 40px; padding: 2px; border: 1px solid var(--pouch-control-border); border-radius: var(--pouch-radius-sm); background: var(--pouch-surface); cursor: pointer; }
+.color-input input[type=text] { font-family: var(--pouch-font-mono); text-transform: uppercase; }
+.theme-preview-figure { margin: 0; position: sticky; top: var(--space-4); }
+.theme-preview-figure figcaption { margin-top: var(--space-2); text-align: center; }
+.theme-preview { overflow: hidden; border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-md); background: var(--store-background); color: var(--store-text); font-size: 13px; line-height: 1.4; }
+.tp-header { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--store-border); }
+.tp-name { font-family: var(--store-heading-font); font-weight: var(--store-heading-weight); font-size: 15px; flex: 1; }
+.tp-nav { text-decoration: underline; text-underline-offset: 4px; }
+.tp-count { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--store-accent); color: var(--store-accent-contrast); font-size: 11px; text-align: center; }
+.tp-main { display: grid; grid-template-columns: 1fr 1.3fr; gap: var(--space-4); padding: var(--space-4); }
+.tp-card { border-radius: var(--store-radius); }
+.tp-image { aspect-ratio: 1; background: var(--store-surface); border: 1px solid var(--store-border); border-radius: var(--store-radius); margin-bottom: var(--space-2); }
+.tp-title { font-weight: 600; }
+.tp-price { font-weight: 600; }
+.tp-price s { color: var(--store-muted); font-weight: 400; margin-left: 4px; }
+.tp-muted { color: var(--store-muted); font-size: 12px; }
+.tp-detail { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+.tp-heading { font-family: var(--store-heading-font); font-weight: var(--store-heading-weight); font-size: 18px; line-height: 1.2; }
+.tp-detail p { margin: 0; }
+.tp-link { color: var(--store-accent); text-decoration: underline; }
+.tp-input { align-self: stretch; padding: 6px 8px; border: 1px solid var(--store-control-border, #8A928D); border-radius: 4px; color: var(--store-muted); background: var(--store-background); }
+.tp-button { padding: 7px 14px; border-radius: var(--store-button-radius); background: var(--store-accent); color: var(--store-accent-contrast); font-weight: 600; }
+.theme-preview-bold .tp-card { background: var(--store-surface); padding: var(--space-2); }
+.theme-preview-boutique .tp-header { flex-direction: column; gap: 2px; }
+.theme-preview-boutique .tp-nav { text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+@media (max-width: 760px) { .theme-colors { grid-template-columns: 1fr; } .theme-preview-figure { position: static; } }
 .theme-image-preview { display: block; max-height: 80px; max-width: 240px; margin: var(--space-2) 0; border: 1px solid var(--pouch-border); border-radius: var(--pouch-radius-sm); background: repeating-conic-gradient(#EEE 0 25%, #FFF 0 50%) 0 0 / 16px 16px; }
 .theme-icon-preview { width: 48px; height: 48px; }
 

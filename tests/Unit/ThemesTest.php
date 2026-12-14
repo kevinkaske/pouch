@@ -59,16 +59,98 @@ final class ThemesTest extends TestCase{
 		$css = PouchThemes::css(PouchThemes::active(array('store_theme' => 'boutique'), $this->dir), array('store_accent' => '#123456'));
 		$this->assertStringStartsWith(':root { ', $css);
 		$this->assertStringContainsString('--store-radius: 2px', $css);
-		$this->assertStringContainsString('--store-accent: #123456', $css);
+		$this->assertStringContainsString('--store-accent: #123456', $css, 'a theme not saved yet keeps the store\'s accent');
+		$this->assertStringContainsString('--store-surface: #F3EDE4', $css, 'the theme\'s own palette with its own colors');
 
-		list($clean, $errors) = PouchThemes::validate(array('store_theme' => 'bold', 'store_accent' => '#3e607b', 'hero_heading' => ' Summer sale ', 'show_powered_by' => '1'), $this->dir);
+		list($clean, $errors) = PouchThemes::validate(array('store_theme' => 'bold', 'colors_theme' => 'bold', 'colors' => array('accent' => '3e607b', 'background' => '#ffffff', 'text' => '#1F2421'), 'hero_heading' => ' Summer sale ', 'show_powered_by' => '1'), $this->dir);
 		$this->assertSame(array(), $errors);
 		$this->assertSame('#3E607B', $clean['store_accent']);
+		$this->assertSame(array('bold' => array('accent' => '#3E607B', 'background' => '#FFFFFF', 'text' => '#1F2421')), json_decode($clean['theme_colors'], true));
 		$this->assertSame('Summer sale', $clean['hero_heading']);
 		$this->assertSame('', $clean['footer_text']);
 
-		list(, $errors) = PouchThemes::validate(array('store_theme' => 'nope', 'store_accent' => '#FFFF00', 'hero_button' => str_repeat('x', 31)), $this->dir);
-		$this->assertSame(array('store_theme', 'store_accent', 'hero_button'), array_keys($errors));
+		list(, $errors) = PouchThemes::validate(array('store_theme' => 'nope', 'hero_button' => str_repeat('x', 31)), $this->dir);
+		$this->assertSame(array('store_theme', 'hero_button'), array_keys($errors));
 	}
 
+	public function testEachThemeKeepsItsOwnColors(): void{
+		$settings = array('store_accent' => '#3E607B', 'theme_colors' => json_encode(array('boutique' => array('accent' => '#7A3E2B', 'background' => '#FFF8EE', 'text' => '#2A2420'))));
+		$all = PouchThemes::all($this->dir);
+		$this->assertSame('#7A3E2B', PouchThemes::colors($all['boutique'], $settings)['accent']);
+		$this->assertSame(array('accent' => '#3E607B', 'background' => '#FFFFFF', 'text' => '#1F2421'), PouchThemes::colors($all['classic'], $settings));
+
+		//Saving Classic leaves Boutique's colors alone
+		list($clean) = PouchThemes::validate(array('store_theme' => 'classic', 'colors_theme' => 'classic', 'colors' => array('accent' => '#204060', 'background' => '#FFFFFF', 'text' => '#1F2421')), $this->dir, $settings);
+		$saved = json_decode($clean['theme_colors'], true);
+		$this->assertSame('#7A3E2B', $saved['boutique']['accent']);
+		$this->assertSame('#204060', $saved['classic']['accent']);
+
+		//Colors shown for another theme (switching without the page's script) don't count
+		list($clean, $errors) = PouchThemes::validate(array('store_theme' => 'boutique', 'colors_theme' => 'classic', 'colors' => array('accent' => 'nope')), $this->dir, $settings);
+		$this->assertSame(array(), $errors);
+		$this->assertSame('#7A3E2B', $clean['store_accent']);
+	}
+
+	public function testUnreadableColorsAreRefused(): void{
+		$classic = PouchThemes::all($this->dir)['classic'];
+		$errors = PouchThemes::checkColors($classic, array('accent' => '#FFFF00', 'background' => '#FFFFFF', 'text' => '#CCCCCC'));
+		$this->assertStringContainsString('contrast of at least 4.5:1 with the background to be easy to read (this is 1.6:1)', $errors['color_text']);
+		$this->assertStringContainsString('Links use the accent color', $errors['color_accent']);
+		$this->assertArrayHasKey('color_background', PouchThemes::checkColors($classic, array('accent' => '#3E607B', 'background' => 'white', 'text' => '#111111')));
+
+		//A dark store: light text, and a light accent with dark button text
+		$this->assertSame(array(), PouchThemes::checkColors($classic, array('accent' => '#F2C14E', 'background' => '#16181D', 'text' => '#F1EFEA')));
+	}
+
+	public function testThePaletteIsWorkedOutFromCustomColors(): void{
+		$classic = PouchThemes::all($this->dir)['classic'];
+		$own = PouchThemes::colorTokens($classic, PouchThemes::BASE_COLORS);
+		$this->assertArrayNotHasKey('--store-muted', $own, 'the theme\'s own palette is kept');
+		$this->assertSame('#1F2421', $own['--store-accent-hover']);
+		$this->assertSame('light', $own['--store-color-scheme']);
+
+		$dark = PouchThemes::colorTokens($classic, array('accent' => '#F2C14E', 'background' => '#16181D', 'text' => '#F1EFEA'));
+		$this->assertSame('#111111', $dark['--store-accent-contrast']);
+		$this->assertSame('dark', $dark['--store-color-scheme']);
+		$this->assertSame(PouchThemes::DANGER[1], $dark['--store-danger'], 'a lighter error color on dark backgrounds');
+		$this->assertGreaterThanOrEqual(4.5, PouchColor::contrastRatio($dark['--store-muted'], '#16181D'));
+		$this->assertLessThan(PouchColor::contrastRatio('#F1EFEA', '#16181D'), PouchColor::contrastRatio($dark['--store-muted'], '#16181D'), 'muted is softer than text');
+		$this->assertGreaterThanOrEqual(3, PouchColor::contrastRatio($dark['--store-control-border'], '#16181D'));
+		$this->assertGreaterThanOrEqual(4.5, PouchColor::contrastRatio($dark['--store-accent-hover'], '#111111'), 'button text stays readable on hover');
+		$blue_on_dark = PouchThemes::colorTokens($classic, array('accent' => '#7FB2E5', 'background' => '#16181D', 'text' => '#F1EFEA'));
+		$this->assertGreaterThanOrEqual(4.5, PouchColor::contrastRatio($blue_on_dark['--store-accent-hover'], $blue_on_dark['--store-accent-contrast']));
+	}
+
+	public function testDeveloperThemesCanSetAddAndLockColors(): void{
+		$this->theme('cocoa', json_encode(array('name' => 'Cocoa', 'base' => 'boutique', 'colors' => array(
+			'background' => '#F4ECE4', 'accent' => 'not a color',
+			'sale' => array('label' => 'Sale badge', 'default' => '#b42318', 'hint' => 'For sale prices.'),
+			'BAD KEY' => array('label' => 'x', 'default' => '#000000'),
+			'nolabel' => array('default' => '#000000'),
+		))));
+		$this->theme('locked', json_encode(array('name' => 'Locked', 'lock_colors' => true, 'colors' => array('accent' => '#663399'))));
+		$all = PouchThemes::all($this->dir);
+
+		$fields = PouchThemes::colorFields($all['cocoa']);
+		$this->assertSame(array('accent', 'background', 'text', 'sale'), array_keys($fields));
+		$this->assertSame('#F4ECE4', $fields['background']['default']);
+		$this->assertSame('#2A2420', $fields['text']['default'], 'from its base theme');
+		$this->assertSame('#B42318', $fields['sale']['default']);
+		$tokens = PouchThemes::colorTokens($all['cocoa'], PouchThemes::colors($all['cocoa'], array()));
+		$this->assertSame('#B42318', $tokens['--store-color-sale']);
+		$this->assertArrayHasKey('color_sale', PouchThemes::checkColors($all['cocoa'], array('accent' => '#3E607B', 'background' => '#FFFFFF', 'text' => '#111111', 'sale' => '#FFEEEE')));
+
+		$settings = array('store_accent' => '#123456', 'theme_colors' => json_encode(array('locked' => array('accent' => '#000000'))));
+		$this->assertSame('#663399', PouchThemes::colors($all['locked'], $settings)['accent']);
+		list($clean) = PouchThemes::validate(array('store_theme' => 'locked', 'colors_theme' => 'locked', 'colors' => array('accent' => '#000000')), $this->dir, $settings);
+		$this->assertSame('#663399', $clean['store_accent']);
+	}
+
+	public function testColorHelpers(): void{
+		$this->assertSame('#3E607B', PouchColor::normalize(' 3e607b '));
+		$this->assertNull(PouchColor::normalize('#FFF'));
+		$this->assertSame('#808080', PouchColor::mix('#000000', '#FFFFFF', 0.5));
+		$this->assertSame('#FFFFFF', PouchColor::textOn('#3E607B'));
+		$this->assertSame('#111111', PouchColor::textOn('#F2C14E'));
+	}
 }
