@@ -1,0 +1,83 @@
+:root {
+    --blue: #3e607b;
+    --deep: #2e485f;
+    --paper: #f7f6f2;
+    --line: #d6ddd7;
+    --muted: #52635a;
+    background: var(--paper);
+    color: #202b26;
+    font: 100%/1.6 Inter, system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body, figure, p { margin: 0 }
+img { display: block; max-width: 100%; height: auto }
+a { color: inherit; text-underline-offset: 4px }
+:focus-visible { outline: 3px solid #b45336; outline-offset: 4px }
+.skip { position: absolute; top: -5rem; background: white; padding: 12px }
+.skip:focus { top: 0 }
+.wrap { width: min(1160px, 92%); margin: auto }
+nav, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2rem }
+nav a { text-decoration: none; font-size: .92rem; font-weight: 600 }
+nav a:hover, .cedar-header [aria-current] { text-decoration: underline }
+.product-header { border-bottom: 1px solid var(--line) }
+.local { min-height: 76px }
+.local a:first-child { margin-right: auto }
+.hero, .preview, .info { display: grid; align-items: center; grid-template-columns: 48% 52% }
+.hero { padding-block: clamp(48px, 5vw, 80px) }
+.label { color: var(--blue); font-family: system-ui, sans-serif; font-size: 1.125rem; line-height: 1.65; letter-spacing: .12em; text-transform: uppercase; font-weight: 750; margin-bottom: 18px }
+h1, h2 { margin: 0; font: 400 clamp(3rem, 6.1vw, 5.15rem)/1.02 Georgia, serif; letter-spacing: -.05em }
+em { color: var(--blue) }
+.intro { margin-block: 24px 30px; max-width: 45ch; color: var(--muted); font-size: 1.15rem }
+.actions { gap: 12px }
+.button { display: inline-flex; gap: 14px; align-items: center; justify-content: center; background: var(--blue); color: white; border: 1px solid var(--blue); padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 650; font-size: .95rem }
+.secondary { background: transparent; color: var(--blue) }
+.button:hover { background: var(--deep); color: white }
+small { display: block; margin-top: 16px; color: var(--muted) }
+#tour { background: #e4edf3; padding-block: 72px }
+h2 { font-size: clamp(2.3rem, 4vw, 3.5rem) }
+.preview { margin-top: 40px; grid-template-columns: 32% 63%; gap: 5%; align-items: start }
+.choices a { display: block; text-decoration: none; padding: 16px 22px; color: var(--muted); border-left: 3px solid #bccdd9; font-size: .95rem }
+.choices strong { display: block; color: var(--deep); font-size: 1.2rem }
+.choices [aria-current], .choices a:hover { border-color: var(--blue); background: #ffffff85 }
+figure img { width: 100%; aspect-ratio: 1440/900; object-fit: cover; object-position: top; border-radius: 10px; box-shadow: 0 10px 30px #203d3215 }
+figcaption { margin-top: 16px; font-size: .88rem; text-align: center }
+.info { align-items: start; padding-block: 88px; gap: 32px; grid-template-columns: 2fr 3fr }
+details { border-top: 1px solid var(--line); padding-block: 18px }
+summary { cursor: pointer; font-weight: 650; font-size: 1.1rem }
+details p { margin-top: 12px; color: var(--muted) }
+.info .button { margin-top: 20px }
+@media (max-width: 940px) {
+    .cedar-header .wrap nav, .local { gap: 14px }
+    .cedar-header .wrap .cedar-brand { max-width: 32% }
+    .button { padding: 10px 12px; gap: 6px; font-size: .875rem }
+}
+@media (max-width: 750px) {
+    .hero, .info, .preview { grid-template-columns: 100%; gap: 32px }
+    .wrap { width: min(92%, 560px) }
+    .cedar-header .wrap { width: 92% }
+    .local { min-height: 64px; gap: 12px }
+    .local img { width: 104px }
+    .local a { font-size: .8rem }
+    h1 { font-size: clamp(2.6rem, 12vw, 4.25rem) }
+    .intro { font-size: 1.05rem }
+    .hero, .info, #tour { padding-block: 42px }
+    .choices { display: grid; grid-template-columns: 1fr 1fr }
+    .choices a { padding: 10px; font-size: .85rem }
+    .choices strong { font-size: 1rem }
+}
+@media (max-width: 671px) {
+    .cedar-header .wrap .cedar-brand { max-width: 65% }
+}
+@media (max-width: 365px) {
+    .local img { width: 84px }
+    .local, .actions { gap: 6px }
+    .button { padding-inline: 8px }
+}
+
+.cedar-footer nav a { font-size: inherit }
+
+/* The variant editor sits below the product details in the full screenshot. */
+figure img[src$="admin-product-variants.png"] { object-position: center 85% }
+@media (min-width: 751px) {
+    .preview figure { position: sticky; top: 24px }
+}

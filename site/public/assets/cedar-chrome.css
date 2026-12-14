@@ -1,0 +1,53 @@
+/* Cedar + Code marketing header and footer, scoped to the shared branding. */
+.cedar-header, .cedar-footer {
+    --cedar-forest: #203d32;
+    font: 1.0625rem/1.65 system-ui, -apple-system, sans-serif;
+}
+.cedar-header {
+    border-bottom: 1px solid #d6d2c6;
+    background: #282828;
+    color: #F4F1E8;
+}
+.cedar-wrap { width: min(1120px, calc(100% - 3rem)); margin-inline: auto; }
+.cedar-header-inner, .cedar-footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.cedar-header-inner { min-height: 5.25rem; }
+.cedar-brand { flex-shrink: 0; }
+.cedar-header .cedar-brand { max-width: 68%; }
+.cedar-brand img { display: block; max-width: 100%; height: auto; }
+.cedar-header .cedar-brand img { width: 17.57rem; }
+.cedar-header nav, .cedar-footer nav { align-items: stretch; gap: .75rem 1.75rem; font-size: .9rem; }
+.cedar-header nav a, .cedar-footer nav a { text-underline-offset: .27em; }
+.cedar-header nav a { font-weight: 700; }
+.cedar-footer nav a { font-weight: inherit; }
+.cedar-header :focus-visible, .cedar-footer :focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+.cedar-menu-toggle[hidden] { display: none; }
+.cedar-menu-toggle {
+    background: transparent;
+    color: inherit;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    padding: .5rem .85rem;
+    font: inherit;
+    font-size: .9rem;
+}
+.cedar-footer {
+    padding-block: 2rem;
+    background: var(--cedar-forest);
+    color: #e7dfcb;
+}
+.cedar-footer .cedar-brand { max-width: 100%; }
+.cedar-footer .cedar-brand img { width: 25rem; }
+.cedar-copyright { margin: 1.25rem 0 0; color: inherit; font-size: .875rem; }
+@media (min-width: 42rem) { .cedar-menu-toggle { display: none; } }
+@media (width < 42rem) {
+    .cedar-wrap { width: calc(100% - 2rem); }
+    .cedar-header-inner { flex-wrap: wrap; padding-block: .85rem; min-height: 4.25rem; }
+    #cedar-primary-nav { width: 100%; padding-bottom: .4rem; }
+    #cedar-primary-nav[data-collapsible]:not([data-open]) { display: none; }
+    .cedar-footer-inner { align-items: start; flex-direction: column; }
+}
