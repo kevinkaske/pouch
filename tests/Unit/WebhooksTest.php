@@ -23,14 +23,11 @@ final class WebhooksTest extends TestCase{
 		$this->assertNotNull(PouchWebhooks::urlError('https://user:pass@example.com/x', false));
 		$this->assertNotNull(PouchWebhooks::urlError('ftp://example.com/x', true));
 		$this->assertNotNull(PouchWebhooks::urlError('not a url', false));
-		$this->assertTrue(PouchWebhooks::isPublicIp('93.184.216.34'));
-		$this->assertFalse(PouchWebhooks::isPublicIp('172.16.0.1'));
-		foreach(array('100.64.1.1', '100.127.255.254', '198.18.0.1', '192.0.0.8', '::ffff:127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::', '2002:a00:1::', '::1', 'fd00::1') as $ip){
-			$this->assertFalse(PouchWebhooks::isPublicIp($ip), $ip);
+		foreach(array('100.64.1.1', '198.18.0.1', '[::ffff:127.0.0.1]', '[64:ff9b::7f00:1]', '[2002:7f00:1::]', '[fd00::1]') as $host){
+			$this->assertNotNull(PouchWebhooks::urlError('https://'.$host.'/x', false), $host);
 		}
-		foreach(array('100.128.0.1', '64:ff9b::5db8:d822', '2002:5db8:d822::', '2606:4700::1111') as $ip){
-			$this->assertTrue(PouchWebhooks::isPublicIp($ip), $ip);
-		}
+		$this->assertNull(PouchWebhooks::urlError('https://93.184.216.34/x', false));
+		$this->assertNull(PouchWebhooks::urlError('https://[2606:4700::1111]/x', false));
 	}
 
 	public function testValidateKeepsKnownEventsInOrder(): void{

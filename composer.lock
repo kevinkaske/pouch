@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4a05136dd1586fb967258bc5fc4481c4",
+    "content-hash": "62c61cf6470d55cdbbbdc7121330001c",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -639,16 +639,16 @@
         },
         {
             "name": "kevinkaske/pooch",
-            "version": "v1.8.0",
+            "version": "v1.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/pooch.git",
-                "reference": "e7f32c17b8e935b89d358519e361ac744eb598ea"
+                "reference": "f5d73962a3765b2dda01b198343fb40009cbbbf8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/pooch/zipball/e7f32c17b8e935b89d358519e361ac744eb598ea",
-                "reference": "e7f32c17b8e935b89d358519e361ac744eb598ea",
+                "url": "https://api.github.com/repos/kevinkaske/pooch/zipball/f5d73962a3765b2dda01b198343fb40009cbbbf8",
+                "reference": "f5d73962a3765b2dda01b198343fb40009cbbbf8",
                 "shasum": ""
             },
             "require": {
@@ -657,6 +657,9 @@
                 "robmorgan/phinx": "^0.16",
                 "symfony/yaml": "^6.4 || ^7.0 || ^8.0",
                 "thingengineer/mysqli-database-class": "dev-master"
+            },
+            "suggest": {
+                "ext-curl": "For PoochHttp, to make requests to other services"
             },
             "bin": [
                 "bin/pooch-build",
@@ -670,7 +673,9 @@
                     "libs/Controller.php",
                     "libs/db.php",
                     "libs/env.php",
+                    "libs/http.php",
                     "libs/query_string.php",
+                    "libs/request.php",
                     "libs/router.php",
                     "libs/view.php"
                 ]
@@ -688,10 +693,10 @@
             "description": "A simple lightweight MVC PHP framework",
             "support": {
                 "issues": "https://github.com/kevinkaske/pooch/issues",
-                "source": "https://github.com/kevinkaske/pooch/tree/v1.8.0"
+                "source": "https://github.com/kevinkaske/pooch/tree/v1.9.0"
             },
-            "time": "2026-12-13T08:16:04+00:00",
-            "published-time": "2026-12-13T08:16:09+00:00"
+            "time": "2026-12-14T03:20:19+00:00",
+            "published-time": "2026-12-14T03:20:24+00:00"
         },
         {
             "name": "kevinkaske/pooch_images",

@@ -158,39 +158,18 @@ final class PouchPluginRequest{
 
 	//This request. Returns null when the body is over MAX_BODY.
 	public static function fromGlobals(){
-		$headers = array();
-		foreach($_SERVER as $name => $value){
-			if(strpos($name, 'HTTP_') === 0){
-				$headers[strtolower(str_replace('_', '-', substr($name, 5)))] = (string)$value;
-			}
-		}
-		foreach(array('CONTENT_TYPE' => 'content-type', 'CONTENT_LENGTH' => 'content-length') as $name => $header){
-			if(isset($_SERVER[$name])){
-				$headers[$header] = (string)$_SERVER[$name];
-			}
-		}
-		$body = (string)file_get_contents('php://input', false, null, 0, self::MAX_BODY + 1);
-		if(strlen($body) > self::MAX_BODY){
-			return null;
-		}
-		//Apache can hand the header over as REDIRECT_HTTP_AUTHORIZATION after a rewrite
-		$authorization = $headers['authorization'] ?? (isset($_SERVER['REDIRECT_HTTP_AUTHORIZATION']) ? (string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION'] : null);
-		list($username, $password) = self::basicAuth($_SERVER['PHP_AUTH_USER'] ?? null, $_SERVER['PHP_AUTH_PW'] ?? null, $authorization);
-		return new self($_SERVER['REQUEST_METHOD'] ?? 'GET', $_GET, $headers, $body, $username, $password);
+		return self::fromPooch(PoochRequest::current(), $_GET);
 	}
 
-	//The user name and password from HTTP Basic authentication, or array(null, null)
-	public static function basicAuth($user, $password, $authorization){
-		if(is_string($user)){
-			return array($user, is_string($password) ? $password : '');
+	//A request read through Pooch's PoochRequest (PoochRequest::fromServer() in
+	//tests). Returns null when the body is over MAX_BODY.
+	public static function fromPooch(PoochRequest $request, array $query){
+		$body = $request->body(self::MAX_BODY);
+		if($body === null){
+			return null;
 		}
-		if(is_string($authorization) && preg_match('/^Basic\s+([A-Za-z0-9+\/=]+)$/i', trim($authorization), $m) === 1){
-			$decoded = base64_decode($m[1], true);
-			if(is_string($decoded) && strpos($decoded, ':') !== false){
-				return explode(':', $decoded, 2);
-			}
-		}
-		return array(null, null);
+		list($username, $password) = $request->basicAuth() ?? array(null, null);
+		return new self($request->method(), $query, $request->headers(), $body, $username, $password);
 	}
 
 	//A query string value, or null

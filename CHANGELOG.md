@@ -5,6 +5,10 @@ each release says how to upgrade.
 
 ## Unreleased
 
+- Requires Pooch 1.9 (`composer update kevinkaske/pooch`). Webhooks and the PayPal client now make their requests
+  with Pooch's `PoochHttp`, and webhooks keep refusing addresses on the server's own network (each address a name
+  points to is checked, and only those are connected to). Plugin requests are read with Pooch's `PoochRequest`, which
+  also finds HTTP Basic credentials that Apache passes as `REDIRECT_HTTP_AUTHORIZATION`.
 - Plugins: add features without changing Pouch's code. A plugin is a folder in `plugins/` that store owners turn on
   and set up under **Admin → Plugins**. Plugins can act on store events (the webhook events, retried when they fail),
   answer requests at `/plugins/{id}`, and keep settings and state. See docs/PLUGINS.md. Run the new migration

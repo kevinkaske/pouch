@@ -13,7 +13,8 @@ final class PayPalTest extends DatabaseTestCase{
 		parent::setUp();
 		$this->requests = array();
 		$this->routes = array();
-		PouchPayPalPayments::$http = function($method, $url, $headers, $body){
+		PoochHttp::fake(function($sent){
+			list($method, $url, $headers, $body) = array($sent['method'], $sent['url'], $sent['headers'], $sent['body']);
 			$path = parse_url($url, PHP_URL_PATH);
 			$this->requests[] = array('method' => $method, 'url' => $url, 'path' => $path, 'headers' => $headers, 'body' => $body);
 			if($path === '/v1/oauth2/token'){
@@ -25,12 +26,12 @@ final class PayPalTest extends DatabaseTestCase{
 				}
 			}
 			return array(404, json_encode(array('name' => 'RESOURCE_NOT_FOUND', 'message' => 'Not found')));
-		};
+		});
 		$this->paypal = new PouchPayPalPayments($this->config);
 	}
 
 	protected function tearDown(): void{
-		PouchPayPalPayments::$http = null;
+		PoochHttp::fake(null);
 	}
 
 	//2 × $25 + $5 shipping = $55, paid with PayPal

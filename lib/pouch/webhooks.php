@@ -67,37 +67,10 @@ final class PouchWebhooks{
 			return 'Leave the user name and password out of the address.';
 		}
 		$host = trim($parts['host'] ?? '', '[]');
-		if(!$allow_local && (strtolower($host) === 'localhost' || (filter_var($host, FILTER_VALIDATE_IP) !== false && !self::isPublicIp($host)))){
+		if(!$allow_local && (strtolower($host) === 'localhost' || (filter_var($host, FILTER_VALIDATE_IP) !== false && !PoochHttp::isPublicAddress($host)))){
 			return 'Use a public address. Webhooks can\'t be sent to this server\'s own network.';
 		}
 		return null;
-	}
-
-	//False for private and reserved addresses, including ones PHP's own check
-	//lets through: shared (carrier-grade NAT) and benchmarking ranges, and IPv6
-	//addresses that carry an IPv4 one (mapped, NAT64 and 6to4)
-	public static function isPublicIp($ip){
-		if(filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false){
-			return false;
-		}
-		$bytes = inet_pton($ip);
-		if(strlen($bytes) === 4){
-			$n = ip2long($ip);
-			foreach(array(array('100.64.0.0', 10), array('192.0.0.0', 24), array('198.18.0.0', 15)) as list($base, $bits)){
-				$mask = -1 << (32 - $bits);
-				if(($n & $mask) === (ip2long($base) & $mask)){
-					return false;
-				}
-			}
-			return true;
-		}
-		$embedded = null;
-		if(substr($bytes, 0, 12) === str_repeat("\0", 10)."\xff\xff" || substr($bytes, 0, 12) === "\x00\x64\xff\x9b".str_repeat("\0", 8)){
-			$embedded = substr($bytes, 12, 4);
-		}elseif(substr($bytes, 0, 2) === "\x20\x02"){
-			$embedded = substr($bytes, 2, 4);
-		}
-		return $embedded === null || self::isPublicIp(inet_ntop($embedded));
 	}
 
 	//Adds an endpoint. Returns its id.
@@ -336,7 +309,7 @@ final class PouchWebhooks{
 
 	//Sends one pending delivery. Returns true when delivered, false when it
 	//failed, or null when it wasn't due or another process took it.
-	public static function attempt($db, $delivery_id, array $config, ?callable $send = null){
+	public static function attempt($db, $delivery_id, array $config){
 		$now = date('Y-m-d H:i:s');
 		//Claim it, so the job and a request never send the same delivery at once
 		$db->where('id', (int)$delivery_id);
@@ -353,8 +326,7 @@ final class PouchWebhooks{
 			return null;
 		}
 
-		$send = $send ?? array(self::class, 'send');
-		list($code, $error) = $send($delivery['url'], self::headers($delivery, $delivery['secret']), $delivery['payload'], !empty($config['pouch_webhooks_allow_local']));
+		list($code, $error) = self::send($delivery['url'], self::headers($delivery, $delivery['secret']), $delivery['payload'], !empty($config['pouch_webhooks_allow_local']));
 		$ok = $error === null && $code >= 200 && $code < 300;
 		$attempts = (int)$delivery['attempts'] + 1;
 		$changes = array('attempts' => $attempts, 'response_code' => $code, 'last_error' => $ok ? null : mb_substr($error ?? 'Your endpoint answered '.$code.'. Pouch needs a 2xx response.', 0, 255));
@@ -409,69 +381,29 @@ final class PouchWebhooks{
 		return hash_equals(hash_hmac('sha256', $m[1].'.'.$body, $secret), $m[2]);
 	}
 
-	//POSTs a delivery. Returns array($status_code or null, $error or null). The
-	//host is resolved and checked first, and the connection is pinned to the
-	//checked addresses; redirects aren't followed.
+	//POSTs a delivery. Returns array($status_code or null, $error or null).
+	//Unless $allow_local, only https:// addresses on the public internet are
+	//used: PoochHttp checks every address the name points to and connects only
+	//to those. Redirects aren't followed.
 	public static function send($url, array $headers, $body, $allow_local){
-		$parts = parse_url($url);
-		$host = trim($parts['host'] ?? '', '[]');
-		$scheme = strtolower($parts['scheme'] ?? '');
-		$port = (int)($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
-		$ips = filter_var($host, FILTER_VALIDATE_IP) !== false ? array($host) : self::resolve($host);
-		if(count($ips) === 0){
-			return array(null, 'Pouch couldn\'t find '.$host.'. Check the address.');
+		$user_agent = $headers['User-Agent'] ?? 'Pouch-Webhooks';
+		unset($headers['User-Agent']);
+		try{
+			$response = PoochHttp::post($url, array(
+				'headers' => $headers,
+				'body' => $body,
+				'https_only' => !$allow_local,
+				'public_only' => !$allow_local,
+				'connect_timeout' => 5,
+				'timeout' => self::TIMEOUT,
+				//Only the status matters; don't hold on to a large response
+				'max_bytes' => 65536,
+				'user_agent' => $user_agent,
+			));
+		}catch(PoochHttpException $e){
+			return array(null, mb_substr($e->getMessage(), 0, 255));
 		}
-		if(!$allow_local){
-			if($scheme !== 'https'){
-				return array(null, 'Only https:// addresses can be used.');
-			}
-			foreach($ips as $ip){
-				if(!self::isPublicIp($ip)){
-					return array(null, $host.' points to a private network address, so the event wasn\'t sent.');
-				}
-			}
-		}
-		$lines = array();
-		foreach($headers as $name => $value){
-			$lines[] = $name.': '.$value;
-		}
-		$curl = curl_init($url);
-		curl_setopt_array($curl, array(
-			CURLOPT_POST => true,
-			CURLOPT_POSTFIELDS => $body,
-			CURLOPT_HTTPHEADER => $lines,
-			CURLOPT_RETURNTRANSFER => true,
-			CURLOPT_FOLLOWLOCATION => false,
-			CURLOPT_CONNECTTIMEOUT => 5,
-			CURLOPT_TIMEOUT => self::TIMEOUT,
-			CURLOPT_PROTOCOLS_STR => $allow_local ? 'http,https' : 'https',
-			//Every checked address, so curl can fall back between IPv4 and IPv6
-			CURLOPT_RESOLVE => array($host.':'.$port.':'.implode(',', array_map(function($ip){
-				return str_contains($ip, ':') ? '['.$ip.']' : $ip;
-			}, $ips))),
-			//Only the status matters; don't hold on to a large response
-			CURLOPT_BUFFERSIZE => 4096,
-			CURLOPT_MAXFILESIZE => 65536,
-		));
-		curl_exec($curl);
-		$errno = curl_errno($curl);
-		$error = curl_error($curl);
-		$code = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-		if($errno !== 0 && !($errno === CURLE_FILESIZE_EXCEEDED && $code > 0)){
-			return array($code > 0 ? $code : null, $errno === CURLE_OPERATION_TIMEDOUT ? 'Your endpoint didn\'t answer within '.self::TIMEOUT.' seconds.' : 'Couldn\'t connect: '.$error);
-		}
-		return array($code, null);
-	}
-
-	private static function resolve($host){
-		$ips = array();
-		foreach(@dns_get_record($host, DNS_A | DNS_AAAA) ?: array() as $record){
-			$ips[] = $record['ip'] ?? $record['ipv6'];
-		}
-		if(count($ips) === 0){
-			$ips = @gethostbynamel($host) ?: array();
-		}
-		return array_values(array_filter($ips));
+		return array($response->status, null);
 	}
 }
 ?>

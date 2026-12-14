@@ -105,12 +105,12 @@ final class ApiWebhooksTest extends DatabaseTestCase{
 		$this->endpoint(array('order.created'));
 		$id = PouchWebhooks::queueTest($this->db, array('id' => $this->db->getValue('webhooks', 'MAX(id)')));
 		$sent = array();
-		$fail = function($url, $headers, $body) use (&$sent){
-			$sent[] = $headers;
-			return array(500, null);
-		};
+		PoochHttp::fake(function($request) use (&$sent){
+			$sent[] = $request['headers'];
+			return array(500, '');
+		});
 
-		$this->assertFalse(PouchWebhooks::attempt($this->db, $id, array(), $fail));
+		$this->assertFalse(PouchWebhooks::attempt($this->db, $id, array()));
 		$this->assertSame('ping', $sent[0]['Pouch-Event']);
 		$this->assertSame((string)$id, $sent[0]['Pouch-Delivery']);
 		$this->db->where('id', $id);
@@ -119,13 +119,13 @@ final class ApiWebhooksTest extends DatabaseTestCase{
 		$this->assertSame('pending', $row['status']);
 		$this->assertSame(500, (int)$row['response_code']);
 		$this->assertStringContainsString('2xx', $row['last_error']);
-		$this->assertNull(PouchWebhooks::attempt($this->db, $id, array(), $fail), 'not due again yet');
+		$this->assertNull(PouchWebhooks::attempt($this->db, $id, array()), 'not due again yet');
 
 		//Use up the remaining attempts
 		for($i = 0; $i < count(PouchWebhooks::RETRY_DELAYS); $i++){
 			$this->db->where('id', $id);
 			$this->db->update('webhook_deliveries', array('next_attempt_at' => date('Y-m-d H:i:s', time() - 1)));
-			PouchWebhooks::attempt($this->db, $id, array(), $fail);
+			PouchWebhooks::attempt($this->db, $id, array());
 		}
 		$this->db->where('id', $id);
 		$row = $this->db->getOne('webhook_deliveries');
@@ -133,7 +133,9 @@ final class ApiWebhooksTest extends DatabaseTestCase{
 		$this->assertSame(6, (int)$row['attempts']);
 
 		$this->assertTrue(PouchWebhooks::redeliver($this->db, $row));
-		$this->assertTrue(PouchWebhooks::attempt($this->db, $id, array(), function(){ return array(204, null); }));
+		PoochHttp::fake(function(){ return array(204, ''); });
+		$this->assertTrue(PouchWebhooks::attempt($this->db, $id, array()));
+		PoochHttp::fake(null);
 		$this->db->where('id', $id);
 		$row = $this->db->getOne('webhook_deliveries');
 		$this->assertSame('delivered', $row['status']);

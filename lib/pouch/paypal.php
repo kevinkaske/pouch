@@ -8,9 +8,6 @@ final class PouchPayPalPayments implements PouchPaymentProvider, PouchRefundingP
 	const LIVE = 'https://api-m.paypal.com';
 	const SANDBOX = 'https://api-m.sandbox.paypal.com';
 
-	//Tests answer PayPal's API here instead of the network:
-	//function(string $method, string $url, array $headers, ?string $body): array(int $status, string $body)
-	public static $http = null;
 
 	private $client_id;
 	private $client_secret;
@@ -361,34 +358,17 @@ final class PouchPayPalPayments implements PouchPaymentProvider, PouchRefundingP
 	private function send($method, $path, array $headers, $body){
 		$url = ($this->sandbox ? self::SANDBOX : self::LIVE).$path;
 		$headers['Accept'] = 'application/json';
-		if(self::$http !== null){
-			list($status, $text) = (self::$http)($method, $url, $headers, $body);
-		}else{
-			$lines = array();
-			foreach($headers as $name => $value){
-				$lines[] = $name.': '.$value;
-			}
-			$curl = curl_init($url);
-			curl_setopt_array($curl, array(
-				CURLOPT_CUSTOMREQUEST => $method,
-				CURLOPT_HTTPHEADER => $lines,
-				CURLOPT_RETURNTRANSFER => true,
-				CURLOPT_FOLLOWLOCATION => false,
-				CURLOPT_CONNECTTIMEOUT => 10,
-				CURLOPT_TIMEOUT => 30,
-				CURLOPT_PROTOCOLS_STR => 'https',
-			));
-			if($body !== null){
-				curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
-			}
-			$text = curl_exec($curl);
-			$status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-			if($text === false){
-				throw new PouchPaymentException('Couldn\'t reach PayPal: '.curl_error($curl));
-			}
+		$options = array('headers' => $headers, 'https_only' => true, 'connect_timeout' => 10, 'timeout' => 30);
+		if($body !== null){
+			$options['body'] = $body;
 		}
-		$answer = json_decode((string)$text, true);
-		return array((int)$status, is_array($answer) ? $answer : array());
+		try{
+			$response = PoochHttp::request($method, $url, $options);
+		}catch(PoochHttpException $e){
+			throw new PouchPaymentException('Couldn\'t reach PayPal: '.$e->getMessage());
+		}
+		$answer = json_decode($response->body, true);
+		return array($response->status, is_array($answer) ? $answer : array());
 	}
 }
 ?>

@@ -105,12 +105,22 @@ final class PluginsTest extends TestCase{
 		$this->assertSame(array('order.paid' => 'orderPaid'), PouchPlugins::eventsOf($this->demo()));
 	}
 
-	public function testBasicAuthentication(): void{
-		$this->assertSame(array('shipstation', 'pa:ss'), PouchPluginRequest::basicAuth(null, null, 'Basic '.base64_encode('shipstation:pa:ss')));
-		$this->assertSame(array('user', ''), PouchPluginRequest::basicAuth('user', null, null), 'what PHP read itself comes first');
-		$this->assertSame(array(null, null), PouchPluginRequest::basicAuth(null, null, 'Bearer abc'));
-		$this->assertSame(array(null, null), PouchPluginRequest::basicAuth(null, null, 'Basic '.base64_encode('no-colon')));
-		$this->assertSame(array(null, null), PouchPluginRequest::basicAuth(null, null, 'Basic !!!'));
+	public function testRequestsAreReadThroughPooch(): void{
+		$basic = function(array $server){
+			$request = PouchPluginRequest::fromPooch(PoochRequest::fromServer($server + array('REQUEST_METHOD' => 'POST'), array(), array(), 'body'), array());
+			return array($request->username, $request->password);
+		};
+		$this->assertSame(array('shipstation', 'pa:ss'), $basic(array('HTTP_AUTHORIZATION' => 'Basic '.base64_encode('shipstation:pa:ss'))));
+		$this->assertSame(array('shipstation', 'pa:ss'), $basic(array('REDIRECT_HTTP_AUTHORIZATION' => 'Basic '.base64_encode('shipstation:pa:ss'))), 'Apache after a rewrite');
+		$this->assertSame(array(null, null), $basic(array('HTTP_AUTHORIZATION' => 'Bearer abc')));
+		$this->assertSame(array(null, null), $basic(array()));
+
+		$request = PouchPluginRequest::fromPooch(PoochRequest::fromServer(array('REQUEST_METHOD' => 'POST', 'CONTENT_TYPE' => 'application/xml'), array(), array(), '<x/>'), array('action' => 'shipnotify'));
+		$this->assertSame('POST', $request->method);
+		$this->assertSame('<x/>', $request->body);
+		$this->assertSame('application/xml', $request->header('Content-Type'));
+		$this->assertSame('shipnotify', $request->query('action'));
+		$this->assertNull(PouchPluginRequest::fromPooch(PoochRequest::fromServer(array('REQUEST_METHOD' => 'POST'), array(), array(), str_repeat('x', PouchPluginRequest::MAX_BODY + 1)), array()), 'too large');
 
 		$request = new PouchPluginRequest('post', array('a' => 'b', 'list' => array('x')), array('X-Thing' => 'yes'));
 		$this->assertSame('POST', $request->method);
