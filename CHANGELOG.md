@@ -8,7 +8,10 @@ each release says how to upgrade.
 - Plugins can add payment providers. A plugin returns provider objects from `paymentProviders()` (the same
   `PouchPaymentProvider` interface as Stripe and PayPal, plus refunds and capturing if it supports them); once the
   plugin is on, the owner turns the provider on under **Settings → Payment**, and checkout offers it. Webhooks go to
-  `/payments/webhook/{id}` as for the built-in providers. See docs/PLUGINS.md.
+  `/payments/webhook/{id}` as for the built-in providers. See docs/PLUGINS.md. The first is
+  [Square](https://github.com/kevinkaske/pouch_square).
+- A capturing payment provider's return page works without the provider adding its reference to the address: the
+  order's latest attempt is used.
 - Security review fixes:
   - Admin sign-in also locks out guessing spread across many addresses (one email from any address) or many emails (one
     address on any email), at four times the usual limit. Run the new migration (`vendor/bin/phinx migrate`), which

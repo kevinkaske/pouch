@@ -33,7 +33,8 @@ class PaymentsController extends ApplicationController{
 	}
 
 	//GET /payments/complete/{provider}?order={access token}&token={the provider's
-	//order id}: the shopper approved the payment on the provider's page
+	//order id, or left out for the order's latest attempt}: the shopper approved the
+	//payment on the provider's page
 	function complete(){
 		$provider = PouchPayments::provider((string)$this->id, $this->config);
 		$token = (string)($this->query_string['order'] ?? '');

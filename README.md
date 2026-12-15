@@ -139,7 +139,8 @@ management — together in one small, approachable application you host yourself
   details never reach your server, and orders are marked paid automatically from verified webhooks. Turn on either
   or both; with both, shoppers choose at checkout.
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
-- Payment providers are pluggable (see [Payments](#payments)), so others can be added.
+- Plugins can add other payment providers (see [Payments](#payments)). [Square](https://github.com/kevinkaske/pouch_square)
+  is one.
 - Full and partial refunds from the order page: through Stripe or PayPal for online payments, or recorded for manual ones.
   Mark items as returned and put them back in stock, and email the customer. Or refund as store credit on a gift card.
 - Return requests: customers ask for a return from their order page within your return window, and choose a refund,

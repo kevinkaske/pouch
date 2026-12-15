@@ -100,6 +100,39 @@ final class PaymentPluginsTest extends DatabaseTestCase{
 		$this->assertSame('succeeded', $this->db->getValue('refunds', 'status'));
 	}
 
+	public function testAShopperComesBackWithoutTheProvidersReference(): void{
+		$provider = new class implements PouchPaymentProvider, PouchCapturingProvider{
+			public array $captured = array();
+			public function id(): string{ return 'backpay'; }
+			public function name(): string{ return 'Back Pay'; }
+			public function isConfigured(): bool{ return true; }
+			public function start(array $order, array $items, array $settings, string $return_url, string $cancel_url, ?string $previous): array{
+				return array('url' => 'https://pay.example.com/', 'reference' => 'attempt-'.$order['id']);
+			}
+			public function readWebhook(string $payload, array $server): ?array{ return null; }
+			public function dashboardUrl(string $payment_reference): ?string{ return null; }
+			public function capture(string $reference): ?array{
+				$this->captured[] = $reference;
+				return null;
+			}
+			public function check(string $reference): ?array{ return null; }
+		};
+		PouchPayments::$extra = array('backpay' => $provider);
+		$items = array($this->product(array('price_cents' => 2500)) => 1);
+		$placed = PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS, 'backpay');
+		$this->db->where('id', $placed['id']);
+		$order = $this->db->getOne('orders');
+		PouchPayments::start($this->db, $provider, $order, PouchSettings::DEFAULTS);
+		$this->db->where('id', $placed['id']);
+		$order = $this->db->getOne('orders');
+
+		$this->assertSame(array('pending', null), PouchPayments::complete($this->db, $provider, $order, ''));
+		$this->assertSame(array('attempt-'.$order['id']), $provider->captured, 'the order\'s latest attempt');
+		$this->assertSame(array(null, null), PouchPayments::complete($this->db, $provider, $order, 'an-older-attempt'));
+		$this->assertCount(1, $provider->captured);
+		PouchPayments::$extra = array();
+	}
+
 	public function testAPluginThatFailsDoesntBreakCheckout(): void{
 		$this->turnOn('');
 		$this->assertSame(array(), PouchPayments::available(array()), 'not set up');

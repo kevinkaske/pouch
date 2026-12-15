@@ -9,7 +9,8 @@ Plugins add features to a Pouch store without changing Pouch's code. A plugin ca
 - **Keep a little state**, such as when it last synced.
 
 Plugins aren't part of Pouch: each comes from its own repository. For example,
-[ShipStation](https://github.com/kevinkaske/pouch_shipstation) connects a store to ShipStation as a Custom Store.
+[ShipStation](https://github.com/kevinkaske/pouch_shipstation) connects a store to ShipStation as a Custom Store, and
+[Square](https://github.com/kevinkaske/pouch_square) lets customers pay with Square.
 
 > **Plugins are PHP code that runs inside Pouch, with the same access as Pouch.** They can read and change every
 > order and customer. Only install plugins you trust, from people you trust.
@@ -176,11 +177,17 @@ idempotency key to the provider, because Pouch sends a refund again with the sam
 `PouchPaymentUnknownException` when you can't tell whether the provider got the request (no answer, or an error on its
 side), and `PouchPaymentException` when it clearly refused.
 
-If Pouch takes the payment after the shopper approves it (as with PayPal), also implement `PouchCapturingProvider`:
-the shopper comes back to `/payments/complete/{id}`, and the `check_payments` job asks about attempts that never
-finished.
+If Pouch takes the payment after the shopper approves it (as with PayPal), or the provider can be asked what became
+of an attempt, also implement `PouchCapturingProvider`. The shopper comes back to `/payments/complete/{id}`, where
+`capture($reference)` takes the payment (or just reports it, if the provider already took it) and returns a `paid` or
+`failed` event, or `null` while it's still processing. `$reference` is the `token` query parameter the provider adds
+to the address, or the order's latest attempt if it adds none. Then, once a day, the `check_payments` job calls
+`check($reference)` for attempts that never finished: return a `paid` event if it was paid after all, `expired` to
+cancel the order and free its stock (stop the attempt at the provider first, so it can't be paid later), or `null` to
+ask again later.
 
-Once the plugin is on and its provider is set up, the owner turns the provider on under **Settings → Payment**, which
+The [Square plugin](https://github.com/kevinkaske/pouch_square) is a complete example. Once the plugin is on and its
+provider is set up, the owner turns the provider on under **Settings → Payment**, which
 also shows its webhook address. If the plugin is turned off, checkout stops offering the provider, and its webhooks
 and refunds stop working until it's on again: turn the provider off in Settings first, and wait for unpaid orders to
 finish. Never collect card details in Pouch itself: send shoppers to the provider's page.

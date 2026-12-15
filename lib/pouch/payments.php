@@ -49,7 +49,8 @@ interface PouchRefundingProvider{
 //Providers where Pouch itself takes the payment once the shopper approves it on
 //the provider's page (PayPal), rather than the provider taking it alone. The
 //shopper comes back to /payments/complete/{provider}?order={access token}, with
-//the provider's own query parameters added, and the provider's webhook for the
+//the provider's own query parameters added (token, the attempt's reference, or
+//without it the order's latest attempt), and the provider's webhook for the
 //approval does the same in case they don't. Their webhooks may also report
 //array('type' => 'approved', 'order_id' => int, 'reference' => the attempt's reference).
 interface PouchCapturingProvider{
@@ -186,11 +187,15 @@ final class PouchPayments{
 	}
 
 	//The shopper is back from approving a payment with a capturing provider:
-	//takes it, if $reference is still the order's attempt. Returns array(what
+	//takes it, if $reference is still the order's attempt (when the provider
+	//doesn't add its reference to the address, the order's latest attempt). Returns array(what
 	//happened, the order id when the order was just paid). What happened is
 	//'paid', 'failed', 'pending' (still processing, or the amount needs checking)
 	//or null when there was nothing to take. Throws PouchPaymentException.
 	public static function complete($db, PouchPaymentProvider $provider, array $order, $reference){
+		if($reference === null || $reference === ''){
+			$reference = $order['payment_reference'];
+		}
 		if(!($provider instanceof PouchCapturingProvider) || $order['payment_method'] !== $provider->id() || !is_string($reference) || $reference === ''){
 			return array(null, null);
 		}
