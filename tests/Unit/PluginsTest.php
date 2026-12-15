@@ -24,7 +24,7 @@ final class PluginsTest extends TestCase{
 
 	public function testPluginFoldersAreListedByName(): void{
 		$all = PouchPlugins::available();
-		$this->assertSame(array('broken-json', 'demo', 'load-error', 'no-class', 'wrong-class'), array_keys($all), 'not_a_valid_id isn\'t a plugin id');
+		$this->assertSame(array('broken-json', 'demo', 'demo-pay', 'load-error', 'no-class', 'wrong-class'), array_keys($all), 'not_a_valid_id isn\'t a plugin id');
 		$this->assertSame('Demo', $all['demo']['name']);
 		$this->assertSame('0.1.0', $all['demo']['version']);
 		$this->assertSame('PouchTestDemoPlugin', $all['demo']['class']);

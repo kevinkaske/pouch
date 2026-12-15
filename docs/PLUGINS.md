@@ -4,6 +4,7 @@ Plugins add features to a Pouch store without changing Pouch's code. A plugin ca
 
 - **Hear store events**, such as an order being paid, and act on them (send it to another service, say).
 - **Answer requests** at its own address, `/plugins/{id}`, for services that call the store.
+- **Add payment providers**, which shoppers choose at checkout alongside Stripe and PayPal.
 - **Have settings** that the store owner fills in under **Admin → Plugins**.
 - **Keep a little state**, such as when it last synced.
 
@@ -143,6 +144,46 @@ doing anything, as above.
 `PouchPluginRequest` has `method`, `query` (and `query($name)`, which returns a string or null), `headers` (and
 `header($name)`), `body` (up to 1 MB), and `username` and `password` from HTTP Basic authentication.
 `PouchPluginResponse::text()`, `::json()` and `::xml()` make responses; add headers with `withHeader($name, $value)`.
+
+### Payment providers
+
+A plugin can add ways to pay. Return provider objects from `paymentProviders()`:
+
+```php
+public function paymentProviders(PouchPluginContext $context){
+	return array(new AcmePayProvider($this->setting('api_key'), $this->setting('webhook_secret')));
+}
+```
+
+Each provider is a class that implements `PouchPaymentProvider` (in `lib/pouch/payments.php`), the same interface
+Pouch's Stripe and PayPal support use:
+
+| Method | What it does |
+| --- | --- |
+| `id()` | A short id for URLs and orders, such as `acmepay`: up to 20 lowercase letters, digits, `-` and `_`. It can't be one Pouch uses (`manual`, `store_credit`, `stripe`, `paypal`) or another provider's. Don't change it once orders use it. |
+| `name()` | The name shoppers and merchants see, such as `AcmePay`. |
+| `isConfigured()` | True when the settings it needs are filled in. Until then, it isn't offered. |
+| `start($order, $items, $settings, $return_url, $cancel_url, $previous)` | Starts a payment on the provider's own hosted page. Return `array('url' => …, 'reference' => …)`: Pouch sends the shopper to `url` and keeps `reference` (the provider's id for this attempt) on the order. Send the shopper back to `$return_url` when they finish and `$cancel_url` if they give up. `$previous` is the last attempt's reference, which you may reuse if it's still open. |
+| `readWebhook($payload, $server)` | Called for each request to `/payments/webhook/{id}`. **Verify it really came from the provider** (a signature, usually) and throw `PouchPaymentException` if not. Return `null` for events Pouch doesn't need, or an event: `paid`, `failed` or `expired` for an attempt, or `refunded` for a refund made in the provider's dashboard. The comments in `payments.php` list each event's fields. |
+| `dashboardUrl($payment_reference)` | A link to the payment in the provider's dashboard, or `null`. |
+
+Pouch does the rest: it only marks an order paid when a `paid` event's amount and currency match what's due, ignores
+repeats, takes stock, records the timeline and sends the emails.
+
+To let merchants refund from the order page, also implement `PouchRefundingProvider`: `refund($payment_reference,
+$amount_cents, $idempotency_key)` returns `array('reference' => …, 'status' => 'succeeded' | 'pending')`. Pass the
+idempotency key to the provider, because Pouch sends a refund again with the same key if it didn't hear back. Throw
+`PouchPaymentUnknownException` when you can't tell whether the provider got the request (no answer, or an error on its
+side), and `PouchPaymentException` when it clearly refused.
+
+If Pouch takes the payment after the shopper approves it (as with PayPal), also implement `PouchCapturingProvider`:
+the shopper comes back to `/payments/complete/{id}`, and the `check_payments` job asks about attempts that never
+finished.
+
+Once the plugin is on and its provider is set up, the owner turns the provider on under **Settings → Payment**, which
+also shows its webhook address. If the plugin is turned off, checkout stops offering the provider, and its webhooks
+and refunds stop working until it's on again: turn the provider off in Settings first, and wait for unpaid orders to
+finish. Never collect card details in Pouch itself: send shoppers to the provider's page.
 
 ### The context
 

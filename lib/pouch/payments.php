@@ -1,8 +1,9 @@
 <?php
 //Online payments. Each provider sends shoppers to its own hosted payment page,
 //so card details never reach Pouch, and tells Pouch about payments with signed
-//webhooks. To add a provider, implement PouchPaymentProvider and list it in
-//PouchPayments::PROVIDERS. The merchant turns providers on in Settings, and
+//webhooks. Stripe and PayPal are built in (PouchPayments::PROVIDERS); plugins
+//add others by returning PouchPaymentProvider objects from paymentProviders()
+//(docs/PLUGINS.md). The merchant turns providers on in Settings, and
 //checkout offers each one that's on. Without any, orders use manual payment:
 //the merchant collects payment and marks orders paid.
 interface PouchPaymentProvider{
@@ -81,20 +82,41 @@ final class PouchPayments{
 	//Tests can add their own providers
 	public static $extra = array();
 
+	//The database, for providers from plugins: set for every request and job by
+	//ApplicationController. Without it, only built-in providers are known.
+	public static $db = null;
+
 	public static function provider($id, array $config): ?PouchPaymentProvider{
 		if(isset(self::$extra[$id])){
 			return self::$extra[$id];
 		}
 		$class = self::PROVIDERS[$id] ?? null;
-		return $class === null ? null : new $class($config);
+		if($class !== null){
+			return new $class($config);
+		}
+		return self::fromPlugins($config)[$id]['provider'] ?? null;
+	}
+
+	//Every provider id Pouch knows: built in, then from plugins that are on
+	public static function all(array $config){
+		return array_values(array_unique(array_merge(array_keys(self::PROVIDERS), array_keys(self::fromPlugins($config)), array_keys(self::$extra))));
+	}
+
+	//The plugin a provider comes from, or null when it's built in
+	public static function pluginOf($id, array $config){
+		return self::fromPlugins($config)[$id]['plugin'] ?? null;
+	}
+
+	private static function fromPlugins(array $config){
+		return self::$db === null ? array() : PouchPlugins::paymentProviders(self::$db, $config);
 	}
 
 	//Providers whose keys are set, as id => name
 	public static function available(array $config){
 		$available = array();
-		foreach(array_merge(array_keys(self::PROVIDERS), array_keys(self::$extra)) as $id){
+		foreach(self::all($config) as $id){
 			$provider = self::provider($id, $config);
-			if($provider->isConfigured()){
+			if($provider !== null && $provider->isConfigured()){
 				$available[$id] = $provider->name();
 			}
 		}
@@ -182,7 +204,7 @@ final class PouchPayments{
 	public static function checkStale($db, array $config, $now = null){
 		$before = date('Y-m-d H:i:s', ($now ?? time()) - self::CHECK_AFTER_HOURS * 3600);
 		$paid = array();
-		foreach(array_merge(array_keys(self::PROVIDERS), array_keys(self::$extra)) as $id){
+		foreach(self::all($config) as $id){
 			$provider = self::provider($id, $config);
 			if(!($provider instanceof PouchCapturingProvider) || !$provider->isConfigured()){
 				continue;

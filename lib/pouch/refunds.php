@@ -450,7 +450,7 @@ final class PouchRefunds{
 			$card = PouchGiftCards::findById($db, $refund['gift_card_id']);
 			$message = 'Refunded '.$amount.' as store credit on gift card '.($card ? PouchGiftCards::label($card) : '').'.';
 		}else{
-			$provider = PouchPayments::provider($refund['method'], array());
+			$provider = PouchPayments::provider($refund['method'], self::config());
 			$message = 'Refunded '.$amount.' with '.($provider ? $provider->name() : $refund['method']).($reference ? ' ('.$reference.')' : '').'.';
 			if($status === 'pending'){
 				$message .= ' The payment provider is still processing it.';

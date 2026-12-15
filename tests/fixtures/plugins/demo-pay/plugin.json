@@ -1,0 +1,1 @@
+{"name": "Demo Pay", "description": "A payment provider plugin for Pouch's tests.", "version": "0.1.0", "author": "Tests", "class": "PouchTestDemoPayPlugin"}

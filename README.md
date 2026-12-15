@@ -289,8 +289,8 @@ With both providers on, checkout asks the shopper which to use. An order stays w
 **Adding a provider:** implement `PouchPaymentProvider` (in `lib/pouch/payments.php`): start a payment on the
 provider's hosted page, verify and read its webhooks, and link to its dashboard. Add `PouchRefundingProvider` for
 refunds, and `PouchCapturingProvider` if Pouch takes the payment after the shopper approves it (as with PayPal). Then
-list it in `PouchPayments::PROVIDERS`. Pouch handles the orders, stock, timeline and emails. Never collect card details in
-Pouch itself.
+ship it in a plugin's `paymentProviders()` (see [docs/PLUGINS.md](docs/PLUGINS.md#payment-providers)), so it doesn't
+need changes to Pouch. Pouch handles the orders, stock, timeline and emails. Never collect card details in Pouch itself.
 
 ### Email
 

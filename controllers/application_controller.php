@@ -9,6 +9,8 @@ class ApplicationController extends Controller{
 
 		//Store settings for every page (currency, store name, colors)
 		$this->settings = PouchSettings::all($this->db);
+		//So payment providers from plugins are known everywhere
+		PouchPayments::$db = $this->db;
 		$this->addToApplicationData('settings', $this->settings);
 		$this->addToApplicationData('cart_count', isset($_SESSION['pouch_cart']) && is_array($_SESSION['pouch_cart']) ? array_sum($_SESSION['pouch_cart']) : 0);
 		$this->layout = 'store';

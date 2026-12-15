@@ -21,6 +21,6 @@ controllers, views, CSRF, sessions, assets and jobs all follow its conventions. 
   belong to one outside service (a shipping or accounting integration, say) should be plugins, not core code.
 - **Schema changes** are Phinx migrations in `migrations/`.
 - **Payments:** never handle or store raw card details. Future payment work should use a provider's hosted or
-  tokenized flow.
+  tokenized flow. New payment providers should be plugins (`paymentProviders()`, see `docs/PLUGINS.md`), not core code.
 
 Checks: `composer lint` and `composer test` (set `POUCH_TEST_DB=pouch_test` to include the database tests).

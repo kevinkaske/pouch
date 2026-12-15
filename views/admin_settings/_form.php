@@ -61,15 +61,19 @@ $text = function($name, $label, $hint = '', $type = 'text', $attrs = '') use ($f
 			<span class="hint">Checkout offers each one that's on, and the customer chooses. With none on, orders use manual payment: they're placed as “awaiting payment”, you collect payment your own way and mark them paid.</span>
 			<?php echo fieldError($e, 'payment_providers'); ?>
 			<?php $on = PouchPayments::ids($f['payment_providers']); ?>
-			<?php foreach(PouchPayments::PROVIDERS as $id => $class){ $p = PouchPayments::provider($id, $config); $ready = isset($view_data['payment_providers'][$id]); ?>
+			<?php foreach(PouchPayments::all($config) as $id){ $p = PouchPayments::provider($id, $config); $ready = isset($view_data['payment_providers'][$id]); $from_plugin = PouchPayments::pluginOf($id, $config); ?>
 				<div class="check">
 					<input id="field-payment_providers-<?php echo h($id); ?>" type="checkbox" name="payment_providers[]" value="<?php echo h($id); ?>"<?php echo $ready && in_array($id, $on, true) ? ' checked' : ''; ?><?php echo $ready ? '' : ' disabled'; ?>>
 					<div>
 					<label for="field-payment_providers-<?php echo h($id); ?>"><?php echo h($p->name()); ?></label>
 					<?php if($ready){ ?>
-						<span class="hint">Customers pay on <?php echo h($p->name()); ?>'s secure checkout page, and orders are marked paid automatically.<?php if(method_exists($p, 'testMode') && $p->testMode()){ ?> <strong>Test mode:</strong> no real money moves.<?php } ?> Webhook URL: <code><?php echo h(appUrl('/payments/webhook/'.$id)); ?></code></span>
+						<span class="hint"><?php if($from_plugin !== null){ ?>From the <a href="<?php echo appUrl('/admin/plugins/'.$from_plugin); ?>"><?php echo h(PouchPlugins::manifest($from_plugin)['name'] ?? $from_plugin); ?></a> plugin. <?php } ?>Customers pay on <?php echo h($p->name()); ?>'s secure checkout page, and orders are marked paid automatically.<?php if(method_exists($p, 'testMode') && $p->testMode()){ ?> <strong>Test mode:</strong> no real money moves.<?php } ?> Webhook URL: <code><?php echo h(appUrl('/payments/webhook/'.$id)); ?></code></span>
 					<?php }else{ ?>
-						<span class="hint">Not set up. Add <?php echo $id === 'stripe' ? '<code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code>' : ($id === 'paypal' ? '<code>PAYPAL_CLIENT_ID</code>, <code>PAYPAL_CLIENT_SECRET</code> and <code>PAYPAL_WEBHOOK_ID</code>' : 'its keys'); ?> on the server (see the README).</span>
+						<?php if($from_plugin !== null){ ?>
+							<span class="hint">Not set up. Fill in its settings under <a href="<?php echo appUrl('/admin/plugins/'.$from_plugin); ?>">Plugins</a>.</span>
+						<?php }else{ ?>
+							<span class="hint">Not set up. Add <?php echo $id === 'stripe' ? '<code>STRIPE_SECRET_KEY</code> and <code>STRIPE_WEBHOOK_SECRET</code>' : ($id === 'paypal' ? '<code>PAYPAL_CLIENT_ID</code>, <code>PAYPAL_CLIENT_SECRET</code> and <code>PAYPAL_WEBHOOK_ID</code>' : 'its keys'); ?> on the server (see the README).</span>
+						<?php } ?>
 					<?php } ?>
 					</div>
 				</div>

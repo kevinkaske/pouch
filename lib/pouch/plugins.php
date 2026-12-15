@@ -64,6 +64,15 @@ abstract class PouchPlugin{
 		return array();
 	}
 
+	//Online payment providers this plugin adds: a list of objects implementing
+	//PouchPaymentProvider (and PouchRefundingProvider and PouchCapturingProvider
+	//when they can). Each needs its own id: lowercase letters, digits, - and _,
+	//up to 20 characters, and not one Pouch uses. Owners turn them on under
+	//Settings → Payment once the plugin is on. See docs/PLUGINS.md.
+	public function paymentProviders(PouchPluginContext $context){
+		return array();
+	}
+
 	//Numbered setup steps for the plugin's admin page, as plain text
 	public function setupSteps(PouchPluginContext $context){
 		return array();
@@ -347,6 +356,7 @@ final class PouchPlugins{
 		self::$available = null;
 		self::$rows = null;
 		self::$instances = array();
+		self::$payment_providers = null;
 	}
 
 	public static function isEnabled($db, $id){
@@ -386,6 +396,38 @@ final class PouchPlugins{
 	}
 
 	//The events a plugin listens for that Pouch sends, with their methods
+	//Payment provider ids plugins can't use
+	const RESERVED_PAYMENT_IDS = array('manual', 'store_credit', 'stripe', 'paypal');
+	private static $payment_providers = null;
+
+	//The payment providers that enabled plugins add, as id => array('provider'
+	//=> the object, 'plugin' => the plugin's id). A plugin that fails, or a
+	//provider with a bad or taken id, is left out and logged, so it can't break
+	//checkout. Read once per request.
+	public static function paymentProviders($db, array $config){
+		if(self::$payment_providers !== null){
+			return self::$payment_providers;
+		}
+		$found = array();
+		foreach(self::enabled($db) as $plugin){
+			try{
+				$providers = $plugin->paymentProviders(new PouchPluginContext($db, $plugin->id, PouchSettings::all($db), $config));
+			}catch(Throwable $e){
+				error_log('Pouch: plugin '.$plugin->id.' couldn\'t list its payment providers: '.$e->getMessage());
+				continue;
+			}
+			foreach(is_array($providers) ? $providers : array() as $provider){
+				$id = $provider instanceof PouchPaymentProvider ? $provider->id() : null;
+				if($id === null || preg_match('/^[a-z0-9][a-z0-9_-]{0,19}$/', $id) !== 1 || in_array($id, self::RESERVED_PAYMENT_IDS, true) || isset($found[$id])){
+					error_log('Pouch: plugin '.$plugin->id.' offered a payment provider that was left out: it must implement PouchPaymentProvider, with an id of up to 20 lowercase letters, digits, - and _ that no other provider uses.');
+					continue;
+				}
+				$found[$id] = array('provider' => $provider, 'plugin' => $plugin->id);
+			}
+		}
+		return self::$payment_providers = $found;
+	}
+
 	public static function eventsOf(PouchPlugin $plugin){
 		$events = array();
 		foreach((array)$plugin->events() as $event => $method){
