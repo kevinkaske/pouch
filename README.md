@@ -122,6 +122,8 @@ management — together in one small, approachable application you host yourself
   total usage limit, and once per customer. Shoppers enter codes in their cart.
 - Gift cards: issue them with any balance and email the code to the customer. Shoppers spend a card's balance at
   checkout and pay the rest as usual. Each card's history is kept, and you can change a balance or disable a card.
+  Replace a code that was lost or seen by someone else: the old one stops working at once and the new one is emailed. The
+  dashboard says when a gift card's email couldn't be sent.
 - Sell gift cards in the store: shoppers choose the value, who it's for, a message and a send date, and the code is
   emailed to the recipient once the order is paid.
 
@@ -308,15 +310,17 @@ New-order alerts go to that contact email, or to every admin if there isn't one.
 email** to check it works.
 
 Each email is sent as soon as it's needed. If sending fails, the email is kept and the `send_email` job retries it
-(up to 5 times), so run that job every few minutes in production. The job also deletes emails sent more than 30 days
-ago, since they contain sign-in and password reset links. Sending is handled by
+(up to 5 times), so run that job every few minutes in production. An email's text can hold sign-in links and
+gift card codes, so it's cleared once the email is sent, or by the job 2 days after it's given up on. The job deletes what's
+left after 30 days. When a gift card's email is given up on, the dashboard says so: resend it from the card's page within
+those 2 days, or issue a replacement code. Sending is handled by
 [pooch_mail](https://github.com/kevinkaske/pooch_mail), the email package for Pooch apps.
 
 ### Scheduled jobs
 
 | Job | What it does | Suggested schedule |
 | --- | --- | --- |
-| `send_email` | Retries emails that couldn't be sent straight away, and deletes ones sent over 30 days ago. | Every 5 minutes |
+| `send_email` | Retries emails that couldn't be sent straight away, clears the text of ones given up on, and deletes ones over 30 days old. | Every 5 minutes |
 | `send_webhooks` | Retries webhook events that couldn't be delivered straight away. | Every minute |
 | `run_plugin_events` | Retries plugin events that couldn't be handled straight away. Only needed with plugins that listen for events. | Every minute |
 | `send_cart_reminders` | Emails shoppers who left checkout without ordering (when **Cart reminders** are on in Settings), and deletes saved checkouts after 30 days. | Every 15 minutes |

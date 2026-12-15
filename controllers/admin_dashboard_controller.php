@@ -34,6 +34,8 @@ class AdminDashboardController extends AdminController{
 
 		$this->values['has_sample_data'] = PouchSampleData::exists($this->db);
 		$this->values['returns_to_review'] = PouchReturns::countOpen($this->db);
+		$this->values['undelivered_gift_cards'] = PouchRoles::can($this->admin['role'], 'admin_gift_cards', 'index')
+			? count(PouchGiftCards::undelivered($this->db, $this->config)) : 0;
 		$this->title('Dashboard');
 	}
 

@@ -35,10 +35,10 @@ final class PayPalTest extends DatabaseTestCase{
 	}
 
 	//2 × $25 + $5 shipping = $55, paid with PayPal
-	private function order(array $overrides = array(), ?int $gift_card_id = null): array{
+	private function order(array $overrides = array(), ?string $gift_card_hash = null): array{
 		$product = $this->product(array('price_cents' => 2500, 'inventory' => 5, 'sku' => 'TOTE-'.bin2hex(random_bytes(3))) + $overrides);
 		$items = array($product => 2);
-		$placed = PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS, 'paypal', null, null, $gift_card_id);
+		$placed = PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS, 'paypal', null, null, $gift_card_hash);
 		return $this->reload($placed['id']) + array('product_id' => $product);
 	}
 
@@ -129,7 +129,7 @@ final class PayPalTest extends DatabaseTestCase{
 
 	public function testAGiftCardPaymentSendsOneAmount(): void{
 		list($card_id) = PouchGiftCards::issue($this->db, 2000, 'USD', 'friend@example.com', null, 'admin', null);
-		$order = $this->order(array(), $card_id);
+		$order = $this->order(array(), PouchGiftCards::findById($this->db, $card_id)['code_hash']);
 		$this->startPayment($order);
 		$unit = json_decode($this->sent('POST', '/v2/checkout/orders')['body'], true)['purchase_units'][0];
 		$this->assertSame('35.00', $unit['amount']['value']);

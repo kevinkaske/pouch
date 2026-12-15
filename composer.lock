@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "adb93eca7ad35776bc08e181fa90dffa",
+    "content-hash": "563d6491349051dbb344d6a774b794eb",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -749,16 +749,16 @@
         },
         {
             "name": "kevinkaske/pooch_mail",
-            "version": "v0.3.0",
+            "version": "v0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/pooch_mail.git",
-                "reference": "903b1bc9fc3c39c1999bfcf5539eb89b9d0be7a6"
+                "reference": "9a8b27a37068b0056f6a76105efb0621a526a562"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/pooch_mail/zipball/903b1bc9fc3c39c1999bfcf5539eb89b9d0be7a6",
-                "reference": "903b1bc9fc3c39c1999bfcf5539eb89b9d0be7a6",
+                "url": "https://api.github.com/repos/kevinkaske/pooch_mail/zipball/9a8b27a37068b0056f6a76105efb0621a526a562",
+                "reference": "9a8b27a37068b0056f6a76105efb0621a526a562",
                 "shasum": ""
             },
             "require": {
@@ -788,10 +788,10 @@
             "description": "Email for Pooch apps: HTML and plain-text messages rendered from views, sent over SMTP, logged in a table and retried when sending fails.",
             "support": {
                 "issues": "https://github.com/kevinkaske/pooch_mail/issues",
-                "source": "https://github.com/kevinkaske/pooch_mail/tree/v0.3.0"
+                "source": "https://github.com/kevinkaske/pooch_mail/tree/v0.4.0"
             },
-            "time": "2026-12-15T03:08:54+00:00",
-            "published-time": "2026-12-15T03:08:58+00:00"
+            "time": "2026-12-15T18:59:50+00:00",
+            "published-time": "2026-12-15T18:59:55+00:00"
         },
         {
             "name": "kevinkaske/pooch_signin",

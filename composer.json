@@ -17,7 +17,7 @@
         "ext-mysqli": "*",
         "kevinkaske/pooch": "^1.9.3",
         "kevinkaske/pooch_images": "^0.2",
-        "kevinkaske/pooch_mail": "^0.3",
+        "kevinkaske/pooch_mail": "^0.4",
         "kevinkaske/pooch_signin_passwordless": "^0.2.1",
         "stripe/stripe-php": "^23.1",
         "symfony/mailer": "^8.2",

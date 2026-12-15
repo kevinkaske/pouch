@@ -114,7 +114,8 @@ final class PouchOrders{
 	//$discount_code is the code the shopper entered, if any. It's checked again
 	//here, so a code that stopped applying stops the order with the reason.
 	//$shipping_rate_id is the rate the shopper chose; null takes the zone's first.
-	//$gift_card_id is a card the shopper applied: it pays what it can of the total.
+	//$gift_card_hash is the code_hash of a card the shopper applied (not its id, so
+	//an old code stops working once it's replaced): it pays what it can of the total.
 	//$exchange makes a free replacement order for an exchange: array('return_id'
 	//=> the return request, 'number' => the original order's number). The
 	//returned items pay for it (as an exchange credit, kept like a discount),
@@ -123,7 +124,7 @@ final class PouchOrders{
 	//in cents, in place of the product's), 'shipping' (array('name' =>,
 	//'price_cents' =>): a shipping line of the caller's own, in place of a rate),
 	//'event' (the timeline's first entry) and 'external_id'.
-	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null, $gift_card_id = null, ?array $exchange = null, array $options = array()){
+	public static function place($db, PouchCart $cart, array $customer, array $settings, $payment_method = 'manual', $discount_code = null, $shipping_rate_id = null, $gift_card_hash = null, ?array $exchange = null, array $options = array()){
 		list($lines, $subtotal, $notices) = $cart->lines($db);
 		if(isset($options['prices'])){
 			$subtotal = 0;
@@ -169,9 +170,9 @@ final class PouchOrders{
 		$totals['requires_shipping'] = $needs_shipping ? 1 : 0;
 		$totals['exchange_return_id'] = $exchange !== null ? (int)$exchange['return_id'] : null;
 		$card = null;
-		if($gift_card_id !== null){
-			$card = PouchGiftCards::findById($db, $gift_card_id);
-			$reason = $card === null ? 'That gift card no longer exists.' : PouchGiftCards::problem($card, $settings['currency']);
+		if($gift_card_hash !== null){
+			$card = PouchGiftCards::findByHash($db, $gift_card_hash);
+			$reason = $card === null ? PouchGiftCards::CODE_GONE : PouchGiftCards::problem($card, $settings['currency']);
 			if($reason !== null){
 				throw new PouchCheckoutException($reason.' Remove it from your cart to continue.');
 			}
@@ -217,8 +218,8 @@ final class PouchOrders{
 			if($discount && !PouchDiscounts::redeem($db, $discount)){
 				throw new PouchCheckoutException('The discount code '.$discount['code'].' was just used up. Remove it from your cart to continue.');
 			}
-			if($card && $totals['gift_card_cents'] > 0 && !PouchGiftCards::redeem($db, $card['id'], $totals['gift_card_cents'], $order_id)){
-				throw new PouchCheckoutException('Your gift card\'s balance just changed. Please review your cart.');
+			if($card && $totals['gift_card_cents'] > 0 && !PouchGiftCards::redeem($db, $card, $totals['gift_card_cents'], $order_id)){
+				throw new PouchCheckoutException('Your gift card just changed. Please review your cart.');
 			}
 			$variant_products = array();
 			$low_stock = array();

@@ -348,7 +348,8 @@ product page and count toward its rating.
 A card's code is secret: Pouch keeps only its last four characters. `status` is `active`, `used_up` or `disabled`.
 `source` is how it was made: `admin`, `api`, `refund` (store credit) or `purchase` (bought in the store).
 `transactions` (on `GET /gift_cards/{id}` only) are its balance changes, newest first: `issued`, `redeemed` (spent on
-an order), `restored` (an unpaid order was cancelled), `refund` (store credit) or `adjusted`.
+an order), `restored` (an unpaid order was cancelled), `refund` (store credit), `adjusted`, or
+`replaced` (the store gave it a new code; the amount is 0).
 
 `POST /gift_cards` issues one with `amount_cents` (required), `email` and `note` (optional). It's emailed to `email`
 unless you send `"notify_customer": false`. The answer includes the card's `code`: it's only ever shown there, so

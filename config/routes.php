@@ -126,6 +126,8 @@ $config['routes'] = array(
 	array('/admin/gift-cards/adjust/:id', 'admin_gift_cards', 'adjust'),
 	array('/admin/gift-cards/disable/:id', 'admin_gift_cards', 'disable'),
 	array('/admin/gift-cards/enable/:id', 'admin_gift_cards', 'enable'),
+	array('/admin/gift-cards/replace/:id', 'admin_gift_cards', 'replace'),
+	array('/admin/gift-cards/resend/:id', 'admin_gift_cards', 'resend'),
 	array('/admin/gift-cards/:id', 'admin_gift_cards', 'show'),
 	array('/admin/discounts', 'admin_discounts', 'index'),
 	array('/admin/discounts/new', 'admin_discounts', 'new'),

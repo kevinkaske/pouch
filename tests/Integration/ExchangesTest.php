@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__.'/DatabaseTestCase.php';
+require_once __DIR__.'/MemoryTransport.php';
 
 final class ExchangesTest extends DatabaseTestCase{
+	private MemoryTransport $transport;
 	private array $settings;
 	private int $tee;
 	private array $variants;
@@ -9,7 +11,8 @@ final class ExchangesTest extends DatabaseTestCase{
 	protected function setUp(): void{
 		parent::setUp();
 		$this->settings = PouchSettings::DEFAULTS;
-		PouchMail::$transport = new \Symfony\Component\Mailer\Transport\NullTransport();
+		$this->transport = new MemoryTransport();
+		PouchMail::$transport = $this->transport;
 		//A tee in S, M and L at $20, with an XL at $25
 		$options = array(array('name' => 'Size', 'values' => array('S', 'M', 'L', 'XL')));
 		$this->tee = $this->product(array('name' => 'Tee', 'options_json' => json_encode($options), 'sku' => null));
@@ -139,11 +142,10 @@ final class ExchangesTest extends DatabaseTestCase{
 		$request = $this->request($order, array($this->teeItem($order) => $this->variants['L']));
 		PouchExchanges::approve($this->db, $request, '', null, $this->settings);
 		PouchNotifications::returnDecided($this->db, $request['id'], $this->settings, array('mail' => array('from' => 'shop@example.com', 'dsn' => ''), 'env' => 'test'));
-		$this->db->orderBy('id', 'desc');
-		$email = $this->db->getOne('email_messages');
-		$this->assertStringStartsWith('Your exchange for', $email['subject']);
-		$this->assertStringContainsString('1 x Tee (S) for L', $email['body_text']);
+		$email = end($this->transport->sent);
+		$this->assertStringStartsWith('Your exchange for', $email->getSubject());
+		$this->assertStringContainsString('1 x Tee (S) for L', $email->getTextBody());
 		$replacement = PouchExchanges::replacement($this->db, PouchReturns::find($this->db, $request['id']));
-		$this->assertStringContainsString('as order '.$replacement['number'], $email['body_text']);
+		$this->assertStringContainsString('as order '.$replacement['number'], $email->getTextBody());
 	}
 }

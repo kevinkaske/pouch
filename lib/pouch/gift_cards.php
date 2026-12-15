@@ -3,7 +3,10 @@
 //hash is stored) and a balance that shoppers spend at checkout; the rest of the
 //order is paid as usual. Every balance change is kept in gift_card_transactions.
 final class PouchGiftCards{
+	//The hash of the code the shopper entered, not the card's id: if the code is
+	//replaced, a cart that has the old one can't spend the card any more
 	const SESSION_KEY = 'pouch_gift_card_code';
+	const CODE_GONE = 'That gift card code no longer works. If you were sent a new one, enter that instead.';
 	//No 0/O or 1/I, which are easy to mix up when typed
 	const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 	const CODE_LENGTH = 16;
@@ -38,7 +41,12 @@ final class PouchGiftCards{
 		if(strlen($normalized) !== self::CODE_LENGTH){
 			return null;
 		}
-		$db->where('code_hash', self::hash($normalized));
+		return self::findByHash($db, self::hash($normalized));
+	}
+
+	//The card whose current code has this hash (a card's code_hash)
+	public static function findByHash($db, $code_hash){
+		$db->where('code_hash', (string)$code_hash);
 		return $db->getOne('gift_cards') ?: null;
 	}
 
@@ -125,14 +133,15 @@ final class PouchGiftCards{
 	}
 
 	//Takes $amount_cents off a card for an order, only if the balance is still
-	//there. Run inside the order's transaction. False when it isn't.
-	public static function redeem($db, $card_id, $amount_cents, $order_id){
-		$db->rawQuery('UPDATE gift_cards SET balance_cents = balance_cents - ?, updated_at = ? WHERE id = ? AND balance_cents >= ? AND disabled_at IS NULL',
-			array((int)$amount_cents, date('Y-m-d H:i:s'), (int)$card_id, (int)$amount_cents));
+	//there and the code hasn't been replaced since $card was read. Run inside the
+	//order's transaction. False when it can't be taken.
+	public static function redeem($db, array $card, $amount_cents, $order_id){
+		$db->rawQuery('UPDATE gift_cards SET balance_cents = balance_cents - ?, updated_at = ? WHERE id = ? AND code_hash = ? AND balance_cents >= ? AND disabled_at IS NULL',
+			array((int)$amount_cents, date('Y-m-d H:i:s'), (int)$card['id'], $card['code_hash'], (int)$amount_cents));
 		if((int)$db->count !== 1){
 			return false;
 		}
-		self::record($db, $card_id, -(int)$amount_cents, 'redeemed', $order_id, null, null);
+		self::record($db, $card['id'], -(int)$amount_cents, 'redeemed', $order_id, null, null);
 		return true;
 	}
 
@@ -178,6 +187,70 @@ final class PouchGiftCards{
 		$db->update('gift_cards', array('disabled_at' => $disabled ? date('Y-m-d H:i:s') : null, 'updated_at' => date('Y-m-d H:i:s')));
 	}
 
+	//Gives a card a new code, for one that was lost, shared by mistake or never
+	//arrived. The old code stops working at once; the balance and history stay.
+	//The new code is emailed to the card's address, if it has one, and the email is
+	//saved in the same transaction, so a code never changes without it. Returns the
+	//code, which is only known here, or null when the card was disabled or its code
+	//was replaced since $card was read.
+	public static function replaceCode($db, array $card, ?array $admin, array $settings, array $config){
+		$code = self::generateCode();
+		$last4 = substr(self::normalize($code), -4);
+		$message_id = null;
+		$db->startTransaction();
+		try{
+			$db->rawQuery('UPDATE gift_cards SET code_hash = ?, last4 = ?, email_message_id = NULL, updated_at = ? WHERE id = ? AND code_hash = ? AND disabled_at IS NULL',
+				array(self::hash($code), $last4, date('Y-m-d H:i:s'), (int)$card['id'], $card['code_hash']));
+			if((int)$db->count !== 1){
+				$db->rollback();
+				return null;
+			}
+			//An unsent email with the old code would only confuse whoever gets it
+			if($card['email_message_id'] !== null){
+				$db->rawQuery('DELETE FROM email_messages WHERE id = ? AND status <> ?', array((int)$card['email_message_id'], 'sent'));
+			}
+			self::record($db, $card['id'], 0, 'replaced', null, $admin, 'The code ending in '.$card['last4'].' was replaced by one ending in '.$last4.'.');
+			if($card['order_id'] !== null){
+				PouchOrders::addEvent($db, $card['order_id'], 'gift_card', 'The code of gift card '.self::label($card).' was replaced. It now ends in '.$last4.'.', $admin);
+			}
+			if($card['email'] !== null){
+				$message_id = PouchNotifications::giftCardReplaced($db, $card['id'], $code, $settings, $config);
+			}
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
+		if($message_id !== null){
+			PouchMail::deliver($db, array($message_id), $settings, $config);
+		}
+		return $code;
+	}
+
+	//Remembers which email has the card's current code, to notice if it isn't sent
+	public static function setEmail($db, $card_id, $message_id){
+		$db->where('id', (int)$card_id);
+		$db->update('gift_cards', array('email_message_id' => (int)$message_id));
+	}
+
+	//Cards that can be spent, but whose code's email was given up on, newest first.
+	//Each also has email_error (the last problem) and can_resend, false once the
+	//email's text is gone. With $card_id, only that card.
+	public static function undelivered($db, array $config, $card_id = null){
+		$params = array('failed', PouchMail::maxAttempts($config));
+		if($card_id !== null){
+			$params[] = (int)$card_id;
+		}
+		$cards = $db->rawQuery('SELECT g.*, m.last_error AS email_error, m.body_text <> \'\' AS can_resend
+			FROM email_messages m JOIN gift_cards g ON g.email_message_id = m.id
+			WHERE m.status = ? AND (m.attempts >= ? OR m.body_text = \'\') AND g.disabled_at IS NULL AND g.balance_cents > 0'
+			.($card_id !== null ? ' AND g.id = ?' : '').' ORDER BY g.id DESC', $params);
+		foreach($cards as &$card){
+			$card['can_resend'] = (bool)$card['can_resend'];
+		}
+		return $cards;
+	}
+
 	//A page of cards, newest first, optionally matching an email or the last
 	//four characters of a code. Returns array($cards, $total_pages).
 	public static function forAdmin($db, $q = '', $page = 1){
@@ -205,7 +278,7 @@ final class PouchGiftCards{
 			WHERE t.gift_card_id = ? ORDER BY t.id DESC', array((int)$card_id));
 	}
 
-	const KINDS = array('issued' => 'Issued', 'redeemed' => 'Spent', 'restored' => 'Given back', 'refund' => 'Store credit', 'adjusted' => 'Adjusted');
+	const KINDS = array('issued' => 'Issued', 'redeemed' => 'Spent', 'restored' => 'Given back', 'refund' => 'Store credit', 'adjusted' => 'Adjusted', 'replaced' => 'Code replaced');
 
 	private static function record($db, $card_id, $amount_cents, $kind, $order_id, ?array $admin, $note){
 		$db->insert('gift_card_transactions', array(

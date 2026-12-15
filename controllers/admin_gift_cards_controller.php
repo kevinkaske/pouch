@@ -1,9 +1,9 @@
 <?php
 //Gift cards and store credit. A card's code is shown once, right after it's
-//issued (and emailed, when there's an address); after that only its last four
-//characters are known.
+//issued or replaced (and emailed, when there's an address); after that only its
+//last four characters are known.
 class AdminGiftCardsController extends AdminController{
-	public $post_only_actions = array('create', 'adjust', 'disable', 'enable');
+	public $post_only_actions = array('create', 'adjust', 'disable', 'enable', 'replace', 'resend');
 	//The code of a card just issued, shown once on its page
 	const JUST_ISSUED = 'pouch_gift_card_issued';
 
@@ -12,6 +12,7 @@ class AdminGiftCardsController extends AdminController{
 		$q = PouchText::input($this->query_string['q'] ?? '');
 		$page = max(1, (int)($this->query_string['page'] ?? 1));
 		list($this->values['cards'], $this->values['total_pages']) = PouchGiftCards::forAdmin($this->db, $q, $page);
+		$this->values['undelivered'] = PouchGiftCards::undelivered($this->db, $this->config);
 		$this->values['q'] = $q;
 		$this->values['page'] = $page;
 		$this->title('Gift cards');
@@ -36,7 +37,7 @@ class AdminGiftCardsController extends AdminController{
 			if($send){
 				$this->notify('giftCardIssued', $id, $code);
 			}
-			$_SESSION[self::JUST_ISSUED] = array('id' => $id, 'code' => $code, 'sent' => $send);
+			$_SESSION[self::JUST_ISSUED] = array('id' => $id, 'code' => $code, 'sent' => $send, 'replaced' => false);
 			$this->redirect('/admin/gift-cards/'.$id);
 		}
 		$this->values['fields'] = array(
@@ -92,8 +93,43 @@ class AdminGiftCardsController extends AdminController{
 		$this->redirect('/admin/gift-cards/'.$card['id']);
 	}
 
+	//POST /admin/gift-cards/replace/{id} with last4, the end of the code to replace
+	function replace(){
+		$card = $this->findOr404('gift_cards');
+		$page = '/admin/gift-cards/'.$card['id'];
+		//A second click, or a page left open, mustn't replace the new code too
+		if(($_POST['last4'] ?? '') !== $card['last4']){
+			flash('error', 'This card\'s code was already replaced. It now ends in '.$card['last4'].'.');
+			$this->redirect($page);
+		}
+		$code = PouchGiftCards::replaceCode($this->db, $card, $this->admin, $this->settings, $this->config);
+		if($code === null){
+			flash('error', 'The code wasn\'t replaced, because the card is disabled or was just changed.');
+			$this->redirect($page);
+		}
+		$_SESSION[self::JUST_ISSUED] = array('id' => (int)$card['id'], 'code' => $code, 'sent' => $card['email'] !== null, 'replaced' => true);
+		$this->redirect($page);
+	}
+
+	//POST /admin/gift-cards/resend/{id}: try the code's email again, after it was given up on
+	function resend(){
+		$card = $this->findOr404('gift_cards');
+		$undelivered = PouchGiftCards::undelivered($this->db, $this->config, $card['id'])[0] ?? null;
+		if($undelivered === null){
+			flash('notice', 'The email for gift card '.PouchGiftCards::label($card).' doesn\'t need sending again.');
+		}elseif(!$undelivered['can_resend']){
+			flash('error', 'That email can\'t be sent again. Issue a replacement code instead.');
+		}elseif(PouchMail::resend($this->db, $undelivered['email_message_id'], $this->settings, $this->config)){
+			flash('notice', 'The email was sent to '.$card['email'].'.');
+		}else{
+			flash('error', 'The email still couldn\'t be sent. Pouch will try again a few more times.');
+		}
+		$this->redirect('/admin/gift-cards/'.$card['id']);
+	}
+
 	private function showCard(array $card, array $fields, array $errors){
 		$this->values['card'] = $card;
+		$this->values['undelivered'] = PouchGiftCards::undelivered($this->db, $this->config, $card['id'])[0] ?? null;
 		$this->values['history'] = PouchGiftCards::history($this->db, $card['id']);
 		$this->values['fields'] = $fields;
 		$this->values['errors'] = $errors;

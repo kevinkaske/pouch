@@ -135,12 +135,14 @@ final class PouchGiftCardSales{
 				list($card_id, $code) = PouchGiftCards::issue($db, $purchase['amount_cents'], $order['currency'], $purchase['recipient_email'], 'Bought on order '.$order['number'].'.', 'purchase', null, $order['id']);
 				$db->where('id', $card_id);
 				$db->update('gift_cards', array('purchase_id' => (int)$purchase_id));
-				$messages[] = PouchMail::queue($db, $purchase['recipient_email'], self::subject($purchase, $order, $settings), 'gift_card', array(
+				$message_id = PouchMail::queue($db, $purchase['recipient_email'], self::subject($purchase, $order, $settings), 'gift_card', array(
 					'card' => PouchGiftCards::findById($db, $card_id),
 					'code' => $code,
 					'purchase' => $purchase,
 					'shop_url' => appUrl('/products'),
 				), $settings, $config);
+				PouchGiftCards::setEmail($db, $card_id, $message_id);
+				$messages[] = $message_id;
 			}
 			$messages[] = PouchMail::queue($db, $order['email'], 'Your gift card to '.($purchase['recipient_name'] ?? $purchase['recipient_email']).' was sent', 'gift_card_sent', array(
 				'order' => $order,

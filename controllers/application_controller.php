@@ -60,12 +60,12 @@ class ApplicationController extends Controller{
 
 	//The gift card applied to the cart: array($card, $reason it was just removed)
 	protected function cartGiftCard(){
-		$id = $_SESSION[PouchGiftCards::SESSION_KEY] ?? null;
-		if(!is_int($id)){
+		$hash = $_SESSION[PouchGiftCards::SESSION_KEY] ?? null;
+		if($hash === null){
 			return array(null, null);
 		}
-		$card = PouchGiftCards::findById($this->db, $id);
-		$reason = $card === null ? 'That gift card no longer exists.' : PouchGiftCards::problem($card, $this->settings['currency']);
+		$card = PouchGiftCards::findByHash($this->db, $hash);
+		$reason = $card === null ? PouchGiftCards::CODE_GONE : PouchGiftCards::problem($card, $this->settings['currency']);
 		if($reason === null && PouchCart::fromSession()->hasGiftCards()){
 			$reason = PouchGiftCardSales::NO_GIFT_CARD_PAYMENT;
 		}

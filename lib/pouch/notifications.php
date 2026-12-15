@@ -80,17 +80,36 @@ final class PouchNotifications{
 			array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token'])), $settings, $config);
 	}
 
-	//A gift card issued in the admin, with its code: the one time it's sent
+	//A gift card issued in the admin or through the API, with its code
 	public static function giftCardIssued($db, $card_id, $code, array $settings, array $config){
 		$card = PouchGiftCards::findById($db, $card_id);
 		if(!$card || $card['email'] === null){
 			return;
 		}
-		PouchMail::send($db, $card['email'], 'Your '.$settings['store_name'].' gift card', 'gift_card', array(
+		$id = PouchMail::queue($db, $card['email'], 'Your '.$settings['store_name'].' gift card', 'gift_card', array(
 			'card' => $card,
 			'code' => $code,
 			'shop_url' => appUrl('/products'),
 		), $settings, $config);
+		PouchGiftCards::setEmail($db, $card_id, $id);
+		PouchMail::deliver($db, array($id), $settings, $config);
+	}
+
+	//A gift card's new code, in place of one that stopped working. Only saved
+	//(PouchMail::queue), with the new code. Returns the message's id.
+	public static function giftCardReplaced($db, $card_id, $code, array $settings, array $config){
+		$card = PouchGiftCards::findById($db, $card_id);
+		//A gift bought in the store: say again who it's from, as the first email may not have arrived
+		$db->where('id', (int)$card['purchase_id']);
+		$purchase = $db->getOne('gift_card_purchases') ?: null;
+		$id = PouchMail::queue($db, $card['email'], 'A new code for your '.$settings['store_name'].' gift card', 'gift_card_replaced', array(
+			'card' => $card,
+			'purchase' => $purchase,
+			'code' => $code,
+			'shop_url' => appUrl('/products'),
+		), $settings, $config);
+		PouchGiftCards::setEmail($db, $card_id, $id);
+		return $id;
 	}
 
 	//One reminder about a checkout the shopper didn't finish. $lines are the
@@ -168,7 +187,7 @@ final class PouchNotifications{
 		$subject = (int)$refund['amount_cents'] > 0
 			? 'Your refund for '.$settings['store_name'].' order '.$order['number']
 			: 'Your return for '.$settings['store_name'].' order '.$order['number'];
-		return PouchMail::{$queue ? 'queue' : 'send'}($db, $order['email'], $subject, 'order_refunded', array(
+		$id = PouchMail::{$queue ? 'queue' : 'send'}($db, $order['email'], $subject, 'order_refunded', array(
 			'order' => $order,
 			'refund' => $refund,
 			'returned' => PouchRefunds::items($db, $refund_id),
@@ -176,6 +195,10 @@ final class PouchNotifications{
 			'gift_card' => $refund['gift_card_id'] !== null ? PouchGiftCards::findById($db, $refund['gift_card_id']) : null,
 			'order_url' => appUrl('/orders/'.$order['access_token']),
 		), $settings, $config);
+		if($gift_card_code !== null && $refund['gift_card_id'] !== null){
+			PouchGiftCards::setEmail($db, $refund['gift_card_id'], $id);
+		}
+		return $id;
 	}
 
 	//After an order took stock down to the low-stock level. $items come from

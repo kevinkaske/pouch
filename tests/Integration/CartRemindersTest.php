@@ -1,14 +1,17 @@
 <?php
 require_once __DIR__.'/DatabaseTestCase.php';
+require_once __DIR__.'/MemoryTransport.php';
 
 final class CartRemindersTest extends DatabaseTestCase{
+	private MemoryTransport $transport;
 	private array $settings;
 	private array $config = array('mail' => array('from' => 'shop@example.com', 'dsn' => ''), 'env' => 'test');
 
 	protected function setUp(): void{
 		parent::setUp();
 		$this->settings = array('cart_reminders' => '1', 'cart_reminder_hours' => '4') + PouchSettings::DEFAULTS;
-		PouchMail::$transport = new \Symfony\Component\Mailer\Transport\NullTransport();
+		$this->transport = new MemoryTransport();
+		PouchMail::$transport = $this->transport;
 	}
 
 	protected function tearDown(): void{
@@ -75,10 +78,10 @@ final class CartRemindersTest extends DatabaseTestCase{
 		$this->assertSame('closed', $this->checkout($out)['status'], 'opted out');
 		$this->assertTrue(PouchCartReminders::optedOut($this->db, 'out@example.com'));
 
-		$message = $this->db->get('email_messages')[0];
-		$this->assertStringContainsString('Mug x 2: $20.00', $message['body_text']);
-		$this->assertStringContainsString('/cart/restore/'.$this->checkout($due)['token'], $message['body_text']);
-		$this->assertStringContainsString('/cart/reminders/stop/', $message['body_text']);
+		$message = $this->transport->sent[0];
+		$this->assertStringContainsString('Mug x 2: $20.00', $message->getTextBody());
+		$this->assertStringContainsString('/cart/restore/'.$this->checkout($due)['token'], $message->getTextBody());
+		$this->assertStringContainsString('/cart/reminders/stop/', $message->getTextBody());
 
 		//Only once
 		$this->assertSame(array(0, 0), PouchCartReminders::sendDue($this->db, $this->settings, $this->config));

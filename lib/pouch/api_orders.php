@@ -31,7 +31,7 @@ final class PouchApiOrders{
 				$errors[$required] = 'Required.';
 			}
 		}
-		$input = array('cart' => array(), 'prices' => array(), 'shipping' => null, 'rate_id' => null, 'discount_code' => null, 'gift_card_id' => null,
+		$input = array('cart' => array(), 'prices' => array(), 'shipping' => null, 'rate_id' => null, 'discount_code' => null, 'gift_card_hash' => null,
 			'paid' => true, 'reference' => null, 'fulfill' => !empty($body['fulfill']) && !isset($errors['fulfill']), 'notify' => ($body['notify_customer'] ?? false) === true,
 			'external_id' => null, 'customer' => array());
 
@@ -112,7 +112,7 @@ final class PouchApiOrders{
 			if($card === null){
 				$errors['gift_card_code'] = $reason;
 			}else{
-				$input['gift_card_id'] = (int)$card['id'];
+				$input['gift_card_hash'] = $card['code_hash'];
 			}
 		}
 
@@ -217,7 +217,7 @@ final class PouchApiOrders{
 		if($input['shipping'] !== null){
 			$options['shipping'] = $input['shipping'];
 		}
-		$placed = PouchOrders::place($db, new PouchCart($cart), $input['customer'], $settings, 'manual', $input['discount_code'], $input['rate_id'], $input['gift_card_id'], null, $options);
+		$placed = PouchOrders::place($db, new PouchCart($cart), $input['customer'], $settings, 'manual', $input['discount_code'], $input['rate_id'], $input['gift_card_hash'], null, $options);
 		$id = (int)$placed['id'];
 		if($input['reference'] !== null){
 			$db->where('id', $id);

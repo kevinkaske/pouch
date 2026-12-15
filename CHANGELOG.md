@@ -21,13 +21,21 @@ each release says how to upgrade.
   was being started, and the check job never cancels an order whose shopper has just started a new attempt.
 - A refund that fails at the provider moves its returned items (and the return) onto a "no money moved" record, and
   says when the order's gift cards include disabled ones.
-- Requires pooch_mail 0.3 (`composer update kevinkaske/pooch_mail`; no migration). An email whose last attempt was cut
+- An email whose last attempt was cut
   off no longer stays "sending" forever. Email subjects made too long by product, customer or store names are shortened.
 - Requires pooch_images 0.2 (`composer update`; no migration): cut-short GIFs are refused, GIFs are saved without
   comments and hidden data, and Pooch 1.9.3, where a database query that fails no longer breaks the ones after it.
 - Customer sign-in links are now handled by [pooch_signin_passwordless](https://github.com/kevinkaske/pooch_signin_passwordless)
   (`composer install` and `vendor/bin/phinx migrate`; links sent before the update stop working). Requests sent at the
   same moment can't get past the hourly limit, and the confirm page says which email is signing in.
+- Gift cards: **Issue a replacement code** on a card's page makes a new code, stops the old one working at once (also for
+  carts that already have it), and emails the new one. The balance and history stay, with who replaced it and when. The
+  dashboard and the Gift cards page list cards whose email was given up on, with a **Resend** button while the
+  email's text is kept (2 days). Run the new migrations (`vendor/bin/phinx migrate`). Shoppers with a gift card in their
+  cart during the update enter its code again.
+- Requires pooch_mail 0.4 (`composer install`): an email's text is cleared once it's sent, or 2 days after it's given up
+  on, since it can hold sign-in links and gift card codes. A new migration clears the text of emails already sent.
+  Keep the `send_email` job running. Backups made before the update still hold the text.
 - Plugins can save a value once with `$context->stateOnce()`, so two requests at once agree on it.
 - Security review fixes:
   - Admin sign-in also locks out guessing spread across many addresses (one email from any address) or many emails (one

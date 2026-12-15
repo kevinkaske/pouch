@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__.'/DatabaseTestCase.php';
+require_once __DIR__.'/MemoryTransport.php';
 
 final class ReviewsTest extends DatabaseTestCase{
+	private MemoryTransport $transport;
 	private array $settings;
 	private array $config = array('mail' => array('from' => 'shop@example.com', 'dsn' => ''), 'env' => 'test');
 	private int $mug;
@@ -10,7 +12,8 @@ final class ReviewsTest extends DatabaseTestCase{
 	protected function setUp(): void{
 		parent::setUp();
 		$this->settings = PouchSettings::DEFAULTS;
-		PouchMail::$transport = new \Symfony\Component\Mailer\Transport\NullTransport();
+		$this->transport = new MemoryTransport();
+		PouchMail::$transport = $this->transport;
 		$this->mug = $this->product(array('name' => 'Mug'));
 		$this->cup = $this->product(array('name' => 'Cup'));
 	}
@@ -121,10 +124,9 @@ final class ReviewsTest extends DatabaseTestCase{
 		$this->assertSame(array($due['id']), array_map('intval', array_column(PouchReviews::due($this->db, $settings, $now), 'id')), 'only one fulfilled 7 to 21 days ago');
 		$this->assertSame(1, PouchReviews::sendRequests($this->db, $settings, $this->config, $now));
 		$this->assertSame(0, PouchReviews::sendRequests($this->db, $settings, $this->config, $now), 'once per order');
-		$this->db->orderBy('id', 'desc');
-		$email = $this->db->getOne('email_messages');
-		$this->assertSame('How was your My Pouch Store order?', $email['subject']);
-		$this->assertStringContainsString('/orders/reviews/'.$due['access_token'], $email['body_text']);
+		$email = end($this->transport->sent);
+		$this->assertSame('How was your My Pouch Store order?', $email->getSubject());
+		$this->assertStringContainsString('/orders/reviews/'.$due['access_token'], $email->getTextBody());
 		$this->assertSame(array(), PouchReviews::due($this->db, array('reviews_enabled' => '0') + $settings, $now), 'not with reviews off');
 	}
 

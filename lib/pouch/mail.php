@@ -44,6 +44,18 @@ final class PouchMail{
 		return PouchText::excerpt($subject, self::MAX_SUBJECT);
 	}
 
+	//How many times a message is tried before it's given up on
+	public static function maxAttempts(array $config){
+		return PoochMail\Settings::fromConfig($config)['max_attempts'];
+	}
+
+	//Tries a message that was given up on again. True when it was sent now.
+	//False when it failed (the send_email job tries it again) or can't be sent again:
+	//it was already sent, or its text is gone.
+	public static function resend($db, $id, array $settings, array $config){
+		return self::mailer($db, $settings, $config)->resend((int)$id);
+	}
+
 	//Tries to send messages saved with queue(). Never throws for a delivery problem.
 	public static function deliver($db, array $ids, array $settings, array $config){
 		$mailer = self::mailer($db, $settings, $config);

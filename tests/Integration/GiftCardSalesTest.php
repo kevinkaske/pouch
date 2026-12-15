@@ -1,14 +1,17 @@
 <?php
 require_once __DIR__.'/DatabaseTestCase.php';
+require_once __DIR__.'/MemoryTransport.php';
 
 final class GiftCardSalesTest extends DatabaseTestCase{
+	private MemoryTransport $transport;
 	private array $config = array('mail' => array('from' => 'shop@example.com', 'dsn' => ''), 'env' => 'test');
 	private array $items = array();
 	private array $gifts = array();
 
 	protected function setUp(): void{
 		parent::setUp();
-		PouchMail::$transport = new \Symfony\Component\Mailer\Transport\NullTransport();
+		$this->transport = new MemoryTransport();
+		PouchMail::$transport = $this->transport;
 		$this->items = array();
 		$this->gifts = array();
 	}
@@ -31,9 +34,9 @@ final class GiftCardSalesTest extends DatabaseTestCase{
 		return $clean;
 	}
 
-	private function place(?int $gift_card_id = null): array{
+	private function place(?string $gift_card_hash = null): array{
 		list($clean) = PouchOrders::validateCustomer(array('email' => 'buyer@example.com', 'customer_name' => 'Sam Buyer', 'country' => 'US', 'region' => 'IL'), PouchCart::needsShipping($this->cart()->lines($this->db)[0]));
-		$placed = PouchOrders::place($this->db, $this->cart(), $clean + array('address_line1' => '', 'city' => '', 'postal_code' => ''), PouchSettings::DEFAULTS, 'manual', null, null, $gift_card_id);
+		$placed = PouchOrders::place($this->db, $this->cart(), $clean + array('address_line1' => '', 'city' => '', 'postal_code' => ''), PouchSettings::DEFAULTS, 'manual', null, null, $gift_card_hash);
 		return $this->reload($placed['id']);
 	}
 
@@ -124,17 +127,19 @@ final class GiftCardSalesTest extends DatabaseTestCase{
 			$this->assertSame('friend@example.com', $issued['email']);
 		}
 
-		$this->db->orderBy('id', 'asc');
-		$emails = $this->db->get('email_messages');
-		$to = array_column($emails, 'to_email');
+		$emails = $this->transport->sent;
+		$to = array_map(function($email){
+			return $email->getTo()[0]->getAddress();
+		}, $emails);
 		$this->assertSame(2, count(array_keys($to, 'friend@example.com')), 'one email per card');
 		$this->assertContains('buyer@example.com', $to);
 		$gift_email = $emails[array_search('friend@example.com', $to)];
-		$this->assertSame('Sam sent you a My Pouch Store gift card', $gift_email['subject']);
-		$this->assertStringContainsString('Happy birthday!', $gift_email['body_text']);
-		$this->assertMatchesRegularExpression('/[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/', $gift_email['body_text']);
-		$buyer = $emails[array_search('Your gift card to Fran was sent', array_column($emails, 'subject'))];
-		$this->assertDoesNotMatchRegularExpression('/[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/', $buyer['body_text'], 'the buyer never sees the code');
+		$this->assertSame('Sam sent you a My Pouch Store gift card', $gift_email->getSubject());
+		$this->assertStringContainsString('Happy birthday!', $gift_email->getTextBody());
+		$this->assertMatchesRegularExpression('/[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/', $gift_email->getTextBody());
+		$buyer = $emails[array_search('buyer@example.com', $to)];
+		$this->assertSame('Your gift card to Fran was sent', $buyer->getSubject());
+		$this->assertDoesNotMatchRegularExpression('/[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/', $buyer->getTextBody(), 'the buyer never sees the code');
 
 		$this->assertSame(0, PouchGiftCardSales::deliver($this->db, PouchSettings::DEFAULTS, $this->config), 'never sent twice');
 	}
@@ -155,7 +160,7 @@ final class GiftCardSalesTest extends DatabaseTestCase{
 		$this->cart()->add($this->giftCardProduct(), 1, null, $this->details());
 		$this->expectException(PouchCheckoutException::class);
 		$this->expectExceptionMessage('Gift cards can\'t be bought with a gift card.');
-		$this->place($id);
+		$this->place(PouchGiftCards::findById($this->db, $id)['code_hash']);
 	}
 
 	public function testRefundsCancelOrDisableTheCards(): void{

@@ -103,7 +103,7 @@ class CartController extends ApplicationController{
 			}elseif($card === null){
 				flash('error', $reason);
 			}else{
-				$_SESSION[PouchGiftCards::SESSION_KEY] = (int)$card['id'];
+				$_SESSION[PouchGiftCards::SESSION_KEY] = $card['code_hash'];
 				flash('notice', 'Gift card '.PouchGiftCards::label($card).' was applied. Its balance is '.PouchMoney::format($card['balance_cents'], $card['currency']).'.');
 			}
 			$this->redirect('/cart');

@@ -30,7 +30,7 @@ final class GiftCardsTest extends DatabaseTestCase{
 	private function order(?array $card, string $method = 'fake'): array{
 		$product = $this->product(array('price_cents' => 2500, 'inventory' => 5));
 		$items = array($product => 2);
-		$placed = PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS, $method, null, null, $card ? $card['id'] : null);
+		$placed = PouchOrders::place($this->db, new PouchCart($items), $this->customer(), PouchSettings::DEFAULTS, $method, null, null, $card ? $card['code_hash'] : null);
 		return $this->reload($placed['id']) + array('product_id' => $product);
 	}
 
@@ -137,9 +137,9 @@ final class GiftCardsTest extends DatabaseTestCase{
 
 		//Redeeming never takes more than the balance
 		list($card) = $this->card(1000);
-		$this->assertFalse(PouchGiftCards::redeem($this->db, $card['id'], 1001, null));
-		$this->assertTrue(PouchGiftCards::redeem($this->db, $card['id'], 1000, null));
-		$this->assertFalse(PouchGiftCards::redeem($this->db, $card['id'], 1, null));
+		$this->assertFalse(PouchGiftCards::redeem($this->db, $card, 1001, null));
+		$this->assertTrue(PouchGiftCards::redeem($this->db, $card, 1000, null));
+		$this->assertFalse(PouchGiftCards::redeem($this->db, $card, 1, null));
 	}
 
 	public function testRefundsGoToStoreCreditOrTheOriginalPayment(): void{

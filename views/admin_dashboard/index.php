@@ -20,6 +20,10 @@
 	<p class="notice-box"><strong><?php echo (int)$view_data['returns_to_review']; ?> return <?php echo $view_data['returns_to_review'] === 1 ? 'request is' : 'requests are'; ?> waiting for you.</strong> <a href="<?php echo appUrl('/admin/returns?status=requested'); ?>">Review returns</a></p>
 <?php } ?>
 
+<?php if($view_data['undelivered_gift_cards'] > 0){ ?>
+	<p class="notice-box"><strong><?php echo (int)$view_data['undelivered_gift_cards']; ?> gift card <?php echo $view_data['undelivered_gift_cards'] === 1 ? 'email' : 'emails'; ?> couldn't be sent.</strong> <a href="<?php echo appUrl('/admin/gift-cards'); ?>">See which gift cards</a></p>
+<?php } ?>
+
 <dl class="stats">
 	<div class="stat"><dt>Awaiting payment</dt><dd><a href="<?php echo appUrl('/admin/orders?status=pending'); ?>"><?php echo (int)$view_data['pending_count']; ?></a></dd></div>
 	<div class="stat"><dt>Ready to fulfill</dt><dd><a href="<?php echo appUrl('/admin/orders?status=paid'); ?>"><?php echo (int)$view_data['to_fulfil_count']; ?></a></dd></div>

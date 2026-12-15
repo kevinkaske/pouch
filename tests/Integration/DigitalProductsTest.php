@@ -1,7 +1,9 @@
 <?php
 require_once __DIR__.'/DatabaseTestCase.php';
+require_once __DIR__.'/MemoryTransport.php';
 
 final class DigitalProductsTest extends DatabaseTestCase{
+	private MemoryTransport $transport;
 	private array $config;
 	private string $dir;
 
@@ -10,7 +12,8 @@ final class DigitalProductsTest extends DatabaseTestCase{
 		$this->dir = sys_get_temp_dir().'/pouch-downloads-'.bin2hex(random_bytes(4));
 		mkdir($this->dir);
 		$this->config = array('downloads' => array('dir' => $this->dir, 'max_bytes' => 1048576), 'mail' => array('from' => 'shop@example.com', 'dsn' => ''), 'env' => 'test');
-		PouchMail::$transport = new \Symfony\Component\Mailer\Transport\NullTransport();
+		$this->transport = new MemoryTransport();
+		PouchMail::$transport = $this->transport;
 	}
 
 	protected function tearDown(): void{
@@ -146,15 +149,14 @@ final class DigitalProductsTest extends DatabaseTestCase{
 		list($pattern, $file) = $this->digital();
 		$order = $this->place(array($pattern => 1), $this->customerWithoutAddress());
 		PouchNotifications::orderPlaced($this->db, $order['id'], PouchSettings::DEFAULTS, $this->config);
-		$this->assertStringNotContainsString('/downloads/', $this->db->get('email_messages')[0]['body_text'], 'not paid yet');
+		$this->assertStringNotContainsString('/downloads/', $this->transport->sent[0]->getTextBody(), 'not paid yet');
 
 		PouchOrders::changeStatus($this->db, $order, 'paid');
 		PouchNotifications::downloadsReady($this->db, $order['id'], PouchSettings::DEFAULTS, $this->config);
-		$this->db->orderBy('id', 'desc');
-		$message = $this->db->getOne('email_messages');
-		$this->assertStringContainsString('Pattern.pdf', $message['body_text']);
-		$this->assertStringContainsString('/downloads/'.$this->link($order, $file), $message['body_text']);
-		$this->assertStringNotContainsString('Shipping', $message['body_text']);
+		$message = end($this->transport->sent);
+		$this->assertStringContainsString('Pattern.pdf', $message->getTextBody());
+		$this->assertStringContainsString('/downloads/'.$this->link($order, $file), $message->getTextBody());
+		$this->assertStringNotContainsString('Shipping', $message->getTextBody());
 	}
 
 	public function testDownloadsCantBeReturned(): void{
