@@ -44,7 +44,8 @@ management — together in one small, approachable application you host yourself
 - Settings for store name, currency, payment instructions and the storefront's accent color.
 - Multiple admins with roles: Owner (everything), Manager (everything except admins, payments and store settings) and
   Staff (orders, products and categories). Admins change their own details and password. Sign-in has a limit on failed
-  attempts.
+  attempts, and each admin can add codes from an authenticator app (with recovery codes). An owner can turn codes off for
+  someone who lost theirs. If the only owner is locked out, clear `totp_secret` on their row in `admin_users`.
 
 **For shoppers (the storefront)**
 - Home page, product listing with search and categories, and product pages.

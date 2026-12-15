@@ -1,12 +1,12 @@
 <?php
 //Admin accounts and their roles. Only owners reach this page (PouchRoles).
 class AdminUsersController extends AdminController{
-	public $post_only_actions = array('create', 'delete', 'role');
+	public $post_only_actions = array('create', 'delete', 'role', 'disable_codes');
 
 	//GET /admin/admins
 	function index(){
 		$this->db->orderBy('name', 'asc');
-		$this->values['admins'] = $this->db->get('admin_users', null, array('id', 'name', 'email', 'role', 'last_login_at', 'created_at'));
+		$this->values['admins'] = $this->db->get('admin_users', null, array('id', 'name', 'email', 'role', 'last_login_at', 'created_at', 'totp_secret'));
 		$this->title('Admins');
 	}
 
@@ -69,6 +69,18 @@ class AdminUsersController extends AdminController{
 			$this->db->update('admin_users', array('role' => $role, 'updated_at' => date('Y-m-d H:i:s')));
 			flash('notice', $target['name'].' is now '.(PouchRoles::label($role) === 'Owner' ? 'an' : 'a').' '.PouchRoles::label($role).'.');
 		}
+		$this->redirect('/admin/admins');
+	}
+
+	//POST /admin/admins/disable-codes/{id}: for someone who lost their
+	//authenticator app and recovery codes. Their password still works.
+	function disable_codes(){
+		$target = $this->findOr404('admin_users');
+		if((int)$target['id'] === (int)$this->admin['id']){
+			$this->redirect('/admin/account/codes');
+		}
+		PouchAdminCodes::turnOff($this->db, $target);
+		flash('notice', $target['name'].' can sign in with just their password now. Ask them to turn codes on again under Your account.');
 		$this->redirect('/admin/admins');
 	}
 

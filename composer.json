@@ -15,6 +15,7 @@
         "ext-fileinfo": "*",
         "ext-gd": "*",
         "ext-mysqli": "*",
+        "chillerlan/php-qrcode": "^5.0",
         "kevinkaske/pooch": "^1.9.3",
         "kevinkaske/pooch_images": "^0.2",
         "kevinkaske/pooch_mail": "^0.4",

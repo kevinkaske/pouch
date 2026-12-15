@@ -1,6 +1,8 @@
 <?php
 //Admin sign-in with a per email + IP address limit on failed attempts.
 final class PouchAuth{
+	//Checks an email and password. Returns array($admin, null), or array(null,
+	//$error). The admin isn't signed in yet: they may have to enter a code.
 	public static function attempt($db, $email, $password, $ip, array $config){
 		$email = strtolower(trim((string)$email));
 		if(self::lockedOut($db, $email, $ip, $config)){
@@ -23,9 +25,6 @@ final class PouchAuth{
 		$db->where('email', $email);
 		$db->where('ip_address', (string)$ip);
 		$db->delete('login_attempts');
-		$db->where('id', $user['id']);
-		$db->update('admin_users', array('last_login_at' => date('Y-m-d H:i:s')));
-
 		return array($user, null);
 	}
 
@@ -36,7 +35,7 @@ final class PouchAuth{
 	//addresses or many emails.
 	const WIDE_LIMIT_FACTOR = 4;
 
-	private static function lockedOut($db, $email, $ip, array $config){
+	public static function lockedOut($db, $email, $ip, array $config){
 		$since = date('Y-m-d H:i:s', time() - 60 * (int)$config['pouch_login_window_minutes']);
 		$max = (int)$config['pouch_login_max_attempts'];
 		$count = function(array $where) use ($db, $since){
@@ -51,9 +50,11 @@ final class PouchAuth{
 			|| $count(array('ip_address' => (string)$ip)) >= $max * self::WIDE_LIMIT_FACTOR;
 	}
 
-	//Signs this browser in as $admin
+	//Signs this browser in as $admin, once they've entered a code if they use
+	//them (PouchAdminCodes)
 	public static function signIn(array $admin){
 		regenerateSession();
+		unset($_SESSION[PouchAdminCodes::PENDING_KEY]);
 		$_SESSION['pouch_admin_id'] = (int)$admin['id'];
 		$_SESSION['pouch_admin_session_version'] = (int)$admin['session_version'];
 	}

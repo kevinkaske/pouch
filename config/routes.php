@@ -69,7 +69,9 @@ $config['routes'] = array(
 	//Admin
 	array('/admin', 'admin_dashboard', 'index'),
 	array('/admin/login', 'admin_sessions', 'login'),
+	array('/admin/login/code', 'admin_sessions', 'code'),
 	array('/admin/session', 'admin_sessions', 'create'),
+	array('/admin/session/code', 'admin_sessions', 'check_code'),
 	array('/admin/logout', 'admin_sessions', 'logout'),
 	array('/admin/forgot-password', 'admin_passwords', 'forgot'),
 	array('/admin/forgot-password/send', 'admin_passwords', 'send'),
@@ -169,12 +171,17 @@ $config['routes'] = array(
 	array('/admin/account/update', 'admin_account', 'update'),
 	array('/admin/account/password', 'admin_account', 'password'),
 	array('/admin/account/appearance', 'admin_account', 'appearance'),
+	array('/admin/account/codes', 'admin_account', 'codes'),
+	array('/admin/account/codes/enable', 'admin_account', 'enable_codes'),
+	array('/admin/account/codes/disable', 'admin_account', 'disable_codes'),
+	array('/admin/account/codes/recovery', 'admin_account', 'recovery_codes'),
 
 	array('/admin/admins', 'admin_users', 'index'),
 	array('/admin/admins/new', 'admin_users', 'new'),
 	array('/admin/admins/create', 'admin_users', 'create'),
 	array('/admin/admins/delete/:id', 'admin_users', 'delete'),
 	array('/admin/admins/role/:id', 'admin_users', 'role'),
+	array('/admin/admins/disable-codes/:id', 'admin_users', 'disable_codes'),
 
 	array('/admin/settings', 'admin_settings', 'index'),
 	array('/admin/settings/update', 'admin_settings', 'update'),

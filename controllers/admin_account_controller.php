@@ -1,7 +1,7 @@
 <?php
 //The signed-in admin's own name, email, password and appearance
 class AdminAccountController extends AdminController{
-	public $post_only_actions = array('update', 'password', 'appearance');
+	public $post_only_actions = array('update', 'password', 'appearance', 'enable_codes', 'disable_codes', 'recovery_codes');
 
 	//How the admin looks: color_mode => label
 	const APPEARANCES = array('light' => 'Light', 'dark' => 'Dark', 'auto' => 'Match your device');
@@ -78,10 +78,83 @@ class AdminAccountController extends AdminController{
 		$this->redirect('/admin/account#appearance-heading');
 	}
 
+	//GET /admin/account/codes: turn sign-in codes on or off
+	function codes(){
+		$this->codesPage(array());
+	}
+
+	//POST /admin/account/codes/enable with code (from the app) and password
+	function enable_codes(){
+		$secret = $_SESSION['pouch_new_totp_secret'] ?? null;
+		if(PouchAdminCodes::isOn($this->admin) || !is_string($secret)){
+			$this->redirect('/admin/account/codes');
+		}
+		$errors = $this->passwordErrors();
+		if(count($errors) === 0){
+			$codes = PouchAdminCodes::turnOn($this->db, $this->admin, $secret, $_POST['code'] ?? '');
+			if($codes !== null){
+				unset($_SESSION['pouch_new_totp_secret']);
+				//Keep this browser signed in; every other session is signed out
+				PouchAuth::signIn(array_merge($this->admin, array('session_version' => (int)$this->admin['session_version'] + 1)));
+				$_SESSION['pouch_recovery_codes'] = $codes;
+				flash('notice', 'Codes are on. You were signed out everywhere else.');
+				$this->redirect('/admin/account/codes');
+			}
+			$errors['code'] = 'That code isn\'t right. Enter the one your app shows now, and check that your phone\'s time is set automatically.';
+		}
+		http_response_code(422);
+		$this->codesPage($errors);
+	}
+
+	//POST /admin/account/codes/recovery with password: new recovery codes
+	function recovery_codes(){
+		$errors = $this->passwordErrors();
+		if(count($errors) === 0 && PouchAdminCodes::isOn($this->admin)){
+			$_SESSION['pouch_recovery_codes'] = PouchAdminCodes::replaceRecoveryCodes($this->db, $this->admin['id']);
+			$this->redirect('/admin/account/codes');
+		}
+		http_response_code(422);
+		$this->codesPage($errors);
+	}
+
+	//POST /admin/account/codes/disable with password
+	function disable_codes(){
+		$errors = $this->passwordErrors();
+		if(count($errors) === 0){
+			PouchAdminCodes::turnOff($this->db, $this->admin);
+			flash('notice', 'Codes are off. Your password alone signs you in.');
+			$this->redirect('/admin/account');
+		}
+		http_response_code(422);
+		$this->codesPage($errors);
+	}
+
+	private function passwordErrors(){
+		$password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
+		return password_verify($password, $this->admin['password_hash']) ? array() : array('password' => $password === '' ? 'Enter your password.' : 'That isn\'t your password.');
+	}
+
+	private function codesPage(array $errors){
+		$on = PouchAdminCodes::isOn($this->admin);
+		if(!$on && !is_string($_SESSION['pouch_new_totp_secret'] ?? null)){
+			$_SESSION['pouch_new_totp_secret'] = PouchAdminCodes::newSecret();
+		}
+		$secret = $on ? null : $_SESSION['pouch_new_totp_secret'];
+		$this->values['secret'] = $secret;
+		$this->values['qr_code'] = $secret === null ? null : PouchAdminCodes::qrCode(PouchAdminCodes::uri($secret, $this->admin['email'], $this->settings['store_name']));
+		$this->values['codes_left'] = $on ? PouchAdminCodes::recoveryCodesLeft($this->db, $this->admin['id']) : 0;
+		//Shown once
+		$this->values['recovery_codes'] = $_SESSION['pouch_recovery_codes'] ?? null;
+		unset($_SESSION['pouch_recovery_codes']);
+		$this->values['errors'] = $errors;
+		$this->title('Sign-in codes');
+	}
+
 	private function form(array $profile, array $profile_errors, array $password_errors){
 		$this->values['profile'] = $profile;
 		$this->values['profile_errors'] = $profile_errors;
 		$this->values['password_errors'] = $password_errors;
+		$this->values['codes_on'] = PouchAdminCodes::isOn($this->admin);
 		$this->values['color_mode'] = $this->admin['color_mode'] ?? 'light';
 		$this->title('Your account');
 	}

@@ -12,7 +12,7 @@
 			<tbody>
 				<?php foreach($view_data['admins'] as $a){ $is_me = (int)$a['id'] === (int)$application_data['admin']['id']; ?>
 					<tr>
-						<td><?php echo h($a['name']); ?><?php if($is_me){ ?> <span class="badge">You</span><?php } ?></td>
+						<td><?php echo h($a['name']); ?><?php if($is_me){ ?> <span class="badge">You</span><?php } ?><?php if($a['totp_secret'] !== null){ ?> <span class="badge badge-fulfilled">Uses codes</span><?php } ?></td>
 						<td><?php echo h($a['email']); ?></td>
 						<td>
 							<?php if($is_me){ ?>
@@ -33,6 +33,12 @@
 							<?php if($is_me){ ?>
 								<a href="<?php echo appUrl('/admin/account'); ?>">Edit your account</a>
 							<?php }else{ ?>
+								<?php if($a['totp_secret'] !== null){ ?>
+									<form method="post" action="<?php echo appUrl('/admin/admins/disable-codes/'.$a['id']); ?>" data-confirm="Turn off sign-in codes for <?php echo h($a['name']); ?>? Only do this if they asked you to: their password alone will sign them in.">
+										<?php echo csrfField(); ?>
+										<button class="button-link" type="submit">Turn off codes<span class="visually-hidden"> for <?php echo h($a['name']); ?></span></button>
+									</form>
+								<?php } ?>
 								<form method="post" action="<?php echo appUrl('/admin/admins/delete/'.$a['id']); ?>" data-confirm="Remove <?php echo h($a['name']); ?>? They won't be able to sign in any more.">
 									<?php echo csrfField(); ?>
 									<button class="button-link danger" type="submit">Remove<span class="visually-hidden"> <?php echo h($a['name']); ?></span></button>

@@ -66,4 +66,10 @@ $we = $view_data['password_errors'];
 		</div>
 		<button class="button" type="submit">Change password</button>
 	</form>
+
+	<section class="card" aria-labelledby="codes-heading">
+		<h2 id="codes-heading">Sign-in codes</h2>
+		<p><?php echo $view_data['codes_on'] ? 'On. You sign in with your password and a code from your authenticator app.' : 'Off. Add a code from an app on your phone, so a stolen password isn\'t enough to get in.'; ?></p>
+		<a class="button button-secondary" href="<?php echo appUrl('/admin/account/codes'); ?>"><?php echo $view_data['codes_on'] ? 'Manage codes' : 'Set up codes'; ?></a>
+	</section>
 </div>

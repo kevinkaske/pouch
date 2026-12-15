@@ -15,6 +15,8 @@ each release says how to upgrade.
 - Payment disputes: with Stripe's `charge.dispute.*` events added to its webhook, an order whose payment is disputed shows
   on the dashboard, and its downloads pause until the dispute is settled. Payment plugins can send `disputed` events. Add
   `refund.failed` too: a Stripe refund that fails later stops counting as refunded.
+- Sign-in codes: admins can ask for a code from an authenticator app after their password, under **Your account**, with
+  single-use recovery codes. Run `composer install` (it adds chillerlan/php-qrcode) and the migrations.
 - A store in a folder: `APP_ADDRESS` can include it (`https://www.example.com/shop`).
 - Plugins can add payment providers. A plugin returns provider objects from `paymentProviders()` (the same
   `PouchPaymentProvider` interface as Stripe and PayPal, plus refunds and capturing if it supports them); once the
