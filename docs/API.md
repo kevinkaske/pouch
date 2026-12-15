@@ -202,7 +202,7 @@ Stock can't go below 0, and the product must track stock. Each change appears in
   "requires_shipping": true,
   "shipping": {"name": "Standard", "amount_cents": 500, "weight_grams": 1200},
   "tax": {"name": "Illinois", "rate_bps": 625, "amount_cents": 270, "included_in_prices": false},
-  "total_cents": 5090, "gift_card_cents": 0, "due_cents": 5090, "refunded_cents": 1000,
+  "total_cents": 5090, "gift_card_cents": 0, "due_cents": 5090, "refunded_cents": 1000, "dispute": null,
   "refunds": [{"id": 1, "amount_cents": 1000, "method": "stripe", "status": "succeeded", "reference": "re_…",
     "reason": "Chipped", "restocked": true, "items": [{"order_item_id": 3, "quantity": 1}], "created_at": "…"}],
   "payment": {"method": "stripe", "reference": "pi_…"},

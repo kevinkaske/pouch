@@ -229,6 +229,68 @@ final class PaymentsTest extends DatabaseTestCase{
 		$this->assertSame(1200, (int)$this->reload($order)['refunded_cents'], 'the same webhook again changes nothing');
 	}
 
+	private function paidWithStripe(): array{
+		$order = $this->order(2500, 'stripe');
+		$this->db->where('id', $order['id']);
+		$this->db->update('orders', array('payment_reference' => 'pi_123', 'status' => 'paid', 'paid_at' => date('Y-m-d H:i:s')));
+		return $this->reload($order);
+	}
+
+	public function testStripeDisputesPauseAndStopAccess(): void{
+		$http = new FakeStripeHttp();
+		\Stripe\ApiRequestor::setHttpClient($http);
+		$stripe = new PouchStripePayments($this->config);
+		$order = $this->paidWithStripe();
+		//The event's own status is always an old one: what Stripe says now counts
+		$payload = json_encode(array('id' => 'evt_3', 'object' => 'event', 'type' => 'charge.dispute.updated', 'data' => array('object' => array(
+			'id' => 'dp_1', 'object' => 'dispute', 'payment_intent' => 'pi_123', 'status' => 'needs_response',
+		))));
+		$now = function(array $statuses) use ($http, $stripe, $payload, $order){
+			$http->responses[] = array('object' => 'list', 'url' => '/v1/disputes', 'has_more' => false, 'data' => array_map(function($status){
+				return array('id' => 'dp_'.$status, 'object' => 'dispute', 'status' => $status);
+			}, $statuses));
+			$this->assertNull(PouchPayments::handle($this->db, $stripe, $stripe->readWebhook($payload, $this->signed($payload))));
+			$reloaded = $this->reload($order);
+			return array($reloaded['dispute_status'], PouchDownloads::accessProblem($reloaded) === null);
+		};
+		$events = count(PouchOrders::events($this->db, $order['id']));
+		$this->assertSame(array('open', false), $now(array('needs_response')));
+		$this->assertSame(array('open', false), $now(array('under_review')));
+		$this->assertCount($events + 1, PouchOrders::events($this->db, $order['id']), 'the timeline says it once');
+		$this->assertSame(array('won', true), $now(array('won')));
+		$this->assertSame(array('open', false), $now(array('won', 'warning_needs_response')));
+		$this->assertSame(array('lost', false), $now(array('lost', 'needs_response')));
+		$this->assertSame(array('won', true), $now(array('warning_closed')));
+		$this->assertStringContainsString('payment_intent', json_encode($http->requests[0]['params']).$http->requests[0]['url']);
+
+		//Not the store's payment
+		$this->assertNull(PouchPayments::handle($this->db, $stripe, array('type' => 'disputed', 'payment_reference' => 'pi_other', 'status' => 'lost')));
+		$this->assertSame('won', $this->reload($order)['dispute_status']);
+
+		//Without an answer from Stripe, the webhook is asked for again
+		$http->responses[] = array('object' => 'list', 'url' => '/v1/disputes', 'has_more' => false, 'data' => array());
+		$this->expectException(PouchPaymentUnknownException::class);
+		$stripe->readWebhook($payload, $this->signed($payload));
+	}
+
+	public function testAStripeRefundThatFailsLaterStopsCounting(): void{
+		$stripe = new PouchStripePayments($this->config);
+		$order = $this->paidWithStripe();
+		$total = (int)$order['total_cents'];
+		PouchPayments::handle($this->db, $stripe, array('type' => 'refunded', 'payment_reference' => 'pi_123', 'refunded_cents' => $total, 'reference' => null));
+		$this->assertNotNull(PouchDownloads::accessProblem($this->reload($order)));
+		$payload = json_encode(array('id' => 'evt_4', 'object' => 'event', 'type' => 'refund.failed', 'data' => array('object' => array(
+			'id' => 're_9', 'object' => 'refund', 'payment_intent' => 'pi_123', 'status' => 'failed', 'amount' => $total,
+		))));
+		$event = $stripe->readWebhook($payload, $this->signed($payload));
+		PouchPayments::handle($this->db, $stripe, $event);
+		$events = count(PouchOrders::events($this->db, $order['id']));
+		PouchPayments::handle($this->db, $stripe, $event);
+		$this->assertSame(0, (int)$this->reload($order)['refunded_cents']);
+		$this->assertNull(PouchDownloads::accessProblem($this->reload($order)));
+		$this->assertCount($events, PouchOrders::events($this->db, $order['id']), 'once');
+	}
+
 	public function testStripeRefusesToChargeADifferentAmount(): void{
 		$http = new FakeStripeHttp();
 		\Stripe\ApiRequestor::setHttpClient($http);

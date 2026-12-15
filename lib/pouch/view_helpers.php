@@ -63,6 +63,12 @@ function refundBadge(array $order){
 	return $label === null ? '' : ' <span class="badge badge-refunded">'.h($label).'</span>';
 }
 
+//"Disputed" or "Dispute lost" for admins, or nothing
+function disputeBadge(array $order){
+	$label = array('open' => 'Disputed', 'lost' => 'Dispute lost')[$order['dispute_status'] ?? ''] ?? null;
+	return $label === null ? '' : ' <span class="badge badge-failed">'.$label.'</span>';
+}
+
 function productStatusBadge($status){
 	return '<span class="badge badge-product-'.h($status).'">'.h(PouchCatalog::PRODUCT_STATUSES[$status] ?? $status).'</span>';
 }

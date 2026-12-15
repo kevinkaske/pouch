@@ -36,7 +36,12 @@ interface PouchPaymentProvider{
 	//  when the payment is known to be the store's (so the webhook is asked for again if
 	//  Pouch hasn't recorded the payment yet)
 	//), or when a refund the provider accepted fails later array(
-	//  'type' => 'refund_failed', 'payment_reference' => the payment's id, 'reference' => the refund's id
+	//  'type' => 'refund_failed', 'payment_reference' => the payment's id, 'reference' => the refund's id,
+	//  'refund_cents' => its amount (optional: finds one recorded without its id),
+	//  'after_success' => true if it can fail after the provider said it had succeeded (optional)
+	//), or when the customer disputes a payment with their bank (a chargeback), and as that moves on, array(
+	//  'type' => 'disputed', 'payment_reference' => the payment's id,
+	//  'status' => 'open' | 'won' | 'lost' (how it stands now, not when the event was made: events can come out of order)
 	//). Throws PouchPaymentException when the webhook can't be trusted, and
 	//PouchPaymentUnknownException when it couldn't be read now (the provider should send it again).
 	public function readWebhook(string $payload, array $server): ?array;
@@ -258,7 +263,11 @@ final class PouchPayments{
 			return null;
 		}
 		if($event['type'] === 'refund_failed'){
-			PouchRefunds::failedAtProvider($db, $provider, $event['payment_reference'], $event['reference']);
+			PouchRefunds::failedAtProvider($db, $provider, $event['payment_reference'], $event['reference'], isset($event['refund_cents']) ? (int)$event['refund_cents'] : null, !empty($event['after_success']));
+			return null;
+		}
+		if($event['type'] === 'disputed'){
+			self::disputed($db, $provider, $event['payment_reference'], $event['status']);
 			return null;
 		}
 		$db->where('id', (int)$event['order_id']);
@@ -306,6 +315,36 @@ final class PouchPayments{
 			PouchOrders::changeStatus($db, $order, 'cancelled', null, array(), 'The customer didn\'t finish paying in '.$name.', so the order was cancelled. Tracked stock was returned to inventory.', array(), array('payment_reference'));
 		}
 		return null;
+	}
+
+	//How a customer's dispute stands. What the order gives access to pauses while
+	//it's open, stops if it's lost and comes back if it's won
+	//(PouchDownloads::accessProblem()).
+	private static function disputed($db, PouchPaymentProvider $provider, $payment_reference, $status){
+		$messages = array(
+			'open' => 'The customer disputed this payment with their bank. Answer it in '.$provider->name().' before its deadline. Any downloads on this order are paused until it\'s settled.',
+			'won' => 'The dispute over this payment was settled in your favor. Any downloads on this order work again.',
+			'lost' => 'The dispute over this payment was lost, and '.$provider->name().' returned the money to the customer. Any downloads on this order have stopped.',
+		);
+		if(!isset($messages[$status])){
+			return;
+		}
+		$db->startTransaction();
+		try{
+			$order = $db->rawQuery('SELECT * FROM orders WHERE payment_method = ? AND payment_reference = ? FOR UPDATE', array($provider->id(), (string)$payment_reference))[0] ?? null;
+			//The same news again, or a payment that isn't the store's
+			if($order === null || $order['dispute_status'] === $status){
+				$db->rollback();
+				return;
+			}
+			$db->where('id', $order['id']);
+			$db->update('orders', array('dispute_status' => $status, 'updated_at' => date('Y-m-d H:i:s')));
+			PouchOrders::addEvent($db, $order['id'], 'payment', $messages[$status]);
+			$db->commit();
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
 	}
 
 	//Takes an approved payment. Returns what complete() does.
@@ -458,6 +497,16 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 			}
 			return array('type' => 'refunded', 'payment_reference' => $intent, 'refunded_cents' => (int)$charge->amount_refunded, 'reference' => null);
 		}
+		if($event->type === 'refund.failed'){
+			$refund = $event->data->object;
+			$intent = is_string($refund->payment_intent) ? $refund->payment_intent : (string)($refund->payment_intent->id ?? '');
+			return $intent === '' ? null : array('type' => 'refund_failed', 'payment_reference' => $intent, 'reference' => (string)$refund->id, 'refund_cents' => (int)$refund->amount, 'after_success' => true);
+		}
+		if(strpos($event->type, 'charge.dispute.') === 0){
+			$dispute = $event->data->object;
+			$intent = is_string($dispute->payment_intent) ? $dispute->payment_intent : (string)($dispute->payment_intent->id ?? '');
+			return $intent === '' ? null : array('type' => 'disputed', 'payment_reference' => $intent, 'status' => $this->disputeStatus($intent));
+		}
 		$types = array(
 			'checkout.session.completed' => 'paid',
 			'checkout.session.async_payment_succeeded' => 'paid',
@@ -486,6 +535,25 @@ final class PouchStripePayments implements PouchPaymentProvider, PouchRefundingP
 			'amount_cents' => (int)$session->amount_total,
 			'currency' => strtoupper((string)$session->currency),
 		);
+	}
+
+	//How a payment's disputes stand at Stripe now, as webhooks can arrive out of
+	//order and a payment can be disputed more than once: lost if any was, else open
+	//if any is, else won. An early warning that closes was never a chargeback.
+	private function disputeStatus($intent){
+		try{
+			$disputes = (new \Stripe\StripeClient($this->secret_key))->disputes->all(array('payment_intent' => $intent, 'limit' => 100))->data;
+		}catch(\Stripe\Exception\ExceptionInterface $e){
+			throw new PouchPaymentUnknownException('Stripe couldn\'t be asked about the dispute over '.$intent.': '.$e->getMessage(), 0, $e);
+		}
+		if(count($disputes) === 0){
+			throw new PouchPaymentUnknownException('Stripe doesn\'t list the dispute over '.$intent.' yet.');
+		}
+		$statuses = array_map(function($dispute){ return (string)$dispute->status; }, $disputes);
+		if(in_array('lost', $statuses, true)){
+			return 'lost';
+		}
+		return count(array_diff($statuses, array('won', 'warning_closed', 'prevented'))) > 0 ? 'open' : 'won';
 	}
 
 	public function refund(string $payment_reference, int $amount_cents, string $idempotency_key): array{

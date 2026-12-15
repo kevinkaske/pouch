@@ -12,6 +12,9 @@ each release says how to upgrade.
   good, and a library for signed-in customers at `/library`. In the API, products and order items have `software` and
   `update_months`. Themes that override `orders/show`, `products/show`, `cart/index` or `account/_account` should compare
   their copies. Run the migrations.
+- Payment disputes: with Stripe's `charge.dispute.*` events added to its webhook, an order whose payment is disputed shows
+  on the dashboard, and its downloads pause until the dispute is settled. Payment plugins can send `disputed` events. Add
+  `refund.failed` too: a Stripe refund that fails later stops counting as refunded.
 - A store in a folder: `APP_ADDRESS` can include it (`https://www.example.com/shop`).
 - Plugins can add payment providers. A plugin returns provider objects from `paymentProviders()` (the same
   `PouchPaymentProvider` interface as Stripe and PayPal, plus refunds and capturing if it supports them); once the

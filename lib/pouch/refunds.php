@@ -439,27 +439,33 @@ final class PouchRefunds{
 		return $refund_id;
 	}
 
-	//The provider says a refund it accepted (still pending) didn't go through
-	//after all: it stops counting, and the order says so. Returns true when this
+	//The provider says a refund it accepted didn't go through after all. One that
+	//had succeeded is only undone with $after_success, for providers where that
+	//happens (a card refund can fail days after Stripe says it succeeded): it stops counting, and the order says so. Returns true when this
 	//call recorded it.
-	public static function failedAtProvider($db, PouchPaymentProvider $provider, $payment_reference, $reference){
+	public static function failedAtProvider($db, PouchPaymentProvider $provider, $payment_reference, $reference, $refund_cents = null, $after_success = false){
 		$db->startTransaction();
 		try{
 			$rows = $db->rawQuery('SELECT * FROM orders WHERE payment_method = ? AND payment_reference = ? FOR UPDATE', array($provider->id(), (string)$payment_reference));
 			$order = $rows[0] ?? null;
 			$refunds = $order === null ? array() : $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference = ? FOR UPDATE', array((int)$order['id'], $provider->id(), (string)$reference));
 			$refund = $refunds[0] ?? null;
+			if($refund === null && $order !== null && $refund_cents !== null){
+				//One made in the provider's dashboard, which may have come without its id
+				$refund = $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference IS NULL AND status = ? AND amount_cents = ? ORDER BY id DESC LIMIT 1 FOR UPDATE',
+					array((int)$order['id'], $provider->id(), 'succeeded', (int)$refund_cents))[0] ?? null;
+			}
 			if($refund === null && $order !== null && (int)$db->rawQueryValue('SELECT COUNT(*) FROM refunds WHERE order_id = ? AND method = ? AND status = ? AND provider_reference IS NULL LIMIT 1', array((int)$order['id'], $provider->id(), 'pending')) > 0){
 				//Perhaps one of Pouch's own, whose answer isn't saved yet: hear it again later
 				$db->rollback();
 				throw new PouchPaymentUnknownException('A refund on order '.$order['number'].' is still being sent to '.$provider->name().'.');
 			}
-			if($refund === null || $refund['status'] !== 'pending'){
+			if($refund === null || !in_array($refund['status'], $after_success ? array('pending', 'succeeded') : array('pending'), true)){
 				$db->rollback();
 				return false;
 			}
 			$db->where('id', (int)$refund['id']);
-			$db->update('refunds', array('status' => 'failed'));
+			$db->update('refunds', array('status' => 'failed', 'provider_reference' => (string)$reference));
 			//The items still came back (and went back in stock): they stay returned, on a
 			//refund of nothing, so refunding the money again doesn't return them twice
 			if(count(self::items($db, $refund['id'])) > 0){

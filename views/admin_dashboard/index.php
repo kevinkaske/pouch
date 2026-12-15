@@ -16,6 +16,10 @@
 	</div>
 <?php } ?>
 
+<?php if(count($view_data['disputed_orders']) > 0){ ?>
+	<p class="notice-box"><strong><?php echo count($view_data['disputed_orders']) === 1 ? 'A customer has disputed a payment.' : 'Customers have disputed '.count($view_data['disputed_orders']).' payments.'; ?></strong> Answer before the deadline: <?php echo implode(', ', array_map(function($o){ return '<a href="'.appUrl('/admin/orders/'.$o['number']).'">order '.h($o['number']).'</a>'; }, $view_data['disputed_orders'])); ?></p>
+<?php } ?>
+
 <?php if($view_data['returns_to_review'] > 0){ ?>
 	<p class="notice-box"><strong><?php echo (int)$view_data['returns_to_review']; ?> return <?php echo $view_data['returns_to_review'] === 1 ? 'request is' : 'requests are'; ?> waiting for you.</strong> <a href="<?php echo appUrl('/admin/returns?status=requested'); ?>">Review returns</a></p>
 <?php } ?>
@@ -45,7 +49,7 @@
 							<tr>
 								<td><a href="<?php echo appUrl('/admin/orders/'.$o['number']); ?>">#<?php echo h($o['number']); ?></a></td>
 								<td><?php echo h($o['customer_name']); ?></td>
-								<td><?php echo orderStatusBadge($o['status']).refundBadge($o); ?></td>
+								<td><?php echo orderStatusBadge($o['status']).refundBadge($o).disputeBadge($o); ?></td>
 								<td class="num"><?php echo h(money($o['total_cents'], $o['currency'])); ?></td>
 							</tr>
 						<?php } ?>

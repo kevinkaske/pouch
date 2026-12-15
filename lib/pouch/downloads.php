@@ -160,6 +160,12 @@ final class PouchDownloads{
 		if((int)$order['refunded_cents'] > 0 && (int)$order['refunded_cents'] >= (int)$order['total_cents']){
 			return 'This order was refunded, so its downloads aren\'t available.';
 		}
+		if(($order['dispute_status'] ?? null) === 'open'){
+			return 'This order\'s payment is being disputed with your bank, so its downloads are paused until that\'s settled.';
+		}
+		if(($order['dispute_status'] ?? null) === 'lost'){
+			return 'This order\'s payment was returned by your bank, so its downloads aren\'t available.';
+		}
 		return null;
 	}
 

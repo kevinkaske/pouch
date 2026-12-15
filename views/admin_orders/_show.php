@@ -23,7 +23,7 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 <div class="page-header">
 	<div>
 		<p class="breadcrumb"><a href="<?php echo appUrl('/admin/orders'); ?>">Orders</a></p>
-		<h1>Order #<?php echo h($o['number']); ?> <?php echo orderStatusBadge($o['status']).refundBadge($o); ?></h1>
+		<h1>Order #<?php echo h($o['number']); ?> <?php echo orderStatusBadge($o['status']).refundBadge($o).disputeBadge($o); ?></h1>
 		<p class="muted" style="margin: 4px 0 0">Placed <?php echo h(formatDate($o['created_at'])); ?><?php if($view_data['exchange_of'] !== null){ ?> · Replacement for an exchange on order <a href="<?php echo appUrl('/admin/orders/'.$view_data['exchange_of']); ?>">#<?php echo h($view_data['exchange_of']); ?></a><?php } ?></p>
 	</div>
 	<?php if(count($next) > 0 || $can_refund){ ?>

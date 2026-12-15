@@ -155,6 +155,8 @@ management — together in one small, approachable application you host yourself
 - Or manual payment: orders are placed as *awaiting payment*, and you collect payment your own way and mark them paid.
 - Plugins can add other payment providers (see [Payments](#payments)). [Square](https://github.com/kevinkaske/pouch_square)
   is one.
+- Disputed Stripe payments show on the dashboard and the order's timeline. Downloads and software on the order pause while
+  the dispute is open, stop if it's lost, and work again if it's won.
 - Full and partial refunds from the order page: through Stripe or PayPal for online payments, or recorded for manual ones.
   Mark items as returned and put them back in stock, and email the customer. Or refund as store credit on a gift card.
 - Return requests: customers ask for a return from their order page within your return window, and choose a refund,
@@ -254,7 +256,9 @@ To take card payments online with **Stripe Checkout**:
 1. In the [Stripe dashboard](https://dashboard.stripe.com), copy your secret key (start with a test key, `sk_test_…`).
 2. Add a webhook endpoint at `https://your-store.example/payments/webhook/stripe` that sends these events:
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`
-   and `checkout.session.expired`, plus `charge.refunded` so refunds made in Stripe's dashboard show up in Pouch.
+   and `checkout.session.expired`, plus `charge.refunded` and `refund.failed` so
+   refunds made in Stripe's dashboard, or turned down later, show up in Pouch, and `charge.dispute.created`,
+   `charge.dispute.updated` and `charge.dispute.closed` for payments customers dispute.
    Copy its signing secret (`whsec_…`).
 3. Set both on the server and turn on **Stripe** in **Settings → Payment**:
 

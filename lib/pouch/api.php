@@ -258,6 +258,8 @@ final class PouchApi{
 			'gift_card_cents' => (int)$order['gift_card_cents'],
 			'due_cents' => PouchOrders::due($order),
 			'refunded_cents' => (int)$order['refunded_cents'],
+			//open, won or lost when the customer disputed the payment, otherwise null
+			'dispute' => $order['dispute_status'] ?? null,
 			'refunds' => array_map(array(self::class, 'refund'), PouchRefunds::forOrder($db, $order['id'])),
 			'payment' => array('method' => $order['payment_method'], 'reference' => $order['payment_reference']),
 			'tracking' => $order['tracking_number'] === null ? null : array(
