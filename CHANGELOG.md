@@ -21,6 +21,8 @@ each release says how to upgrade.
   was being started, and the check job never cancels an order whose shopper has just started a new attempt.
 - A refund that fails at the provider moves its returned items (and the return) onto a "no money moved" record, and
   says when the order's gift cards include disabled ones.
+- Requires pooch_mail 0.3 (`composer update kevinkaske/pooch_mail`; no migration). An email whose last attempt was cut
+  off no longer stays "sending" forever. Email subjects made too long by product, customer or store names are shortened.
 - Plugins can save a value once with `$context->stateOnce()`, so two requests at once agree on it.
 - Security review fixes:
   - Admin sign-in also locks out guessing spread across many addresses (one email from any address) or many emails (one

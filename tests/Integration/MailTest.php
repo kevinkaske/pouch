@@ -180,6 +180,19 @@ final class MailTest extends DatabaseTestCase{
 		$this->assertSame('sent', $this->db->getValue('email_messages', 'status'));
 	}
 
+	public function testLongSubjectsAreShortened(): void{
+		$items = array(array('name' => str_repeat('é', 190), 'variant_name' => str_repeat('v', 190), 'inventory' => 1, 'sku' => '', 'product_id' => 1));
+		PouchNotifications::lowStock($this->db, $items, $this->settings(), $this->config);
+		$subject = $this->db->getValue('email_messages', 'subject');
+		$this->assertSame('Low stock: '.str_repeat('é', 190).'…', $subject, 'cut at a word');
+
+		$this->db->startTransaction();
+		$id = PouchMail::queue($this->db, 'long@example.com', str_repeat('n', 300), 'test', array('admin' => array('name' => 'X')), $this->settings(), $this->config);
+		$this->db->commit();
+		$this->db->where('id', $id);
+		$this->assertSame(str_repeat('n', 254).'…', $this->db->getValue('email_messages', 'subject'));
+	}
+
 	public function testAnOrderIsConfirmedOnceAndMissedOnesAreSentLater(): void{
 		$placed = $this->placeOrder();
 		PouchNotifications::orderPlaced($this->db, $placed['id'], $this->settings(), $this->config);

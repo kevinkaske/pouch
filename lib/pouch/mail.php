@@ -5,6 +5,8 @@
 //development and kept unsent in production. This only adds the store's name
 //and contact email as the sender's name and reply-to address.
 final class PouchMail{
+	const MAX_SUBJECT = 255;
+
 	//Tests can swap in their own Symfony transport
 	public static $transport = null;
 
@@ -25,7 +27,7 @@ final class PouchMail{
 	//with $vars and the store's settings, saves the message and tries to send it.
 	//Never throws for a delivery problem. Returns the message's id.
 	public static function send($db, $to, $subject, $template, array $vars, array $settings, array $config){
-		return self::mailer($db, $settings, $config)->send($to, $subject, $template, array_merge($vars, array('settings' => $settings)));
+		return self::mailer($db, $settings, $config)->send((string)$to, self::subject($subject), $template, array_merge($vars, array('settings' => $settings)));
 	}
 
 	//Renders and saves a message like send(), without sending it: for use inside
@@ -33,7 +35,13 @@ final class PouchMail{
 	//a gift card's code, which is kept nowhere else). Send it after the commit
 	//with deliver(); if that never happens, the send_email job sends it.
 	public static function queue($db, $to, $subject, $template, array $vars, array $settings, array $config){
-		return self::mailer($db, $settings, $config)->queue((string)$to, (string)$subject, $template, array_merge($vars, array('settings' => $settings)));
+		return self::mailer($db, $settings, $config)->queue((string)$to, self::subject($subject), $template, array_merge($vars, array('settings' => $settings)));
+	}
+
+	//Subjects can hold a product's, customer's and store's names, which together
+	//can be longer than pooch_mail allows (it throws)
+	private static function subject($subject){
+		return PouchText::excerpt($subject, self::MAX_SUBJECT);
 	}
 
 	//Tries to send messages saved with queue(). Never throws for a delivery problem.
