@@ -152,7 +152,8 @@
       <details><summary>What emails can Pouch send?</summary>
         <p>Connect an SMTP email service to send shoppers order confirmations, shipping updates with tracking details, and refund notices. Your store gets a new-order alert, and admins can reset forgotten passwords by email.</p>
         <p>Set a low-stock level in Settings under Inventory. Pouch emails you when an order brings a product or variant down to that level.</p>
-        <p>HTML emails use your accent color and the storefront logo from <strong>Settings → Logo and tab icon</strong>. If you haven’t uploaded a logo, the email header shows your store name. Send a test email from Settings and follow the <a href="https://github.com/kevinkaske/pouch#email">email setup guide</a> to schedule automatic retries if sending fails.</p>
+        <p>HTML emails use your accent color and the storefront logo from <strong>Settings → Logo and tab icon</strong>. If you haven’t uploaded a logo, the email header shows your store name.</p>
+        <p>The dashboard warns you if email isn’t set up or messages failed to send in the last 24 hours. Store owners can send a test email from Settings. Follow the <a href="https://github.com/kevinkaske/pouch#email">email setup guide</a> to schedule automatic retries if sending fails.</p>
       </details>
       <details>
         <summary>Can I remind shoppers who leave checkout?</summary>
@@ -214,7 +215,10 @@
         </ul>
         <p>Signed webhooks notify your tools about orders, stock changes, new reviews, and new or updated return requests. Pouch logs each event. Schedule the webhook job for automatic retries, or resend failed events from the admin.</p>
       </details>
-      <details><summary>What do I need to run Pouch?</summary><p>You’ll need PHP 8.3 or newer with mysqli, fileinfo, and GD, plus Composer and MySQL 8 or a compatible database. GD must support JPEG, PNG, and WebP for image uploads and resizing.</p><p>Pouch is powered by <a href="https://github.com/kevinkaske/pooch">Pooch</a>. The setup screen lets you name your store and try sample products.</p></details>
+      <details><summary>What do I need to run Pouch?</summary><p>You’ll need PHP 8.3 or newer with mysqli, fileinfo, and GD, plus Composer and MySQL 8 or a compatible database. GD must support JPEG, PNG, and WebP for image uploads and resizing.</p><p>Pouch is powered by <a href="https://github.com/kevinkaske/pooch">Pooch</a>. The setup screen lets you name your store and try sample products.</p>
+        <p>On a public server, you’ll need the <code>JOB_KEY</code> from your server’s <code>.env</code> file to create the first owner account.</p>
+        <p>If your host doesn’t offer shell access, you can build Pouch locally, upload it, and run database migrations through a protected web request. See the <a href="https://github.com/kevinkaske/pouch#deploying">deployment guide</a> for instructions.</p>
+      </details>
       <details><summary>Is Pouch ready for a live store?</summary><p>Version 0.1.0 is still in development. Try it with sample data first. The database schema may change before 1.0. See the <a href="https://github.com/kevinkaske/pouch/blob/main/ROADMAP.md">project roadmap</a> for proposed features.</p></details>
       <a class="button" href="https://github.com/kevinkaske/pouch#install">Installation guide ↗</a>
     </div>
