@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pouch plugins — Cedar + Code</title>
+  <meta name="description" content="Browse Pouch plugins for shipping and payments. Find setup guides for ShipStation and Square, or build your own plugin.">
+  <link rel="icon" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../site.css?v=plugins">
+  <link rel="stylesheet" href="../assets/cedar-chrome.css">
+  <script defer src="../assets/cedar-menu.js"></script>
+  <script defer src="directory.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="cedar-header">
+  <div class="wrap cedar-header-inner">
+    <a class="cedar-brand" href="https://www.cedarandcodehq.com/"><img src="../assets/cedar-and-code-logo-parchment.svg" width="410" height="90" alt="Cedar + Code"></a>
+    <button class="cedar-menu-toggle" type="button" aria-expanded="false" aria-controls="cedar-primary-nav" hidden>Menu</button>
+    <nav id="cedar-primary-nav" aria-label="Cedar + Code">
+      <a href="https://www.cedarandcodehq.com/">Home</a>
+      <a href="https://www.cedarandcodehq.com/products" aria-current="true">Products</a>
+      <a href="https://www.cedarandcodehq.com/about">About</a>
+      <a href="https://www.cedarandcodehq.com/contact">Contact</a>
+      <a href="https://www.cedarandcodehq.com/portal/library">My Library</a>
+    </nav>
+  </div>
+</header>
+<div class="product-header">
+  <nav class="wrap local" aria-label="Pouch">
+    <a href="../"><img width="138" src="../assets/pouch-logo.svg" alt="Pouch home"></a>
+    <a href="../#tour">Product tour</a>
+    <a href="./" aria-current="page">Plugins</a>
+    <a href="../#faq">FAQ</a>
+    <a href="https://github.com/kevinkaske/pouch#readme">Docs ↗</a>
+  </nav>
+</div>
+<main class="wrap plugins" id="main">
+  <p class="label">Pouch plugins</p>
+  <h1>Connect your store.</h1>
+  <p class="intro">Follow each plugin’s setup guide to install it separately. Store owners can then configure and enable it under <strong>Admin → Plugins</strong>.</p>
+  <search hidden>
+    <label for="plugin-search">Find a plugin</label>
+    <input id="plugin-search" type="search" placeholder="Search by name or feature" autocomplete="off">
+    <span role="status"></span>
+  </search>
+  <div class="plugin-list">
+    <article id="shipstation" data-category="Shipping">
+      <h2>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7 12 2l9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4"/>
+        </svg>
+        ShipStation
+      </h2>
+      <p>Connect Pouch as a Custom Store in ShipStation to import paid orders that need shipping.</p>
+      <p>Create a label in ShipStation and Pouch marks the order fulfilled, saves the carrier and tracking number, and adds a tracking link for supported carriers. You can turn off the shipping email if ShipStation already sends one.</p>
+      <a href="https://github.com/kevinkaske/pouch_shipstation#install">ShipStation setup guide <span aria-hidden="true">↗</span></a>
+    </article>
+    <article id="square" data-category="Payments">
+      <h2>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2" y="5" width="20" height="14" rx="2"/>
+          <path d="M2 10h20M6 15h4"/>
+        </svg>
+        Square
+      </h2>
+      <p>Enable Square under <strong>Settings → Payment</strong> to let shoppers pay on Square’s hosted checkout page.</p>
+      <p>Issue full or partial refunds from Pouch. Refunds made in Square also appear on the order in Pouch.</p>
+      <p class="testing">Testing has used a simulated API. Payments in Square’s sandbox remain unverified.</p>
+      <a href="https://github.com/kevinkaske/pouch_square#install">Square setup guide <span aria-hidden="true">↗</span></a>
+    </article>
+  </div>
+  <p>Need a custom integration? <a href="https://github.com/kevinkaske/pouch/blob/main/docs/PLUGINS.md">Read the plugin developer guide <span aria-hidden="true">↗</span></a></p>
+</main>
+<footer class="cedar-footer">
+  <div class="cedar-wrap">
+    <div class="cedar-footer-inner">
+      <a class="cedar-brand" href="https://www.cedarandcodehq.com/" aria-label="Cedar + Code home"><img src="../assets/cedar-and-code-logo-dark.svg" width="390" height="100" alt="Cedar + Code"></a>
+      <nav aria-label="Footer">
+      <a href="https://www.cedarandcodehq.com/">Home</a>
+      <a href="https://www.cedarandcodehq.com/products">Products</a>
+      <a href="https://www.cedarandcodehq.com/about">About</a>
+      <a href="https://www.cedarandcodehq.com/contact">Contact</a>
+      <a href="https://www.cedarandcodehq.com/portal/library">My Library</a>
+      </nav>
+    </div>
+    <p class="cedar-copyright">© <span id="year">2026</span> Cedar + Code</p>
+  </div>
+</footer>
+</body>
+</html>

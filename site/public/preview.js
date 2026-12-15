@@ -1,3 +1,12 @@
+// Keep bookmarks to the former homepage section working.
+function redirectPluginBookmark() {
+    if (['#plugins', '#shipstation', '#square'].includes(location.hash)) {
+        location.replace('plugins/' + (location.hash === '#plugins' ? '' : location.hash));
+    }
+}
+redirectPluginBookmark();
+window.addEventListener('hashchange', redirectPluginBookmark);
+
 const choices = document.querySelectorAll('.choices a');
 const screenshot = document.querySelector('figure img');
 

@@ -41,7 +41,14 @@ h2 { font-size: clamp(2.3rem, 4vw, 3.5rem) }
 .choices [aria-current], .choices a:hover { border-color: var(--blue); background: #ffffff85 }
 figure img { width: 100%; aspect-ratio: 1440/900; object-fit: cover; object-position: top; border-radius: 10px; box-shadow: 0 10px 30px #203d3215 }
 figcaption { margin-top: 16px; font-size: .88rem; text-align: center }
-.plugins { padding-block: 72px; border-bottom: 1px solid var(--line) }
+.local [aria-current="page"] { color: var(--blue); text-decoration: underline }
+.plugins { padding-block: 64px }
+.plugins h1 { font-size: clamp(2.3rem, 6vw, 4.5rem) }
+.plugins search:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 24px }
+.plugins label { font-weight: 650 }
+.plugins input { width: min(100%, 22rem); padding: 10px 14px; font: inherit; border: 1px solid var(--muted); border-radius: 8px }
+.plugins [role="status"] { color: var(--muted) }
+.plugin-list article[hidden] { display: none }
 .plugins .intro { max-width: 65ch }
 .plugins a { color: var(--deep); font-weight: 650 }
 .plugin-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-bottom: 24px }
@@ -55,7 +62,7 @@ figcaption { margin-top: 16px; font-size: .88rem; text-align: center }
     background: white;
     color: var(--muted);
 }
-.plugin-list h3 { display: flex; align-items: center; gap: 12px; margin: 0; font: 400 2rem Georgia, serif; color: var(--deep) }
+.plugin-list h2 { letter-spacing: -.03em; display: flex; align-items: center; gap: 12px; margin: 0; font: 400 2rem Georgia, serif; color: var(--deep) }
 .plugin-list svg { width: 32px; fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round }
 .plugin-list a { margin-top: auto; align-self: start }
 .testing { padding-left: 12px; border-left: 3px solid #b45336; font-size: .9rem }
