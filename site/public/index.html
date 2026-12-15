@@ -97,6 +97,10 @@
         <p>Buyers can sign in with an email link to find their purchases in <strong>My library</strong>. Guests can download from their order page. A full refund or cancellation ends access.</p>
       </details>
       <details>
+        <summary>What happens to downloads if a customer disputes a Stripe payment?</summary>
+        <p>Once you <a href="https://github.com/kevinkaske/pouch#payments">enable dispute events on your Stripe webhook</a>, Pouch shows disputes on the dashboard and the order timeline. It pauses access to that order’s downloads and software while the dispute is open. Access resumes if you win and ends if you lose.</p>
+      </details>
+      <details>
         <summary>Can shoppers request a return or exchange?</summary>
         <p>Yes. On their private order page, shoppers select items, give a reason, and choose a refund, store credit, or an exchange. The default return window is 30 days from shipping, or from payment for unshipped orders. You can change the window or turn requests off.</p>
         <p>Pouch emails your store and flags pending requests on the dashboard. Review each request on the Returns page. Shoppers receive your decision by email, along with return instructions if you approve.</p>
