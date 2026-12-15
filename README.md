@@ -127,6 +127,10 @@ management — together in one small, approachable application you host yourself
 - Sell gift cards in the store: shoppers choose the value, who it's for, a message and a send date, and the code is
   emailed to the recipient once the order is paid.
 
+**Buy buttons on other pages**
+- Sell from any page on your site, PHP or not: one script adds a cart panel and buy buttons, and checkout happens in
+  Pouch. Pages on other sites can link to `/buy/{product}`. See [docs/EMBED.md](docs/EMBED.md).
+
 **Digital products**
 - Sell downloads such as ebooks and patterns: no shipping or street address, private download links once the order
   is paid, with a limit on downloads and days. Orders of only downloads are fulfilled automatically.
@@ -193,7 +197,8 @@ are labelled as sample data in the store and admin, and the dashboard has a butt
 
 Until you set up email, Pouch saves the emails it would send in `storage/mail/`, so you can read them while developing.
 
-To serve Pouch on another address or port, set `APP_ADDRESS` in `.env` to match (for example
+To serve Pouch on another address or port, or in a folder such as `https://www.example.com/shop`, set `APP_ADDRESS` in
+`.env` to match (for example
 `APP_ADDRESS=http://localhost:8080`).
 
 You can also load the sample catalog later with a Pooch job:

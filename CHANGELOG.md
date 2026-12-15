@@ -5,6 +5,10 @@ each release says how to upgrade.
 
 ## Unreleased
 
+- Buy buttons and a cart on any page of your site: add `embed.js` and mark links with `data-pouch-buy`. The cart opens in
+  a panel, shares the store's cart and colors, and works on pages with a strict security policy. `/buy/{product slug}` links
+  put a product in the cart and go to checkout. See docs/EMBED.md.
+- A store in a folder: `APP_ADDRESS` can include it (`https://www.example.com/shop`).
 - Plugins can add payment providers. A plugin returns provider objects from `paymentProviders()` (the same
   `PouchPaymentProvider` interface as Stripe and PayPal, plus refunds and capturing if it supports them); once the
   plugin is on, the owner turns the provider on under **Settings → Payment**, and checkout offers it. Webhooks go to

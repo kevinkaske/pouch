@@ -8,6 +8,8 @@ $config['routes'] = array(
 	//Storefront
 	array('/products/:id', 'products', 'show'),
 	array('/category/:id', 'products', 'category'),
+	//The cart on other pages of the site (docs/EMBED.md)
+	array('/buy/:id', 'embed', 'buy'),
 	array('/cart/discount', 'cart', 'apply_discount'),
 	array('/cart/discount/remove', 'cart', 'remove_discount'),
 	array('/cart/gift-card/remove', 'cart', 'remove_gift_card'),

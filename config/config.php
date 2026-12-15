@@ -105,8 +105,7 @@ $config['session_name'] = 'pouch_session';
 //---------------------------------------------
 if($config['env'] == 'prod'){
 	//Serve production over HTTPS so logins and session cookies can't be read in transit.
-	//The origin only, with no path. For an app in a folder, such as
-	//https://www.example.com/portal, also set $config['controller_indent'] = 'portal';
+	//An app in a folder includes it: https://www.example.com/shop
 	$config['address'] = env('APP_ADDRESS', 'https://www.example.com');
 	//Written by vendor/bin/pooch-build on every deploy
 	if(is_file(ROOT.'/deploy_id.php')){
@@ -121,10 +120,17 @@ if($config['env'] == 'dev'){
 	//Matches PHP's built in server: php -S localhost:8000 router.php
 	//Change this if you serve the app from somewhere else.
 	$config['address'] = env('APP_ADDRESS', 'http://localhost:8000');
-	//If the app is served from a folder, such as http://localhost/example, keep the folder
-	//out of address and set it here: $config['controller_indent'] = 'example';
 	$config['controller_indent'] = false;
 }
+
+//A store in a folder: APP_ADDRESS=https://www.example.com/shop. Pooch wants the
+//folder on its own, so it's split off here.
+$folder = trim((string)parse_url($config['address'], PHP_URL_PATH), '/');
+if($folder !== ''){
+	$config['address'] = substr($config['address'], 0, strrpos(rtrim($config['address'], '/'), '/'.$folder));
+	$config['controller_indent'] = $folder;
+}
+unset($folder);
 
 //---------------------------------------------
 // Pouch
