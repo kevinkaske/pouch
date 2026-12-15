@@ -73,9 +73,10 @@
     <div>
       <details open>
         <summary>Can I take online payments?</summary>
-        <p>Yes. You can <a href="https://github.com/kevinkaske/pouch#payments">set up Stripe Checkout, PayPal Checkout, or both</a> and enable them in Settings under Payment. If both are on, shoppers choose at checkout.</p>
-        <p>Shoppers pay by card on Stripe’s page or use a PayPal account or card on PayPal’s page. Card details never reach your store’s server. Pouch marks the order paid when the provider confirms payment.</p>
-        <p>With neither provider enabled, Pouch defaults to manual payment. You collect payment yourself and mark the order paid.</p>
+        <p>Yes. Pouch includes <a href="https://github.com/kevinkaske/pouch#payments">Stripe Checkout and PayPal Checkout</a>. Enable one or both under <strong>Settings → Payment</strong>. Shoppers choose from the options you enable.</p>
+        <p>Shoppers pay on Stripe’s or PayPal’s hosted page, so card details never reach your server. Pouch marks the order paid when the provider confirms payment.</p>
+        <p>Developers can <a href="https://github.com/kevinkaske/pouch/blob/main/docs/PLUGINS.md#payment-providers">add other payment providers through plugins</a>. Once a plugin is active and configured, the store owner can enable its provider under <strong>Settings → Payment</strong>.</p>
+        <p>With no online provider enabled, Pouch defaults to manual payment. You collect payment yourself and mark the order paid.</p>
       </details>
       <details>
         <summary>Can I sell digital downloads alongside physical products?</summary>
@@ -91,7 +92,7 @@
       </details>
       <details>
         <summary>How do I issue a refund?</summary>
-        <p>Owners and managers can refund all or part of a paid order from its order page. You can issue store credit on a gift card or refund an online payment through the original provider, Stripe or PayPal. For manual payments, pay the customer back yourself and record the refund in Pouch. Cancelling an order alone doesn’t refund it.</p>
+        <p>Owners and managers can refund all or part of a paid order from its order page. You can issue store credit on a gift card or refund a Stripe or PayPal payment through the original provider. For other providers, refund support depends on the plugin. For manual payments, pay the customer back yourself and record the refund in Pouch. Cancelling an order alone doesn’t refund it.</p>
         <p>You can mark items as returned and put them back in stock. Pouch also records refunds issued directly in Stripe or PayPal.</p>
       </details>
       <details>
