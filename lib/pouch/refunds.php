@@ -475,11 +475,19 @@ final class PouchRefunds{
 				));
 				$db->where('refund_id', (int)$refund['id']);
 				$db->update('refund_items', array('refund_id' => $kept));
+				//The return the items came back on follows them
+				$db->where('refund_id', (int)$refund['id']);
+				$db->update('return_requests', array('refund_id' => $kept, 'updated_at' => date('Y-m-d H:i:s')));
 			}
+			//Gift cards this order bought may have been disabled for the refund: say so,
+			//since only the merchant knows whether the customer should keep them
+			$cards = (int)$db->rawQueryValue('SELECT COUNT(*) FROM gift_cards c JOIN gift_card_purchases p ON p.id = c.purchase_id
+				WHERE p.order_id = ? AND c.disabled_at IS NOT NULL LIMIT 1', array((int)$order['id']));
 			$refunded = self::countedTotal($db, $order['id']);
 			$db->where('id', $order['id']);
 			$db->update('orders', array('refunded_cents' => $refunded, 'updated_at' => date('Y-m-d H:i:s')));
-			PouchOrders::addEvent($db, $order['id'], 'refund', $provider->name().' says the refund of '.PouchMoney::format((int)$refund['amount_cents'], $order['currency']).' ('.$reference.') didn\'t go through, so the money wasn\'t returned to the customer. Refund it again, or another way. Any returned items stay returned.');
+			PouchOrders::addEvent($db, $order['id'], 'refund', $provider->name().' says the refund of '.PouchMoney::format((int)$refund['amount_cents'], $order['currency']).' ('.$reference.') didn\'t go through, so the money wasn\'t returned to the customer. Refund it again, or another way. Any returned items stay returned.'
+				.($cards > 0 ? ' This order\'s gift cards include disabled ones: turn back on any that were disabled for this refund, under Gift cards.' : ''));
 			$db->commit();
 			return true;
 		}catch(Throwable $e){

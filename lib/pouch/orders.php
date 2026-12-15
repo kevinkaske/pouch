@@ -306,8 +306,9 @@ final class PouchOrders{
 	//Moves an order to a new status and records it on the order's timeline.
 	//Cancelling puts tracked stock back. When fulfilling, $tracking (from
 	//validateTracking()) is saved too. $admin is the admin_users row, or null.
-	//$message replaces the usual timeline entry.
-	public static function changeStatus($db, array $order, $status, $admin = null, array $tracking = array(), $message = null, array $also = array()){
+	//$message replaces the usual timeline entry. $unless_changed: columns that must
+	//still have their values from $order, such as the payment attempt.
+	public static function changeStatus($db, array $order, $status, $admin = null, array $tracking = array(), $message = null, array $also = array(), array $unless_changed = array()){
 		if(!self::canMove($order['status'], $status)){
 			return false;
 		}
@@ -322,6 +323,9 @@ final class PouchOrders{
 		try{
 			$db->where('id', $order['id']);
 			$db->where('status', $order['status']);
+			foreach($unless_changed as $column){
+				$db->where($column, $order[$column]);
+			}
 			$db->update('orders', $changes);
 			if($db->count !== 1){
 				$db->rollback();

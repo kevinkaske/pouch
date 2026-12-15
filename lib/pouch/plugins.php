@@ -131,6 +131,13 @@ final class PouchPluginContext{
 		PouchPlugins::saveState($this->db, $this->plugin_id, $changes);
 	}
 
+	//Saves $value under $name unless a value is saved there already, in one step,
+	//so two requests at once agree. Returns the saved value. For something made
+	//once and kept, such as an id.
+	public function stateOnce($name, $value){
+		return PouchPlugins::stateOnce($this->db, $this->plugin_id, $name, $value);
+	}
+
 	//Sends a customer email from PouchNotifications, such as
 	//notify('orderShipped', $order_id). A failure is logged, not thrown.
 	public function notify($method, ...$args){
@@ -699,6 +706,18 @@ final class PouchPlugins{
 		$db->where('slug', $id);
 		$state = json_decode((string)$db->getValue('plugins', 'state'), true);
 		return is_array($state) ? $state : array();
+	}
+
+	public static function stateOnce($db, $id, $name, $value){
+		if(!is_string($name) || preg_match('/^[a-z][a-z0-9_]{0,39}$/', $name) !== 1 || !is_scalar($value)){
+			throw new InvalidArgumentException('Pouch: a state name is a-z, 0-9 and _, and its value a string or number.');
+		}
+		if(self::row($db, $id) === null){
+			self::upsert($db, $id, array());
+		}
+		$db->rawQuery('UPDATE plugins SET state = JSON_SET(COALESCE(NULLIF(state, \'\'), \'{}\'), \'$.'.$name.'\', ?), updated_at = ?
+			WHERE slug = ? AND JSON_EXTRACT(COALESCE(NULLIF(state, \'\'), \'{}\'), \'$.'.$name.'\') IS NULL', array($value, date('Y-m-d H:i:s'), $id));
+		return self::state($db, $id)[$name] ?? null;
 	}
 
 	public static function saveState($db, $id, array $changes){

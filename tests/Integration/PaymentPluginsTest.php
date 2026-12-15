@@ -189,6 +189,37 @@ final class PaymentPluginsTest extends DatabaseTestCase{
 		$this->assertSame(200, $this->refunded($order['id']));
 	}
 
+	public function testStateOnceKeepsTheFirstValue(): void{
+		$this->turnOn();
+		$context = new PouchPluginContext($this->db, 'demo-pay', array(), array());
+		$context->saveState(array('other' => 'kept'));
+		$this->assertSame('first', $context->stateOnce('tag', 'first'));
+		$this->assertSame('first', $context->stateOnce('tag', 'second'));
+		$this->assertEquals(array('other' => 'kept', 'tag' => 'first'), $context->state());
+		$this->assertSame('x', (new PouchPluginContext($this->db, 'not-saved-yet', array(), array()))->stateOnce('tag', 'x'), 'a plugin with no row yet');
+		$this->expectException(InvalidArgumentException::class);
+		$context->stateOnce('bad name', 'x');
+	}
+
+	public function testAFailedRefundKeepsItsReturnAndMentionsGiftCards(): void{
+		$order = $this->paidOrder();
+		$provider = PouchPayments::provider('demopay', array());
+		$this->db->where('order_id', $order['id']);
+		$item = $this->db->getOne('order_items');
+		PouchTestDemoPayProvider::$refund_status = 'pending';
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '5.00', 'quantity' => array($item['id'] => '1')));
+		list($refund_id) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+		$return_id = (int)$this->db->insert('return_requests', array('order_id' => $order['id'], 'status' => 'refunded', 'refund_id' => $refund_id, 'created_at' => date('Y-m-d H:i:s')));
+		$this->assertTrue(PouchRefunds::failedAtProvider($this->db, $provider, 'pay_1', 'dpr_1'));
+		$this->db->where('id', $return_id);
+		$kept = (int)$this->db->getValue('return_requests', 'refund_id');
+		$this->assertNotSame($refund_id, $kept);
+		$this->db->where('id', $kept);
+		$row = $this->db->getOne('refunds');
+		$this->assertSame(array(0, 'manual', 'succeeded'), array((int)$row['amount_cents'], $row['method'], $row['status']));
+		$this->assertSame(0, PouchRefunds::returnable($this->db, $order['id'])[$item['id']]);
+	}
+
 	public function testAPluginThatFailsDoesntBreakCheckout(): void{
 		$this->turnOn('');
 		$this->assertSame(array(), PouchPayments::available(array()), 'not set up');

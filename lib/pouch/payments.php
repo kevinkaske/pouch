@@ -302,7 +302,8 @@ final class PouchPayments{
 			PouchOrders::addEvent($db, $order['id'], 'payment', 'The customer\'s payment didn\'t go through in '.$name.'. They can try again from their order page.');
 		}elseif($event['type'] === 'expired'){
 			//The shopper never paid: free the stock this order was holding
-			PouchOrders::changeStatus($db, $order, 'cancelled', null, array(), 'The customer didn\'t finish paying in '.$name.', so the order was cancelled. Tracked stock was returned to inventory.');
+			//Only if it's still this attempt: the shopper may have just started another
+			PouchOrders::changeStatus($db, $order, 'cancelled', null, array(), 'The customer didn\'t finish paying in '.$name.', so the order was cancelled. Tracked stock was returned to inventory.', array(), array('payment_reference'));
 		}
 		return null;
 	}

@@ -18,7 +18,10 @@ each release says how to upgrade.
   Events that arrive before Pouch has saved the refund they're about are asked for again. A webhook the provider
   couldn't be asked about gets a 503, so it's sent again.
 - A shopper is never sent to pay an order that was cancelled (by the payment check job, say) while their payment
-  was being started.
+  was being started, and the check job never cancels an order whose shopper has just started a new attempt.
+- A refund that fails at the provider moves its returned items (and the return) onto a "no money moved" record, and
+  says when the order's gift cards include disabled ones.
+- Plugins can save a value once with `$context->stateOnce()`, so two requests at once agree on it.
 - Security review fixes:
   - Admin sign-in also locks out guessing spread across many addresses (one email from any address) or many emails (one
     address on any email), at four times the usual limit. Run the new migration (`vendor/bin/phinx migrate`), which

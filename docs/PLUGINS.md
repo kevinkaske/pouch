@@ -203,6 +203,7 @@ Event handlers and `handleRequest()` get a `PouchPluginContext`:
 | `$context->config` | Pouch's `$config`. |
 | `$context->url()` | The plugin's full address, such as `https://shop.example.com/plugins/order-alerts`. |
 | `$context->state()`, `$context->saveState(array)` | The plugin's own saved values. `saveState` merges into what's there. |
+| `$context->stateOnce($name, $value)` | Saves `$value` under `$name` unless something is saved there already, in one step, and returns what's saved. For a value made once and kept, such as an id, so two requests at once agree on it. |
 | `$context->event_id` | While handling an event, the event's id. It's the same each time the event is tried, so a plugin whose work mustn't happen twice can note the ids it has acted on in its state. Otherwise `null`. |
 | `$context->notify($email, ...)` | Sends a customer email from `PouchNotifications`, such as `notify('orderShipped', $order_id)`. |
 
