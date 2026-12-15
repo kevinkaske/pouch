@@ -40,7 +40,7 @@
     <div>
       <p class="label">Self-hosted e-commerce</p>
       <h1>Small footprint.<br><em>Big commerce.</em></h1>
-      <p class="intro">Pouch brings your storefront, inventory, and orders together in one simple app. Run it on your own server and keep control of your data.</p>
+      <p class="intro">Launch a storefront or add buy buttons to your existing site. Manage inventory and orders in one app, hosted on your own server.</p>
       <div class="actions">
         <a class="button" href="#tour">Explore Pouch <span aria-hidden="true">↓</span></a>
         <a class="button secondary" href="https://github.com/kevinkaske/pouch">View on GitHub <span aria-hidden="true">↗</span></a>
@@ -78,6 +78,12 @@
         <p>Shoppers pay on Stripe’s or PayPal’s hosted page, so card details never reach your server. Pouch marks the order paid when the provider confirms payment.</p>
         <p>For additional payment options, see <a href="plugins/">Plugins</a>.</p>
         <p>With no online provider enabled, Pouch defaults to manual payment. You collect payment yourself and mark the order paid.</p>
+      </details>
+      <details>
+        <summary>Can I sell from my existing website?</summary>
+        <p>Yes. Install Pouch in a folder like <code>/shop</code>, then add one script and buy links to your pages. Shoppers can open a slide-in cart that uses your store’s colors and keeps their items as they move between your site and the store.</p>
+        <p>The slide-in cart works on pages that share the store’s origin. For example, a store at <code>www.example.com/shop</code> can share its cart with <code>www.example.com</code>. For emails, other websites, or a different subdomain, use a buy link that takes shoppers to your store.</p>
+        <p><a href="https://github.com/kevinkaske/pouch/blob/main/docs/EMBED.md">See the buy button and cart setup guide</a></p>
       </details>
       <details>
         <summary>Can I sell digital downloads alongside physical products?</summary>
