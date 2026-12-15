@@ -112,6 +112,20 @@ final class PouchAuth{
 		return $version;
 	}
 
+	//Why first-run setup can't go ahead with $key, or null when it can. On a public
+	//server, whoever opened /setup first would own the store, so it takes the
+	//JOB_KEY from the server's .env, which only its owner knows.
+	public static function setupKeyError($key, array $config){
+		if($config['env'] === 'dev'){
+			return null;
+		}
+		$expected = (string)($config['job_key'] ?? '');
+		if(strlen($expected) < 16){
+			return 'Set JOB_KEY in the server\'s .env file to a long random value first, then enter it here.';
+		}
+		return is_string($key) && hash_equals($expected, trim($key)) ? null : 'That isn\'t the JOB_KEY in the server\'s .env file.';
+	}
+
 	//Validates the first-run setup form. Returns array($clean, $errors).
 	public static function validateNewAdmin(array $input){
 		$errors = array();

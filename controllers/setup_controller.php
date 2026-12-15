@@ -28,6 +28,10 @@ class SetupController extends ApplicationController{
 		}
 		list($admin, $admin_errors) = PouchAuth::validateNewAdmin($_POST);
 		$errors = array_merge($errors, $admin_errors);
+		$key_error = PouchAuth::setupKeyError($_POST['setup_key'] ?? null, $this->config);
+		if($key_error !== null){
+			$errors['setup_key'] = $key_error;
+		}
 
 		if(count($errors) === 0){
 			$now = date('Y-m-d H:i:s');

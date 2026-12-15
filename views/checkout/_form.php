@@ -48,6 +48,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<?php $region_list = PouchRegions::LIST[$c['country']] ?? null; ?>
 				<div class="field" id="region-field">
 					<label for="field-region"><span id="region-label"><?php echo h(PouchRegions::label($c['country'])); ?></span><?php if($region_list === null){ ?> <span class="muted" id="region-optional">(optional)</span><?php } ?></label>
+					<?php if(!$ships){ ?><span class="hint">Used to work out sales tax. Nothing is shipped.</span><?php } ?>
 					<?php if($region_list !== null){ ?>
 						<select id="field-region" name="region" autocomplete="address-level1" required<?php echo fieldErrorAttrs($e, 'region'); ?>>
 							<option value="">Choose…</option>

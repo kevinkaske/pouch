@@ -23,6 +23,14 @@ final class PouchMail{
 		return (string)($mail['from'] ?? '') !== '' && (self::$transport !== null || (string)($mail['dsn'] ?? '') !== '');
 	}
 
+	//Emails from the last day that haven't been delivered. Customers can't sign in
+	//without email, so the dashboard says when it's failing.
+	public static function failing($db, $now = null){
+		$db->where('status', 'failed');
+		$db->where('created_at', date('Y-m-d H:i:s', ($now ?? time()) - 86400), '>=');
+		return (int)$db->getValue('email_messages', 'COUNT(*)');
+	}
+
 	//Renders views/emails/{template}.text.php and .html.php (in _layout.html.php)
 	//with $vars and the store's settings, saves the message and tries to send it.
 	//Never throws for a delivery problem. Returns the message's id.

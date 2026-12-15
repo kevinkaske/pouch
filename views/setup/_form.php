@@ -7,6 +7,14 @@ $e = $view_data['errors'];
 <form method="post" action="<?php echo appUrl('/setup/create'); ?>" novalidate>
 	<?php echo csrfField(); ?>
 	<?php echo errorSummary($e); ?>
+	<?php if($config['env'] !== 'dev'){ ?>
+		<div class="field">
+			<label for="field-setup_key">Setup key</label>
+			<span class="hint">The JOB_KEY from the server's .env file. It shows that this is your server.</span>
+			<input id="field-setup_key" type="password" name="setup_key" autocomplete="off" required<?php echo fieldErrorAttrs($e, 'setup_key'); ?>>
+			<?php echo fieldError($e, 'setup_key'); ?>
+		</div>
+	<?php } ?>
 	<div class="field">
 		<label for="field-store_name">Store name</label>
 		<input id="field-store_name" type="text" name="store_name" value="<?php echo h($f['store_name']); ?>" required<?php echo fieldErrorAttrs($e, 'store_name'); ?>>

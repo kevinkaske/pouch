@@ -87,6 +87,16 @@ final class AdminCodesTest extends DatabaseTestCase{
 		$this->assertNull($this->check($admin, $right, $now + 30, '10.9.9.9'), 'from elsewhere');
 	}
 
+	public function testSetupOnAPublicServerTakesItsKey(): void{
+		$key = str_repeat('k', 64);
+		$this->assertNull(PouchAuth::setupKeyError(null, array('env' => 'dev', 'job_key' => '')));
+		$this->assertNull(PouchAuth::setupKeyError($key, array('env' => 'prod', 'job_key' => $key)));
+		foreach(array(null, '', 'wrong', array($key)) as $wrong){
+			$this->assertNotNull(PouchAuth::setupKeyError($wrong, array('env' => 'prod', 'job_key' => $key)));
+		}
+		$this->assertStringContainsString('Set JOB_KEY', PouchAuth::setupKeyError('', array('env' => 'prod', 'job_key' => '')));
+	}
+
 	public function testWaitingForACodeEnds(): void{
 		$admin = $this->admin();
 		$now = time();

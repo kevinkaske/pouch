@@ -347,6 +347,7 @@ those 2 days, or issue a replacement code. Sending is handled by
 | `send_review_requests` | Emails customers asking for a review, once per order, some days after it's fulfilled (when **Email customers asking for a review** is on in Settings). | Every hour |
 | `prune_login_attempts` | Deletes failed sign-in records, and sign-in and password reset links, older than a day. | Daily |
 | `load_sample_data` | Adds the sample catalog. Safe to run more than once. | Never (run by hand) |
+| `migrate` | Runs new database migrations, for hosts without a shell. | After each upgrade, by hand |
 | `resize_images` | Makes resized copies of product images that don't have them, such as ones uploaded before Pouch resized images or after changing `$config['images']['sizes']`. | Once after upgrading, by hand |
 
 Run them with `vendor/bin/pooch-job <name>` from cron. See Pooch's [scheduled jobs](https://github.com/kevinkaske/pooch#scheduled-jobs).
@@ -396,6 +397,17 @@ Make sure the web server can write to `public/uploads/products` and `public/uplo
 Downloads and software releases are in `storage/downloads`, outside the web root. The web server needs to write there too, and
 it needs a backup: the files aren't kept anywhere else.
 The API reads keys from the `Authorization` header; Pouch's `.htaccess` passes it on for Apache, and Nginx passes it by default.
+The first time you open the store on a public server, `/setup` asks for the `JOB_KEY` from `.env`, so nobody else can
+create the owner account.
+
+No shell on your host? Run `composer install --no-dev -o` and `vendor/bin/pooch-build` on your computer and upload the
+result, without `.env`, `storage/`, `public/uploads/`, `tests/`, `docs/`, `site/` and `sample/` (keep `sample/` if you want
+the sample products). Then run the migrations after each upload:
+
+```shell
+curl -X POST -H "X-Job-Key: $JOB_KEY" https://your-store.example/jobs/migrate
+```
+
 Configure your web server never to run scripts from `public/uploads/` (an `.htaccess` file there does this for Apache; on Nginx, add a matching rule).
 
 ## Brand

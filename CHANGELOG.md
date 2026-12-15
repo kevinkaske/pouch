@@ -17,6 +17,8 @@ each release says how to upgrade.
   `refund.failed` too: a Stripe refund that fails later stops counting as refunded.
 - Sign-in codes: admins can ask for a code from an authenticator app after their password, under **Your account**, with
   single-use recovery codes. Run `composer install` (it adds chillerlan/php-qrcode) and the migrations.
+- Setting up a store on a public server takes the `JOB_KEY` from `.env`, so nobody else can create the owner account first.
+- A `migrate` job runs migrations on hosts without a shell. The dashboard says when email is off or failing.
 - A store in a folder: `APP_ADDRESS` can include it (`https://www.example.com/shop`).
 - Plugins can add payment providers. A plugin returns provider objects from `paymentProviders()` (the same
   `PouchPaymentProvider` interface as Stripe and PayPal, plus refunds and capturing if it supports them); once the

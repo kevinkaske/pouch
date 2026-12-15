@@ -37,6 +37,8 @@ class AdminDashboardController extends AdminController{
 		$this->db->orderBy('id', 'asc');
 		$this->values['disputed_orders'] = $this->db->get('orders', 20, array('number'));
 		$this->values['returns_to_review'] = PouchReturns::countOpen($this->db);
+		$this->values['email_off'] = $this->config['env'] !== 'dev' && !PouchMail::isConfigured($this->config);
+		$this->values['failing_emails'] = PouchMail::failing($this->db);
 		$this->values['undelivered_gift_cards'] = PouchRoles::can($this->admin['role'], 'admin_gift_cards', 'index')
 			? count(PouchGiftCards::undelivered($this->db, $this->config)) : 0;
 		$this->title('Dashboard');

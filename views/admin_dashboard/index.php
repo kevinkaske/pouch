@@ -24,6 +24,12 @@
 	<p class="notice-box"><strong><?php echo (int)$view_data['returns_to_review']; ?> return <?php echo $view_data['returns_to_review'] === 1 ? 'request is' : 'requests are'; ?> waiting for you.</strong> <a href="<?php echo appUrl('/admin/returns?status=requested'); ?>">Review returns</a></p>
 <?php } ?>
 
+<?php if($view_data['email_off']){ ?>
+	<p class="notice-box"><strong>Email isn't set up.</strong> Customers won't get order emails, and can't sign in, until <code>MAIL_DSN</code> and <code>MAIL_FROM</code> are set in the server's .env file.</p>
+<?php }elseif($view_data['failing_emails'] > 0){ ?>
+	<p class="notice-box"><strong><?php echo (int)$view_data['failing_emails']; ?> <?php echo $view_data['failing_emails'] === 1 ? 'email' : 'emails'; ?> from the last day couldn't be sent.</strong> Customers sign in by email, so check the email service if this keeps growing. Store owners can send a test from Settings.</p>
+<?php } ?>
+
 <?php if($view_data['undelivered_gift_cards'] > 0){ ?>
 	<p class="notice-box"><strong><?php echo (int)$view_data['undelivered_gift_cards']; ?> gift card <?php echo $view_data['undelivered_gift_cards'] === 1 ? 'email' : 'emails'; ?> couldn't be sent.</strong> <a href="<?php echo appUrl('/admin/gift-cards'); ?>">See which gift cards</a></p>
 <?php } ?>
