@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "afeee658871d117f550bf529073ae248",
+    "content-hash": "27a99a4890ad8276ca3dd96801832e07",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -795,21 +795,22 @@
         },
         {
             "name": "kevinkaske/pooch_passwordless",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/pooch_passwordless.git",
-                "reference": "b1495cfc3c7385d655003db43d882c2ea683c445"
+                "reference": "03e6ae119a72442d3b78f3994f980a8ffa0e3655"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/pooch_passwordless/zipball/b1495cfc3c7385d655003db43d882c2ea683c445",
-                "reference": "b1495cfc3c7385d655003db43d882c2ea683c445",
+                "url": "https://api.github.com/repos/kevinkaske/pooch_passwordless/zipball/03e6ae119a72442d3b78f3994f980a8ffa0e3655",
+                "reference": "03e6ae119a72442d3b78f3994f980a8ffa0e3655",
                 "shasum": ""
             },
             "require": {
                 "ext-mbstring": "*",
-                "kevinkaske/pooch": "^1.6",
+                "kevinkaske/pooch": "^1.9.3",
+                "kevinkaske/pooch_signin": "^0.1",
                 "php": ">=8.3"
             },
             "require-dev": {
@@ -817,20 +818,14 @@
             },
             "type": "library",
             "autoload": {
+                "files": [
+                    "src/register.php"
+                ],
                 "psr-4": {
                     "PoochPasswordless\\": "src/"
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "PoochPasswordless\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "phpunit"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -839,12 +834,57 @@
                     "name": "Kevin Kaske"
                 }
             ],
-            "description": "Passwordless sign-in for Pooch apps: one-time email links, stored hashed, with expiry and request limits.",
+            "description": "Email link sign-in for Pooch apps, as a pooch_signin method: one-time links, stored hashed, with expiry and request limits.",
             "support": {
-                "source": "https://github.com/kevinkaske/pooch_passwordless/tree/v0.1.0",
-                "issues": "https://github.com/kevinkaske/pooch_passwordless/issues"
+                "issues": "https://github.com/kevinkaske/pooch_passwordless/issues",
+                "source": "https://github.com/kevinkaske/pooch_passwordless/tree/v0.2.0"
             },
-            "time": "2026-12-15T07:01:58+00:00"
+            "time": "2026-12-15T07:46:54+00:00",
+            "published-time": "2026-12-15T07:46:58+00:00"
+        },
+        {
+            "name": "kevinkaske/pooch_signin",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/kevinkaske/pooch_signin.git",
+                "reference": "3715e4aab3928003157c01e20e64b231eb11b941"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/kevinkaske/pooch_signin/zipball/3715e4aab3928003157c01e20e64b231eb11b941",
+                "reference": "3715e4aab3928003157c01e20e64b231eb11b941",
+                "shasum": ""
+            },
+            "require": {
+                "kevinkaske/pooch": "^1.9.3",
+                "php": ">=8.3"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.4"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "PoochSignin\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Kevin Kaske"
+                }
+            ],
+            "description": "Sign-in for Pooch apps: accounts that any number of sign-in methods (Google, passwords, email links...) can share",
+            "support": {
+                "issues": "https://github.com/kevinkaske/pooch_signin/issues",
+                "source": "https://github.com/kevinkaske/pooch_signin/tree/v0.1.0"
+            },
+            "time": "2026-12-15T07:44:51+00:00",
+            "published-time": "2026-12-15T07:46:07+00:00"
         },
         {
             "name": "league/container",
