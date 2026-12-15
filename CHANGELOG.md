@@ -25,7 +25,7 @@ each release says how to upgrade.
   off no longer stays "sending" forever. Email subjects made too long by product, customer or store names are shortened.
 - Requires pooch_images 0.2 (`composer update`; no migration): cut-short GIFs are refused, GIFs are saved without
   comments and hidden data, and Pooch 1.9.3, where a database query that fails no longer breaks the ones after it.
-- Customer sign-in links are now handled by [pooch_passwordless](https://github.com/kevinkaske/pooch_passwordless)
+- Customer sign-in links are now handled by [pooch_signin_passwordless](https://github.com/kevinkaske/pooch_signin_passwordless)
   (`composer install` and `vendor/bin/phinx migrate`; links sent before the update stop working). Requests sent at the
   same moment can't get past the hourly limit, and the confirm page says which email is signing in.
 - Plugins can save a value once with `$context->stateOnce()`, so two requests at once agree on it.

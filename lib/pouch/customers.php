@@ -24,7 +24,7 @@ final class PouchCustomers{
 		return array($email, null);
 	}
 
-	//One-time sign-in links, kept by kevinkaske/pooch_passwordless
+	//One-time sign-in links, kept by kevinkaske/pooch_signin_passwordless
 	public static function links($db){
 		return new PoochPasswordless\Links($db, array('passwordless' => array(
 			'table' => 'customer_sign_in_links',

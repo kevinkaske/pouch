@@ -18,7 +18,7 @@
         "kevinkaske/pooch": "^1.9.3",
         "kevinkaske/pooch_images": "^0.2",
         "kevinkaske/pooch_mail": "^0.3",
-        "kevinkaske/pooch_passwordless": "^0.2",
+        "kevinkaske/pooch_signin_passwordless": "^0.2.1",
         "stripe/stripe-php": "^23.1",
         "symfony/mailer": "^8.2",
         "thingengineer/mysqli-database-class": "dev-master#5db63a6888439a00b4a9bacc21cbd0e24f9ac113"

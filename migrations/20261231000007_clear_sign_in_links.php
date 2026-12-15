@@ -1,7 +1,7 @@
 <?php
 use Phinx\Migration\AbstractMigration;
 
-//Sign-in links' times are now UTC (pooch_passwordless) instead of the store's
+//Sign-in links' times are now UTC (pooch_signin_passwordless) instead of the store's
 //time zone. Links last 30 minutes, so waiting ones are dropped, not converted.
 final class ClearSignInLinks extends AbstractMigration{
 	public function up(): void{
