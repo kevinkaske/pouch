@@ -24,67 +24,40 @@ final class PouchCustomers{
 		return array($email, null);
 	}
 
+	//One-time sign-in links, kept by kevinkaske/pooch_passwordless
+	public static function links($db){
+		return new PoochPasswordless\Links($db, array('passwordless' => array(
+			'table' => 'customer_sign_in_links',
+			'link_minutes' => self::LINK_MINUTES,
+			'links_per_hour' => self::LINKS_PER_HOUR,
+			'links_per_ip_per_hour' => self::LINKS_PER_ADDRESS_PER_HOUR,
+		)));
+	}
+
 	//A new sign-in link token for this email, or null after too many requests in
 	//the last hour. Only the token's hash is stored.
 	public static function createLink($db, $email, $ip = null){
-		$email = self::normalizeEmail($email);
-		$since = date('Y-m-d H:i:s', time() - 3600);
-		$db->where('email', $email);
-		$db->where('created_at', $since, '>=');
-		if((int)$db->getValue('customer_sign_in_links', 'COUNT(*)') >= self::LINKS_PER_HOUR){
-			return null;
-		}
-		if($ip !== null && $ip !== ''){
-			$db->where('ip_address', (string)$ip);
-			$db->where('created_at', $since, '>=');
-			if((int)$db->getValue('customer_sign_in_links', 'COUNT(*)') >= self::LINKS_PER_ADDRESS_PER_HOUR){
-				return null;
-			}
-		}
-		$token = bin2hex(random_bytes(32));
-		$db->insert('customer_sign_in_links', array(
-			'email' => $email,
-			'ip_address' => $ip !== null && $ip !== '' ? mb_substr((string)$ip, 0, 45) : null,
-			'token_hash' => hash('sha256', $token),
-			'expires_at' => date('Y-m-d H:i:s', time() + 60 * self::LINK_MINUTES),
-			'created_at' => date('Y-m-d H:i:s'),
-		));
-		return $token;
+		return self::links($db)->create((string)$email, $ip === null ? null : (string)$ip);
 	}
 
-	//Whether a token is one that would sign someone in, without using it up
-	public static function linkIsValid($db, $token){
-		return self::findLink($db, $token) !== null;
+	//The email a token would sign in, without using it up, or null
+	public static function linkEmail($db, $token){
+		return self::links($db)->email($token);
 	}
 
 	//Uses up a sign-in link. Returns the customer it signs in (made if new, with
 	//past orders under that email linked), or null if the link is invalid,
 	//expired or already used. Every link for that email stops working.
 	public static function useLink($db, $token){
-		$link = self::findLink($db, $token);
-		if($link === null){
+		$email = self::links($db)->consume($token);
+		if($email === null){
 			return null;
 		}
-		$db->where('email', $link['email']);
-		$db->delete('customer_sign_in_links');
-		//Two tabs could use the same link at once; only the one that deleted it signs in
-		if($db->count < 1){
-			return null;
-		}
-		$customer = self::findOrCreate($db, $link['email']);
+		$customer = self::findOrCreate($db, $email);
 		$db->where('id', $customer['id']);
 		$db->update('customers', array('last_sign_in_at' => date('Y-m-d H:i:s')));
 		self::linkOrders($db, $customer);
 		return $customer;
-	}
-
-	private static function findLink($db, $token){
-		if(!is_string($token) || preg_match('/^[a-f0-9]{64}$/', $token) !== 1){
-			return null;
-		}
-		$db->where('token_hash', hash('sha256', $token));
-		$db->where('expires_at', date('Y-m-d H:i:s'), '>');
-		return $db->getOne('customer_sign_in_links') ?: null;
 	}
 
 	public static function findOrCreate($db, $email){
@@ -155,8 +128,7 @@ final class PouchCustomers{
 	//linked to it.
 	public static function delete($db, array $customer){
 		PouchCartReminders::deleteFor($db, $customer['email']);
-		$db->where('email', self::normalizeEmail($customer['email']));
-		$db->delete('customer_sign_in_links');
+		self::links($db)->forget($customer['email']);
 		$db->where('id', $customer['id']);
 		$db->delete('customers');
 	}

@@ -9,9 +9,7 @@ class PruneLoginAttemptsJob extends ApplicationController{
 		$this->db->delete('login_attempts');
 		$attempts = $this->db->count;
 		//Links last an hour at most, so a day-old one is no use to anyone
-		$this->db->where('created_at', $day_ago, '<');
-		$this->db->delete('customer_sign_in_links');
-		$links = $this->db->count;
+		$links = PouchCustomers::links($this->db)->prune();
 		$this->db->where('created_at', $day_ago, '<');
 		$this->db->delete('password_resets');
 		$links += $this->db->count;

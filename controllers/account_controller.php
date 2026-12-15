@@ -46,7 +46,7 @@ class AccountController extends ApplicationController{
 	function verify(){
 		$this->privatePage();
 		$this->values['token'] = $this->id;
-		$this->values['valid'] = PouchCustomers::linkIsValid($this->db, $this->id);
+		$this->values['email'] = PouchCustomers::linkEmail($this->db, $this->id);
 		$this->title('Sign in');
 	}
 

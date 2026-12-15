@@ -17,13 +17,13 @@ final class CustomersTest extends DatabaseTestCase{
 		$this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $token);
 		$this->db->where('email', 'pat@example.com');
 		$this->assertSame(hash('sha256', $token), $this->db->getValue('customer_sign_in_links', 'token_hash'), 'only the hash is stored');
-		$this->assertTrue(PouchCustomers::linkIsValid($this->db, $token));
+		$this->assertSame('pat@example.com', PouchCustomers::linkEmail($this->db, $token));
 		$this->assertSame(0, (int)$this->db->getValue('customers', 'COUNT(*)'), 'no account until the link is used');
 
 		$customer = PouchCustomers::useLink($this->db, $token);
 		$this->assertSame('pat@example.com', $customer['email']);
 		$this->assertNull(PouchCustomers::useLink($this->db, $token), 'a link works once');
-		$this->assertFalse(PouchCustomers::linkIsValid($this->db, $token));
+		$this->assertNull(PouchCustomers::linkEmail($this->db, $token));
 
 		$orders = PouchCustomers::orders($this->db, $customer);
 		$this->assertSame(array((int)$guest_order['id']), array_map('intval', array_column($orders, 'id')), 'past orders with the same email join the account');
@@ -37,7 +37,7 @@ final class CustomersTest extends DatabaseTestCase{
 
 	public function testLinksExpireAndAreLimited(): void{
 		$token = PouchCustomers::createLink($this->db, 'sam@example.com');
-		$this->db->rawQuery('UPDATE customer_sign_in_links SET expires_at = ?', array(date('Y-m-d H:i:s', time() - 1)));
+		$this->db->rawQuery('UPDATE customer_sign_in_links SET expires_at = ?', array(gmdate('Y-m-d H:i:s', time() - 1)));
 		$this->assertNull(PouchCustomers::useLink($this->db, $token));
 		$this->assertNull(PouchCustomers::useLink($this->db, 'not-a-token'));
 		$this->assertNull(PouchCustomers::useLink($this->db, str_repeat('a', 64)));

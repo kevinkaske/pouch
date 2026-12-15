@@ -1,7 +1,7 @@
 <div class="account-narrow">
 	<h1>Sign in</h1>
-	<?php if($view_data['valid']){ ?>
-		<p>Sign in to <?php echo h($application_data['settings']['store_name']); ?> on this device?</p>
+	<?php if($view_data['email'] !== null){ ?>
+		<p>Sign in to <?php echo h($application_data['settings']['store_name']); ?> as <strong><?php echo h($view_data['email']); ?></strong> on this device?</p>
 		<form method="post" action="<?php echo appUrl('/account/confirm/'.$view_data['token']); ?>">
 			<?php echo csrfField(); ?>
 			<button class="button" type="submit">Sign in</button>
