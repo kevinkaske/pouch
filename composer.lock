@@ -598,16 +598,16 @@
         },
         {
             "name": "kevinkaske/flash",
-            "version": "v1.1.0",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/flash.git",
-                "reference": "ca6233db82727d7417e1320346904df433ab860c"
+                "reference": "5506a6d9928a5cadc61d523029e918ca6bf68a03"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/flash/zipball/ca6233db82727d7417e1320346904df433ab860c",
-                "reference": "ca6233db82727d7417e1320346904df433ab860c",
+                "url": "https://api.github.com/repos/kevinkaske/flash/zipball/5506a6d9928a5cadc61d523029e918ca6bf68a03",
+                "reference": "5506a6d9928a5cadc61d523029e918ca6bf68a03",
                 "shasum": ""
             },
             "require": {
@@ -632,10 +632,10 @@
             "description": "A simple library to give you flash message support via the $_SESSION superglobal array",
             "support": {
                 "issues": "https://github.com/kevinkaske/flash/issues",
-                "source": "https://github.com/kevinkaske/flash/tree/v1.1.0"
+                "source": "https://github.com/kevinkaske/flash/tree/v1.2.0"
             },
-            "time": "2026-12-07T23:25:07+00:00",
-            "published-time": "2026-12-07T23:37:07+00:00"
+            "time": "2026-12-15T03:36:09+00:00",
+            "published-time": "2026-12-15T03:36:13+00:00"
         },
         {
             "name": "kevinkaske/pooch",
