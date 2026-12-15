@@ -30,6 +30,7 @@
   <nav class="wrap local" aria-label="Pouch">
     <a href="./"><img width="138" src="assets/pouch-logo.svg" alt="Pouch home"></a>
     <a href="#tour">Product tour</a>
+    <a href="#plugins">Plugins</a>
     <a href="#faq">FAQ</a>
     <a href="https://github.com/kevinkaske/pouch#readme">Docs ↗</a>
   </nav>
@@ -68,6 +69,38 @@
       </div>
     </div>
   </section>
+  <section class="wrap plugins" id="plugins" aria-labelledby="plugins-title">
+    <p class="label">Plugins</p>
+    <h2 id="plugins-title">Connect your store.</h2>
+    <p class="intro">Store owners can enable separately installed plugins under <strong>Admin → Plugins</strong>.</p>
+    <div class="plugin-list">
+      <article id="shipstation">
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7 12 2l9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5v4"/>
+          </svg>
+          ShipStation
+        </h3>
+        <p>Connect Pouch as a Custom Store in ShipStation to import paid orders that need shipping.</p>
+        <p>Create a label in ShipStation and Pouch marks the order fulfilled, saves the carrier and tracking number, and adds a tracking link for supported carriers. You can turn off the shipping email if ShipStation already sends one.</p>
+        <a href="https://github.com/kevinkaske/pouch_shipstation#install">ShipStation setup guide <span aria-hidden="true">↗</span></a>
+      </article>
+      <article id="square">
+        <h3>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="2"/>
+            <path d="M2 10h20M6 15h4"/>
+          </svg>
+          Square
+        </h3>
+        <p>Enable Square under <strong>Settings → Payment</strong> to let shoppers pay on Square’s hosted checkout page.</p>
+        <p>Issue full or partial refunds from Pouch. Refunds made in Square also appear on the order in Pouch.</p>
+        <p class="testing">Testing has used a simulated API. Payments in Square’s sandbox remain unverified.</p>
+        <a href="https://github.com/kevinkaske/pouch_square#install">Square setup guide <span aria-hidden="true">↗</span></a>
+      </article>
+    </div>
+    <p>Developers can <a href="https://github.com/kevinkaske/pouch/blob/main/docs/PLUGINS.md">build a plugin</a> to respond to store events, handle requests from other services, or add a payment provider.</p>
+  </section>
   <section class="wrap info" id="faq">
     <div><p class="label">FAQ</p><h2>Before you install.</h2></div>
     <div>
@@ -75,8 +108,7 @@
         <summary>Can I take online payments?</summary>
         <p>Yes. Pouch includes <a href="https://github.com/kevinkaske/pouch#payments">Stripe Checkout and PayPal Checkout</a>. Enable one or both under <strong>Settings → Payment</strong>. Shoppers choose from the options you enable.</p>
         <p>Shoppers pay on Stripe’s or PayPal’s hosted page, so card details never reach your server. Pouch marks the order paid when the provider confirms payment.</p>
-        <p>The separate <a href="https://github.com/kevinkaske/pouch_square">Square plugin</a> adds Square’s hosted checkout and supports full and partial refunds from Pouch. So far, testing has used a simulated API. Payments in Square’s sandbox remain unverified.</p>
-        <p>Developers can <a href="https://github.com/kevinkaske/pouch/blob/main/docs/PLUGINS.md#payment-providers">add other payment providers through plugins</a>. Once a plugin is active and configured, the store owner can enable its provider under <strong>Settings → Payment</strong>.</p>
+        <p>For additional payment options, see <a href="#plugins">Plugins</a>.</p>
         <p>With no online provider enabled, Pouch defaults to manual payment. You collect payment yourself and mark the order paid.</p>
       </details>
       <details>
@@ -93,8 +125,8 @@
       </details>
       <details>
         <summary>How do I issue a refund?</summary>
-        <p>Owners and managers can refund all or part of a paid order from its order page. You can issue store credit on a gift card or refund a payment through Stripe, PayPal, or the Square plugin. For other providers, refund support depends on the plugin. For manual payments, pay the customer back yourself and record the refund in Pouch. Cancelling an order alone doesn’t refund it.</p>
-        <p>You can mark items as returned and put them back in stock. Pouch also records refunds issued directly in Stripe, PayPal, or Square when the corresponding provider is active.</p>
+        <p>Owners and managers can refund all or part of a paid order from its order page. You can issue store credit on a gift card or refund a payment through Stripe or PayPal. For other providers, refund support depends on the plugin. For manual payments, pay the customer back yourself and record the refund in Pouch. Cancelling an order alone doesn’t refund it.</p>
+        <p>You can mark items as returned and put them back in stock. Pouch also records refunds issued directly in Stripe or PayPal when the corresponding provider is active.</p>
       </details>
       <details>
         <summary>Can I sell gift cards in my store?</summary>
@@ -121,11 +153,6 @@
         <summary>Can I set shipping rates by destination and weight?</summary>
         <p>Yes. Group countries, US states, Canadian provinces, or Australian states into shipping zones. Set rates such as Standard and Express for each zone, with an optional free-shipping threshold and order weight range for each rate.</p>
         <p>Enter product and variant weights in your store’s unit (lb, oz, kg, or g). Checkout shows only the rates that match the shopper’s address and the combined weight of the physical items.</p>
-      </details>
-      <details>
-        <summary>Does Pouch work with ShipStation?</summary>
-        <p>Yes. The <a href="https://github.com/kevinkaske/pouch_shipstation">ShipStation plugin</a> is available separately. To install it, clone its repository into <code>plugins/shipstation</code>. Store owners can enable it under <strong>Admin → Plugins</strong> and connect Pouch as a Custom Store in ShipStation.</p>
-        <p>ShipStation imports paid orders that need shipping. When you create a label in ShipStation, Pouch marks the order fulfilled, records the carrier and tracking number, and adds a tracking link for supported carriers. You can turn off the shipping email if you prefer.</p>
       </details>
       <details>
         <summary>Can I set different tax rates for different products?</summary>
@@ -190,8 +217,7 @@
       </details>
       <details>
         <summary>Can I connect Pouch to my other tools?</summary>
-        <p>Developers can <a href="https://github.com/kevinkaske/pouch/blob/main/docs/PLUGINS.md">build plugins</a> that respond to store events, handle requests from other services, and provide settings for store owners.</p>
-        <p>Developers can also use the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/API.md">JSON API and signed webhooks</a> to connect a point-of-sale system or marketplace. When your integration sends an order, Pouch updates stock. Including the original order ID prevents duplicate sales if the integration retries.</p>
+        <p>Developers can use the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/API.md">JSON API and signed webhooks</a> to connect a point-of-sale system or marketplace. When your integration sends an order, Pouch updates stock. Including the original order ID prevents duplicate sales if the integration retries.</p>
         <p>Store owners create read-only or read-and-write keys in Admin → API. Each key allows 120 requests per minute by default. Write access supports the following tasks.</p>
         <ul>
           <li>Manage products, categories, options, variants, images, and stock.</li>

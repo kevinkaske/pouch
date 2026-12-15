@@ -41,6 +41,24 @@ h2 { font-size: clamp(2.3rem, 4vw, 3.5rem) }
 .choices [aria-current], .choices a:hover { border-color: var(--blue); background: #ffffff85 }
 figure img { width: 100%; aspect-ratio: 1440/900; object-fit: cover; object-position: top; border-radius: 10px; box-shadow: 0 10px 30px #203d3215 }
 figcaption { margin-top: 16px; font-size: .88rem; text-align: center }
+.plugins { padding-block: 72px; border-bottom: 1px solid var(--line) }
+.plugins .intro { max-width: 65ch }
+.plugins a { color: var(--deep); font-weight: 650 }
+.plugin-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-bottom: 24px }
+.plugin-list article {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: clamp(20px, 3vw, 36px);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: white;
+    color: var(--muted);
+}
+.plugin-list h3 { display: flex; align-items: center; gap: 12px; margin: 0; font: 400 2rem Georgia, serif; color: var(--deep) }
+.plugin-list svg { width: 32px; fill: none; stroke: var(--blue); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round }
+.plugin-list a { margin-top: auto; align-self: start }
+.testing { padding-left: 12px; border-left: 3px solid #b45336; font-size: .9rem }
 .info { align-items: start; padding-block: 88px; gap: 32px; grid-template-columns: 2fr 3fr }
 details { border-top: 1px solid var(--line); padding-block: 18px }
 summary { cursor: pointer; font-weight: 650; font-size: 1.1rem }
@@ -60,13 +78,18 @@ details p { margin-top: 12px; color: var(--muted) }
     .local a { font-size: .8rem }
     h1 { font-size: clamp(2.6rem, 12vw, 4.25rem) }
     .intro { font-size: 1.05rem }
-    .hero, .info, #tour { padding-block: 42px }
+    .plugin-list { grid-template-columns: 100% }
+    .hero, .info, #tour, .plugins { padding-block: 42px }
     .choices { display: grid; grid-template-columns: 1fr 1fr }
     .choices a { padding: 10px; font-size: .85rem }
     .choices strong { font-size: 1rem }
 }
 @media (max-width: 671px) {
     .cedar-header .wrap .cedar-brand { max-width: 65% }
+}
+@media (max-width: 415px) {
+    .local { justify-content: space-between; padding-block: 12px; gap: 8px }
+    .local a:first-child { width: 100%; margin: 0 }
 }
 @media (max-width: 365px) {
     .local img { width: 84px }
