@@ -277,10 +277,6 @@ final class PouchOrders{
 			$db->commit();
 		}catch(Throwable $e){
 			$db->rollback();
-			if($e instanceof mysqli_sql_exception){
-				//MysqliDb keeps a failed query's parts; a raw query clears them
-				$db->rawQuery('SELECT 1');
-			}
 			throw $e;
 		}
 

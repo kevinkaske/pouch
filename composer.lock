@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "79f9bf6ef4b8ba40fea95685482d4a73",
+    "content-hash": "448b5f5acf25a2accf123a9e19d68a9a",
     "packages": [
         {
             "name": "cakephp/chronos",
@@ -639,16 +639,16 @@
         },
         {
             "name": "kevinkaske/pooch",
-            "version": "v1.9.0",
+            "version": "v1.9.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/pooch.git",
-                "reference": "f5d73962a3765b2dda01b198343fb40009cbbbf8"
+                "reference": "b45da1ee07ef958d31e618c3e48c7dd3d70d4704"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/pooch/zipball/f5d73962a3765b2dda01b198343fb40009cbbbf8",
-                "reference": "f5d73962a3765b2dda01b198343fb40009cbbbf8",
+                "url": "https://api.github.com/repos/kevinkaske/pooch/zipball/b45da1ee07ef958d31e618c3e48c7dd3d70d4704",
+                "reference": "b45da1ee07ef958d31e618c3e48c7dd3d70d4704",
                 "shasum": ""
             },
             "require": {
@@ -693,23 +693,23 @@
             "description": "A simple lightweight MVC PHP framework",
             "support": {
                 "issues": "https://github.com/kevinkaske/pooch/issues",
-                "source": "https://github.com/kevinkaske/pooch/tree/v1.9.0"
+                "source": "https://github.com/kevinkaske/pooch/tree/v1.9.3"
             },
-            "time": "2026-12-14T03:20:19+00:00",
-            "published-time": "2026-12-14T03:20:24+00:00"
+            "time": "2026-12-15T03:06:35+00:00",
+            "published-time": "2026-12-15T03:06:40+00:00"
         },
         {
             "name": "kevinkaske/pooch_images",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/kevinkaske/pooch_images.git",
-                "reference": "88e366c09a4d2852259390b3bdd96aa55dd00022"
+                "reference": "2de8b14169a3fe6516de97b9ad3a9a98bfe62268"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/kevinkaske/pooch_images/zipball/88e366c09a4d2852259390b3bdd96aa55dd00022",
-                "reference": "88e366c09a4d2852259390b3bdd96aa55dd00022",
+                "url": "https://api.github.com/repos/kevinkaske/pooch_images/zipball/2de8b14169a3fe6516de97b9ad3a9a98bfe62268",
+                "reference": "2de8b14169a3fe6516de97b9ad3a9a98bfe62268",
                 "shasum": ""
             },
             "require": {
@@ -742,10 +742,10 @@
             "description": "Image uploads for Pooch apps: checked by content, saved under random names, with resized copies and srcset helpers.",
             "support": {
                 "issues": "https://github.com/kevinkaske/pooch_images/issues",
-                "source": "https://github.com/kevinkaske/pooch_images/tree/v0.1.0"
+                "source": "https://github.com/kevinkaske/pooch_images/tree/v0.2.0"
             },
-            "time": "2026-12-12T21:47:10+00:00",
-            "published-time": "2026-12-12T21:50:57+00:00"
+            "time": "2026-12-15T03:39:05+00:00",
+            "published-time": "2026-12-15T03:39:10+00:00"
         },
         {
             "name": "kevinkaske/pooch_mail",
