@@ -30,8 +30,15 @@ interface PouchPaymentProvider{
 	//  'amount_cents' => int, 'currency' => 'USD'
 	//), or for a refund made in the provider's own dashboard array(
 	//  'type' => 'refunded', 'payment_reference' => the payment's id,
-	//  'refunded_cents' => everything refunded on it so far, 'reference' => the refund's id or null
-	//). Throws PouchPaymentException when the webhook can't be trusted.
+	//  'refunded_cents' => everything refunded on it so far, 'reference' => the refund's id or null,
+	//  and better, when the provider says: 'refund_cents' => this refund alone (matched by
+	//  its 'reference', so refunds Pouch sent aren't counted twice), and 'for_store' => true
+	//  when the payment is known to be the store's (so the webhook is asked for again if
+	//  Pouch hasn't recorded the payment yet)
+	//), or when a refund the provider accepted fails later array(
+	//  'type' => 'refund_failed', 'payment_reference' => the payment's id, 'reference' => the refund's id
+	//). Throws PouchPaymentException when the webhook can't be trusted, and
+	//PouchPaymentUnknownException when it couldn't be read now (the provider should send it again).
 	public function readWebhook(string $payload, array $server): ?array;
 
 	//A link to the payment in the provider's dashboard, or null
@@ -240,7 +247,12 @@ final class PouchPayments{
 	//just paid (so the caller can send emails), otherwise null.
 	public static function handle($db, PouchPaymentProvider $provider, array $event){
 		if($event['type'] === 'refunded'){
-			PouchRefunds::recordFromProvider($db, $provider, $event['payment_reference'], $event['refunded_cents'], $event['reference']);
+			PouchRefunds::recordFromProvider($db, $provider, $event['payment_reference'], $event['refunded_cents'] ?? null, $event['reference'] ?? null,
+				isset($event['refund_cents']) ? (int)$event['refund_cents'] : null, !empty($event['for_store']));
+			return null;
+		}
+		if($event['type'] === 'refund_failed'){
+			PouchRefunds::failedAtProvider($db, $provider, $event['payment_reference'], $event['reference']);
 			return null;
 		}
 		$db->where('id', (int)$event['order_id']);

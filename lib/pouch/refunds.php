@@ -372,17 +372,50 @@ final class PouchRefunds{
 		return $sent;
 	}
 
-	//Records a refund made in the provider's own dashboard, from its webhook.
-	//$refunded_total_cents is everything refunded on that payment so far.
-	public static function recordFromProvider($db, PouchPaymentProvider $provider, $payment_reference, $refunded_total_cents, $reference = null){
+	//A refund made in the provider's own dashboard, from its webhook. With the
+	//refund's own id and amount ($refund_cents), it's matched by id: one Pouch
+	//sent is marked done, and one Pouch doesn't know is added. Without them, only
+	//the payment's refunded total is known, and whatever Pouch doesn't count yet
+	//is added. $for_store says the provider knows the payment is the store's, so
+	//when Pouch hasn't recorded it on an order yet, or one of Pouch's own refunds
+	//on it is still being sent, PouchPaymentUnknownException asks for the webhook
+	//again later. Returns the new refund's id, or null.
+	public static function recordFromProvider($db, PouchPaymentProvider $provider, $payment_reference, $refunded_total_cents, $reference = null, $refund_cents = null, $for_store = false){
+		$by_id = $refund_cents !== null && $reference !== null && $reference !== '';
 		$db->startTransaction();
 		try{
 			$rows = $db->rawQuery('SELECT * FROM orders WHERE payment_method = ? AND payment_reference = ? FOR UPDATE', array($provider->id(), (string)$payment_reference));
 			$order = $rows[0] ?? null;
+			if($order === null){
+				$db->rollback();
+				if($for_store){
+					throw new PouchPaymentUnknownException('The payment '.$payment_reference.' isn\'t recorded on its order yet.');
+				}
+				return null;
+			}
+			if($by_id){
+				$known = $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference = ? FOR UPDATE', array((int)$order['id'], $provider->id(), (string)$reference));
+				if(!isset($known[0])){
+					//Marked as made by hand (see resolve) before the provider's answer came
+					$known = $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference IS NULL AND status = ? AND amount_cents = ? ORDER BY id LIMIT 1 FOR UPDATE', array((int)$order['id'], $provider->id(), 'succeeded', (int)$refund_cents));
+				}
+				if(isset($known[0])){
+					$db->where('id', (int)$known[0]['id']);
+					$db->update('refunds', array('status' => $known[0]['status'] === 'pending' ? 'succeeded' : $known[0]['status'], 'provider_reference' => (string)$reference));
+					$db->commit();
+					return null;
+				}
+				$sending = (int)$db->rawQueryValue('SELECT COUNT(*) FROM refunds WHERE order_id = ? AND method = ? AND status = ? AND provider_reference IS NULL LIMIT 1', array((int)$order['id'], $provider->id(), 'pending'));
+				if($sending > 0){
+					$db->rollback();
+					throw new PouchPaymentUnknownException('A refund on order '.$order['number'].' is still being sent to '.$provider->name().'.');
+				}
+			}
 			//Store credit isn't the provider's to know about
-			$counted = $order ? self::countedTotal($db, $order['id'], false) : 0;
+			$counted = self::countedTotal($db, $order['id'], false);
 			//Only what Pouch doesn't know about yet, and never more than the provider was paid
-			$extra = $order ? min((int)$refunded_total_cents - $counted, PouchOrders::due($order) - $counted, self::remaining($order)) : 0;
+			$wanted = $by_id ? (int)$refund_cents : (int)$refunded_total_cents - $counted;
+			$extra = min($wanted, PouchOrders::due($order) - $counted, self::remaining($order));
 			if($extra <= 0){
 				$db->rollback();
 				return null;
@@ -402,6 +435,34 @@ final class PouchRefunds{
 			throw $e;
 		}
 		return $refund_id;
+	}
+
+	//The provider says a refund it accepted (still pending) didn't go through
+	//after all: it stops counting, and the order says so. Returns true when this
+	//call recorded it.
+	public static function failedAtProvider($db, PouchPaymentProvider $provider, $payment_reference, $reference){
+		$db->startTransaction();
+		try{
+			$rows = $db->rawQuery('SELECT * FROM orders WHERE payment_method = ? AND payment_reference = ? FOR UPDATE', array($provider->id(), (string)$payment_reference));
+			$order = $rows[0] ?? null;
+			$refunds = $order === null ? array() : $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference = ? FOR UPDATE', array((int)$order['id'], $provider->id(), (string)$reference));
+			$refund = $refunds[0] ?? null;
+			if($refund === null || $refund['status'] !== 'pending'){
+				$db->rollback();
+				return false;
+			}
+			$db->where('id', (int)$refund['id']);
+			$db->update('refunds', array('status' => 'failed'));
+			$refunded = self::countedTotal($db, $order['id']);
+			$db->where('id', $order['id']);
+			$db->update('orders', array('refunded_cents' => $refunded, 'updated_at' => date('Y-m-d H:i:s')));
+			PouchOrders::addEvent($db, $order['id'], 'refund', $provider->name().' says the refund of '.PouchMoney::format((int)$refund['amount_cents'], $order['currency']).' ('.$reference.') didn\'t go through, so the money wasn\'t returned to the customer. Refund it again, or another way.');
+			$db->commit();
+			return true;
+		}catch(Throwable $e){
+			$db->rollback();
+			throw $e;
+		}
 	}
 
 	//Marks a refund done: saves the order's refunded total, puts returned items

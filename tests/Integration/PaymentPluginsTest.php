@@ -16,6 +16,7 @@ final class PaymentPluginsTest extends DatabaseTestCase{
 		require_once ROOT.'/tests/fixtures/plugins/demo-pay/plugin.php';
 		PouchTestDemoPayPlugin::$offer_reserved = false;
 		PouchTestDemoPayProvider::$refunds = array();
+		PouchTestDemoPayProvider::$refund_status = 'succeeded';
 		$this->error_log = ini_set('error_log', '/dev/null');
 	}
 
@@ -131,6 +132,61 @@ final class PaymentPluginsTest extends DatabaseTestCase{
 		$this->assertSame(array(null, null), PouchPayments::complete($this->db, $provider, $order, 'an-older-attempt'));
 		$this->assertCount(1, $provider->captured);
 		PouchPayments::$extra = array();
+	}
+
+	private function paidOrder(): array{
+		$this->turnOn();
+		$order = $this->order();
+		$provider = PouchPayments::provider('demopay', array());
+		PouchPayments::handle($this->db, $provider, array('type' => 'paid', 'order_id' => (int)$order['id'], 'reference' => 'x', 'payment_reference' => 'pay_1', 'amount_cents' => PouchOrders::due($order), 'currency' => $order['currency']));
+		$this->db->where('id', $order['id']);
+		return $this->db->getOne('orders');
+	}
+
+	private function refunded(int $id): int{
+		$this->db->where('id', $id);
+		return (int)$this->db->getValue('orders', 'refunded_cents');
+	}
+
+	public function testProviderRefundsAreMatchedByTheirId(): void{
+		$order = $this->paidOrder();
+		$provider = PouchPayments::provider('demopay', array());
+		PouchTestDemoPayProvider::$refund_status = 'pending';
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '5.00'));
+		list($refund_id) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+
+		//The provider finishes Pouch's own refund: not counted again
+		$done = array('type' => 'refunded', 'payment_reference' => 'pay_1', 'reference' => 'dpr_1', 'refund_cents' => 500, 'for_store' => true);
+		PouchPayments::handle($this->db, $provider, $done);
+		$this->db->where('id', $refund_id);
+		$this->assertSame('succeeded', $this->db->getValue('refunds', 'status'));
+		//One made in its dashboard is added, once
+		$dashboard = array('type' => 'refunded', 'payment_reference' => 'pay_1', 'reference' => 'dpr_9', 'refund_cents' => 300, 'refunded_cents' => 800, 'for_store' => true);
+		PouchPayments::handle($this->db, $provider, $dashboard);
+		PouchPayments::handle($this->db, $provider, $dashboard);
+		$this->assertSame(800, $this->refunded($order['id']));
+		//A payment that isn't recorded yet: asked for again
+		$this->expectException(PouchPaymentUnknownException::class);
+		PouchPayments::handle($this->db, $provider, array('payment_reference' => 'pay_unknown') + $dashboard);
+	}
+
+	public function testARefundTheProviderTurnsDownLaterStopsCounting(): void{
+		$order = $this->paidOrder();
+		$provider = PouchPayments::provider('demopay', array());
+		PouchTestDemoPayProvider::$refund_status = 'pending';
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '5.00'));
+		list($refund_id) = PouchRefunds::create($this->db, $order, $clean, null, $provider);
+		$this->assertSame(500, $this->refunded($order['id']));
+		$this->assertTrue(PouchRefunds::failedAtProvider($this->db, $provider, 'pay_1', 'dpr_1'));
+		$this->assertFalse(PouchRefunds::failedAtProvider($this->db, $provider, 'pay_1', 'dpr_1'), 'once');
+		$this->assertSame(0, $this->refunded($order['id']));
+
+		//A refund that already went through isn't undone
+		PouchTestDemoPayProvider::$refund_status = 'succeeded';
+		list($clean) = PouchRefunds::validate($this->db, $order, array('amount' => '2.00'));
+		PouchRefunds::create($this->db, $order, $clean, null, $provider);
+		$this->assertFalse(PouchRefunds::failedAtProvider($this->db, $provider, 'pay_1', 'dpr_2'));
+		$this->assertSame(200, $this->refunded($order['id']));
 	}
 
 	public function testAPluginThatFailsDoesntBreakCheckout(): void{

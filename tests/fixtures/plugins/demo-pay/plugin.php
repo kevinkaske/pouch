@@ -21,6 +21,7 @@ final class PouchTestDemoPayPlugin extends PouchPlugin{
 
 final class PouchTestDemoPayProvider implements PouchPaymentProvider, PouchRefundingProvider{
 	public static $refunds = array();
+	public static $refund_status = 'succeeded';
 
 	public function __construct(private string $secret, private string $id = 'demopay'){
 	}
@@ -53,6 +54,6 @@ final class PouchTestDemoPayProvider implements PouchPaymentProvider, PouchRefun
 
 	public function refund(string $payment_reference, int $amount_cents, string $idempotency_key): array{
 		self::$refunds[] = array($payment_reference, $amount_cents, $idempotency_key);
-		return array('reference' => 'dpr_'.count(self::$refunds), 'status' => 'succeeded');
+		return array('reference' => 'dpr_'.count(self::$refunds), 'status' => self::$refund_status);
 	}
 }

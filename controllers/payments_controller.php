@@ -15,6 +15,10 @@ class PaymentsController extends ApplicationController{
 		}
 		try{
 			$event = $provider->readWebhook((string)file_get_contents('php://input'), $_SERVER);
+		}catch(PouchPaymentUnknownException $e){
+			//Trusted, but it couldn't be read now (the provider didn't answer a lookup): send it again
+			error_log('Pouch: '.$e->getMessage());
+			$this->halt(503, json_encode(array('error' => 'Try again later.')));
 		}catch(PouchPaymentException $e){
 			error_log('Pouch: '.$e->getMessage());
 			$this->halt(400, json_encode(array('error' => 'Invalid webhook.')));

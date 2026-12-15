@@ -12,6 +12,10 @@ each release says how to upgrade.
   [Square](https://github.com/kevinkaske/pouch_square).
 - A capturing payment provider's return page works without the provider adding its reference to the address: the
   order's latest attempt is used.
+- Payment providers can match refunds by the provider's refund id (`refund_cents` on a `refunded` event), so a refund
+  made in the provider's dashboard is counted even while one of Pouch's is pending, and can report a refund that fails
+  later (`refund_failed`): it stops counting and the order's timeline says so. A webhook the provider couldn't be
+  asked about gets a 503, so it's sent again.
 - Security review fixes:
   - Admin sign-in also locks out guessing spread across many addresses (one email from any address) or many emails (one
     address on any email), at four times the usual limit. Run the new migration (`vendor/bin/phinx migrate`), which
