@@ -14,8 +14,11 @@ each release says how to upgrade.
   order's latest attempt is used.
 - Payment providers can match refunds by the provider's refund id (`refund_cents` on a `refunded` event), so a refund
   made in the provider's dashboard is counted even while one of Pouch's is pending, and can report a refund that fails
-  later (`refund_failed`): it stops counting and the order's timeline says so. A webhook the provider couldn't be
-  asked about gets a 503, so it's sent again.
+  later (`refund_failed`): it stops counting, any returned items stay returned, and the order's timeline says so.
+  Events that arrive before Pouch has saved the refund they're about are asked for again. A webhook the provider
+  couldn't be asked about gets a 503, so it's sent again.
+- A shopper is never sent to pay an order that was cancelled (by the payment check job, say) while their payment
+  was being started.
 - Security review fixes:
   - Admin sign-in also locks out guessing spread across many addresses (one email from any address) or many emails (one
     address on any email), at four times the usual limit. Run the new migration (`vendor/bin/phinx migrate`), which

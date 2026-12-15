@@ -190,6 +190,12 @@ final class PouchPayments{
 		$db->where('id', $order['id']);
 		$db->where('status', 'pending');
 		$db->update('orders', array('payment_reference' => $attempt['reference'], 'payment_started_at' => $now, 'updated_at' => $now));
+		//Paid or cancelled meanwhile (the check_payments job may have just cancelled
+		//it): don't send the shopper to pay it
+		$db->where('id', $order['id']);
+		if($db->getValue('orders', 'status') !== 'pending'){
+			throw new PouchPaymentException('This order can no longer be paid.');
+		}
 		return $attempt['url'];
 	}
 

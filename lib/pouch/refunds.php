@@ -395,10 +395,6 @@ final class PouchRefunds{
 			}
 			if($by_id){
 				$known = $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference = ? FOR UPDATE', array((int)$order['id'], $provider->id(), (string)$reference));
-				if(!isset($known[0])){
-					//Marked as made by hand (see resolve) before the provider's answer came
-					$known = $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference IS NULL AND status = ? AND amount_cents = ? ORDER BY id LIMIT 1 FOR UPDATE', array((int)$order['id'], $provider->id(), 'succeeded', (int)$refund_cents));
-				}
 				if(isset($known[0])){
 					$db->where('id', (int)$known[0]['id']);
 					$db->update('refunds', array('status' => $known[0]['status'] === 'pending' ? 'succeeded' : $known[0]['status'], 'provider_reference' => (string)$reference));
@@ -416,6 +412,12 @@ final class PouchRefunds{
 			//Only what Pouch doesn't know about yet, and never more than the provider was paid
 			$wanted = $by_id ? (int)$refund_cents : (int)$refunded_total_cents - $counted;
 			$extra = min($wanted, PouchOrders::due($order) - $counted, self::remaining($order));
+			if($by_id && $extra < $wanted && self::pendingAt($db, $order['id'], $provider) > 0){
+				//It doesn't fit beside a refund the provider hasn't finished, which may yet
+				//fail: wait for that one, rather than record this one short
+				$db->rollback();
+				throw new PouchPaymentUnknownException('A refund on order '.$order['number'].' is still pending with '.$provider->name().'.');
+			}
 			if($extra <= 0){
 				$db->rollback();
 				return null;
@@ -447,16 +449,37 @@ final class PouchRefunds{
 			$order = $rows[0] ?? null;
 			$refunds = $order === null ? array() : $db->rawQuery('SELECT * FROM refunds WHERE order_id = ? AND method = ? AND provider_reference = ? FOR UPDATE', array((int)$order['id'], $provider->id(), (string)$reference));
 			$refund = $refunds[0] ?? null;
+			if($refund === null && $order !== null && (int)$db->rawQueryValue('SELECT COUNT(*) FROM refunds WHERE order_id = ? AND method = ? AND status = ? AND provider_reference IS NULL LIMIT 1', array((int)$order['id'], $provider->id(), 'pending')) > 0){
+				//Perhaps one of Pouch's own, whose answer isn't saved yet: hear it again later
+				$db->rollback();
+				throw new PouchPaymentUnknownException('A refund on order '.$order['number'].' is still being sent to '.$provider->name().'.');
+			}
 			if($refund === null || $refund['status'] !== 'pending'){
 				$db->rollback();
 				return false;
 			}
 			$db->where('id', (int)$refund['id']);
 			$db->update('refunds', array('status' => 'failed'));
+			//The items still came back (and went back in stock): they stay returned, on a
+			//refund of nothing, so refunding the money again doesn't return them twice
+			if(count(self::items($db, $refund['id'])) > 0){
+				$kept = (int)$db->insert('refunds', array(
+					'order_id' => (int)$order['id'],
+					'amount_cents' => 0,
+					'method' => 'manual',
+					'status' => 'succeeded',
+					'reason' => 'Items returned for the refund '.$provider->name().' turned down.',
+					'restocked' => (int)$refund['restocked'],
+					'admin_user_id' => $refund['admin_user_id'],
+					'created_at' => date('Y-m-d H:i:s'),
+				));
+				$db->where('refund_id', (int)$refund['id']);
+				$db->update('refund_items', array('refund_id' => $kept));
+			}
 			$refunded = self::countedTotal($db, $order['id']);
 			$db->where('id', $order['id']);
 			$db->update('orders', array('refunded_cents' => $refunded, 'updated_at' => date('Y-m-d H:i:s')));
-			PouchOrders::addEvent($db, $order['id'], 'refund', $provider->name().' says the refund of '.PouchMoney::format((int)$refund['amount_cents'], $order['currency']).' ('.$reference.') didn\'t go through, so the money wasn\'t returned to the customer. Refund it again, or another way.');
+			PouchOrders::addEvent($db, $order['id'], 'refund', $provider->name().' says the refund of '.PouchMoney::format((int)$refund['amount_cents'], $order['currency']).' ('.$reference.') didn\'t go through, so the money wasn\'t returned to the customer. Refund it again, or another way. Any returned items stay returned.');
 			$db->commit();
 			return true;
 		}catch(Throwable $e){
@@ -572,6 +595,11 @@ final class PouchRefunds{
 
 	//Everything refunded on an order that counts; without store credit, only
 	//what went back to the original payment
+	//The provider's refunds on an order that it accepted but hasn't finished
+	private static function pendingAt($db, $order_id, PouchPaymentProvider $provider){
+		return (int)$db->rawQueryValue('SELECT COUNT(*) FROM refunds WHERE order_id = ? AND method = ? AND status = ? AND provider_reference IS NOT NULL LIMIT 1', array((int)$order_id, $provider->id(), 'pending'));
+	}
+
 	private static function countedTotal($db, $order_id, $with_store_credit = true){
 		return (int)$db->rawQueryValue('SELECT COALESCE(SUM(amount_cents), 0) FROM refunds WHERE order_id = ? AND status IN (\'pending\', \'succeeded\')'
 			.($with_store_credit ? '' : ' AND method <> \''.self::STORE_CREDIT.'\'').' LIMIT 1', array((int)$order_id));
