@@ -29,7 +29,7 @@ $tax_label = $t['tax_name'] !== null ? h($t['tax_name']).((int)$t['tax_rate_bps'
 		<tr class="grand"><td>To pay</td><td><?php echo h(money($t['due_cents'])); ?></td></tr>
 	<?php } ?>
 </table>
-<?php if(!$at_checkout){ ?>
-	<p class="stock-note">Shipping<?php echo $application_data['settings']['prices_include_tax'] === '1' ? '' : ' and tax'; ?> are worked out at checkout from your address.</p>
+<?php if(!$at_checkout && ($view_data['later_note'] ?? '') !== ''){ ?>
+	<p class="stock-note"><?php echo h($view_data['later_note']); ?></p>
 <?php } ?>
 </div>

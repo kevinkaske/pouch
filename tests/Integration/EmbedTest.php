@@ -25,7 +25,20 @@ final class EmbedTest extends DatabaseTestCase{
 		$data = PouchEmbed::cart($this->db, new PouchCart($this->items), PouchSettings::DEFAULTS);
 		$this->assertSame(array(2, '$25.00'), array($data['count'], $data['subtotal']));
 		$this->assertSame(array((string)$id, 'Mug', 2, '$12.50', '$25.00', null), array($data['lines'][0]['key'], $data['lines'][0]['name'], $data['lines'][0]['quantity'], $data['lines'][0]['price'], $data['lines'][0]['total'], $data['lines'][0]['image']));
-		$this->assertTrue($data['shipping']);
+		$this->assertSame('Shipping is worked out at checkout.', $data['note'], 'no tax rates');
+	}
+
+	public function testTheCartOnlyMentionsWhatCheckoutAdds(): void{
+		$ships = array(array('digital' => false));
+		$download = array(array('digital' => true));
+		$note = function(array $lines, string $included = '0'): string{
+			return PouchCart::laterNote($this->db, $lines, array('prices_include_tax' => $included));
+		};
+		$this->assertSame('', $note($download));
+		$this->db->insert('tax_rates', array('name' => 'Sales tax', 'country' => 'US', 'region' => 'IL', 'rate_bps' => 625, 'created_at' => date('Y-m-d H:i:s')));
+		$this->assertSame('Tax is worked out at checkout.', $note($download));
+		$this->assertSame('', $note($download, '1'));
+		$this->assertSame('Shipping and tax are worked out at checkout.', $note($ships));
 	}
 
 	public function testSoldOutProductsArentAdded(): void{

@@ -145,8 +145,7 @@
     parts.empty.hidden = cart.lines.length > 0;
     parts.footer.hidden = cart.lines.length === 0;
     parts.subtotal.textContent = cart.subtotal;
-    var later = [cart.shipping ? 'Shipping' : '', cart.tax_included ? '' : 'tax'].filter(Boolean).join(' and ');
-    parts.note.textContent = later ? later.charAt(0).toUpperCase() + later.slice(1) + (cart.shipping && !cart.tax_included ? ' are' : ' is') + ' worked out at checkout.' : '';
+    parts.note.textContent = cart.note;
     parts.checkout.href = cart.checkout_url;
     parts.view.href = cart.cart_url;
     if (!dialog.open) { dialog.showModal(); }

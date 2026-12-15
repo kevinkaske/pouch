@@ -59,8 +59,7 @@ final class PouchEmbed{
 			'subtotal' => PouchMoney::format($subtotal, $settings['currency']),
 			'notices' => $notices,
 			'max_quantity' => PouchCart::MAX_QUANTITY,
-			'shipping' => PouchCart::needsShipping($lines),
-			'tax_included' => ($settings['prices_include_tax'] ?? '0') === '1',
+			'note' => PouchCart::laterNote($db, $lines, $settings),
 			'cart_url' => appUrl('/cart'),
 			'checkout_url' => appUrl('/checkout'),
 		);

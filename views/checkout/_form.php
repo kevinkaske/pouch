@@ -28,7 +28,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 		<?php $ships = $view_data['needs_shipping'] ?? true; ?>
 		<fieldset>
 			<legend><?php echo $ships ? 'Shipping address' : 'Your details'; ?></legend>
-			<?php if(!$ships){ ?><p class="stock-note">Nothing in your cart needs shipping, so there's no address to give. Your country is used for tax.</p><?php } ?>
+			<?php if(!$ships){ ?><p class="stock-note">Nothing in your cart needs shipping, so there's no address to give. Your country is kept with your order for tax.</p><?php } ?>
 			<div class="field">
 				<label for="field-country">Country</label>
 				<select id="field-country" name="country" autocomplete="country"<?php echo fieldErrorAttrs($e, 'country'); ?>>
@@ -48,7 +48,7 @@ $field = function($name, $label, $type = 'text', $autocomplete = '', $optional =
 				<?php $region_list = PouchRegions::LIST[$c['country']] ?? null; ?>
 				<div class="field" id="region-field">
 					<label for="field-region"><span id="region-label"><?php echo h(PouchRegions::label($c['country'])); ?></span><?php if($region_list === null){ ?> <span class="muted" id="region-optional">(optional)</span><?php } ?></label>
-					<?php if(!$ships){ ?><span class="hint">Used to work out sales tax. Nothing is shipped.</span><?php } ?>
+					<?php if(!$ships){ ?><span class="hint">Kept with your order for tax. Nothing is shipped.</span><?php } ?>
 					<?php if($region_list !== null){ ?>
 						<select id="field-region" name="region" autocomplete="address-level1" required<?php echo fieldErrorAttrs($e, 'region'); ?>>
 							<option value="">Choose…</option>

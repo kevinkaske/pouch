@@ -15,6 +15,7 @@ class CartController extends ApplicationController{
 			$notices[] = $reason.' It was removed from your cart.';
 		}
 		$this->values['lines'] = $lines;
+		$this->values['later_note'] = PouchCart::laterNote($this->db, $lines, $this->settings);
 		$this->values['notices'] = $notices;
 		$this->values['discount'] = $discount;
 		$this->values['gift_card'] = $gift_card;

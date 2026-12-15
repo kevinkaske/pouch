@@ -238,6 +238,19 @@ final class PouchCart{
 		return false;
 	}
 
+	//What the cart's total leaves out until checkout, such as "Shipping and tax are
+	//worked out at checkout.", or '' when nothing is
+	public static function laterNote($db, array $lines, array $settings){
+		$later = array();
+		if(self::needsShipping($lines)){
+			$later[] = 'shipping';
+		}
+		if(($settings['prices_include_tax'] ?? '0') !== '1' && $db->has('tax_rates')){
+			$later[] = 'tax';
+		}
+		return count($later) === 0 ? '' : ucfirst(implode(' and ', $later)).(count($later) > 1 ? ' are' : ' is').' worked out at checkout.';
+	}
+
 	//The subtotal discounts apply to: everything but gift cards
 	public static function discountable(array $lines){
 		$cents = 0;
