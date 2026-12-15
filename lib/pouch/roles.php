@@ -20,6 +20,8 @@ final class PouchRoles{
 		'admin_reviews' => array('owner', 'manager', 'staff'),
 		'admin_products' => array('owner', 'manager', 'staff'),
 		'admin_categories' => array('owner', 'manager', 'staff'),
+		//What buyers install
+		'admin_releases' => array('owner', 'manager'),
 		'admin_customers' => array('owner', 'manager'),
 		'admin_discounts' => array('owner', 'manager'),
 		'admin_gift_cards' => array('owner', 'manager'),
@@ -39,6 +41,7 @@ final class PouchRoles{
 		'admin_orders/refund' => array('owner', 'manager'),
 		'admin_orders/create_refund' => array('owner', 'manager'),
 		'admin_orders/resolve_refund' => array('owner', 'manager'),
+		'admin_orders/access' => array('owner', 'manager'),
 	);
 
 	public static function label($role){

@@ -1,6 +1,6 @@
 <?php
 class AdminOrdersController extends AdminController{
-	public $post_only_actions = array('status', 'tracking', 'note', 'create_refund', 'resolve_refund');
+	public $post_only_actions = array('status', 'tracking', 'note', 'create_refund', 'resolve_refund', 'access');
 
 	//GET /admin/orders, with optional ?status= and ?q= (number, email or name)
 	function index(){
@@ -215,6 +215,8 @@ class AdminOrdersController extends AdminController{
 		$this->values['gift_card'] = $order['gift_card_id'] !== null ? PouchGiftCards::findById($this->db, $order['gift_card_id']) : null;
 		$this->values['events'] = PouchOrders::events($this->db, $order['id']);
 		$this->values['downloads'] = PouchDownloads::forOrder($this->db, $order, $this->settings);
+		$this->values['software'] = PouchReleases::forOrder($this->db, $order);
+		$this->values['software_downloads'] = PouchReleases::downloadsFor($this->db, $order['id']);
 		$this->values['gift_cards'] = PouchGiftCardSales::forOrder($this->db, $order['id']);
 		$this->values['exchange_of'] = PouchExchanges::originalNumber($this->db, $order);
 		$this->values['downloads_problem'] = PouchDownloads::orderProblem($order, $this->settings);
@@ -227,6 +229,19 @@ class AdminOrdersController extends AdminController{
 		);
 		$this->values['note'] = is_string($note) ? $note : '';
 		$this->title('Order '.$order['number']);
+	}
+
+	//POST /admin/orders/access/{order item id} with allow=1 or 0: turns the
+	//downloads of software someone bought back on, or off
+	function access(){
+		$item = $this->findOr404('order_items');
+		$this->db->where('id', $item['order_id']);
+		$order = $this->db->getOne('orders');
+		$allow = ($_POST['allow'] ?? '') === '1';
+		if(PouchReleases::setRevoked($this->db, $item, !$allow, $this->admin)){
+			flash('notice', 'Downloads of '.$item['name'].' were turned '.($allow ? 'back on.' : 'off for this order.'));
+		}
+		$this->redirect('/admin/orders/'.$order['number'].'#software-heading');
 	}
 
 	//POST /admin/orders/resolve-refund/{refund id} with went_through=1 or 0: for

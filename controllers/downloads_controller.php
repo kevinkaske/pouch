@@ -27,5 +27,25 @@ class DownloadsController extends ApplicationController{
 		//Streamed as an attachment, without rendering a view (Pooch 1.8)
 		$this->sendFile($path, $file['name']);
 	}
+
+	//GET /downloads/release/{order access token}-{order item id}-{release id}
+	function release(){
+		list($order, $item_id, $release, $problem) = PouchReleases::find($this->db, (string)$this->id);
+		if($order === null){
+			$this->notFound();
+		}
+		if($release !== null && !is_file(PouchDownloads::path($this->config, $release))){
+			error_log('Pouch: release file missing: '.PouchDownloads::path($this->config, $release));
+			$problem = 'Sorry, '.$release['name'].' isn\'t available right now. Please contact us.';
+		}
+		if($problem !== null){
+			flash('error', $problem);
+			$this->redirect('/orders/'.$order['access_token']);
+		}
+		if($_SERVER['REQUEST_METHOD'] !== 'HEAD'){
+			PouchReleases::record($this->db, $item_id, $release);
+		}
+		$this->sendFile(PouchDownloads::path($this->config, $release), $release['name']);
+	}
 }
 ?>

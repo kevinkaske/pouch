@@ -3,7 +3,7 @@
 $settings = $application_data['settings'];
 $admin = $application_data['admin'];
 $page_title = (isset($view_data['page_title']) ? $view_data['page_title'].' · ' : '').'Pouch admin';
-$section = str_replace('admin_', '', $controller);
+$section = $controller === 'admin_releases' ? 'products' : str_replace('admin_', '', $controller);
 $icons = array(
 	'dashboard' => '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
 	'orders' => '<path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16M9 11h6M9 15h6"/>',

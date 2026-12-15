@@ -111,7 +111,8 @@ All paths start with `/api/v1`.
   "category": {"id": 2, "name": "Kitchen", "handle": "kitchen"},
   "url": "https://shop.example.com/products/linen-apron",
   "price_cents": 3200, "max_price_cents": 3600, "compare_at_cents": null,
-  "sku": null, "track_inventory": true, "inventory": 12, "digital": false, "gift_card": false,
+  "sku": null, "track_inventory": true, "inventory": 12, "digital": false, "software": false,
+  "update_months": null, "gift_card": false,
   "weight_grams": 300, "tax_class": {"id": 1, "name": "Reduced rate"},
   "options": ["Color", "Size"],
   "variants": [
@@ -129,6 +130,8 @@ it uses its product's weight. `tax_class` is `null` for products taxed at the st
 
 To add or change a product, send any of: `name`, `handle`, `description`, `price_cents`, `compare_at_cents`, `sku`,
 `track_inventory`, `inventory`, `digital` (`true` for a download, with no shipping; upload its files in the admin),
+`software` (`true` for a digital product with versions; publish its releases in the admin), `update_months` (how long
+buyers of software get new versions, or `null` for good),
 `status`, `category_id`, `weight_grams` and `tax_class_id` (a class from Admin → Taxes). New products need a `name` and `price_cents`, and start as
 `draft` unless you send a `status`. The same rules apply as in the admin: handles and SKUs must be unique, and a
 compare-at price must be above the price. Send `null` to clear `compare_at_cents`, `sku`, `category_id`, `weight_grams` or `tax_class_id`.
@@ -204,7 +207,7 @@ Stock can't go below 0, and the product must track stock. Each change appears in
     "reason": "Chipped", "restocked": true, "items": [{"order_item_id": 3, "quantity": 1}], "created_at": "…"}],
   "payment": {"method": "stripe", "reference": "pi_…"},
   "tracking": null,
-  "items": [{"id": 3, "product_id": 2, "variant_id": null, "digital": false, "gift_card": false, "name": "Zip Pouch", "variant_name": null,
+  "items": [{"id": 3, "product_id": 2, "variant_id": null, "digital": false, "software": false, "update_months": null, "gift_card": false, "name": "Zip Pouch", "variant_name": null,
     "sku": "ZIP-1", "unit_price_cents": 1600, "quantity": 3, "line_total_cents": 4800,
     "discount_cents": 0, "tax_cents": 396, "tax_rate_bps": 825}],
   "paid_at": "…", "fulfilled_at": null, "cancelled_at": null, "created_at": "…", "updated_at": "…"

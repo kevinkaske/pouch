@@ -35,7 +35,7 @@
 							</td>
 							<td>
 								<label class="visually-hidden" for="qty-<?php echo (int)$n; ?>">Quantity of <?php echo h($label); ?></label>
-								<input form="cart-update" id="qty-<?php echo (int)$n; ?>" type="number" name="quantities[<?php echo h($line['key']); ?>]" value="<?php echo (int)$line['quantity']; ?>" min="0" max="<?php echo PouchCart::MAX_QUANTITY; ?>" inputmode="numeric">
+								<input form="cart-update" id="qty-<?php echo (int)$n; ?>" type="number" name="quantities[<?php echo h($line['key']); ?>]" value="<?php echo (int)$line['quantity']; ?>" min="0" max="<?php echo $p['is_software'] ? 1 : PouchCart::MAX_QUANTITY; ?>" inputmode="numeric">
 							</td>
 							<td class="num"><?php echo h(money($line['line_total_cents'])); ?></td>
 							<td>

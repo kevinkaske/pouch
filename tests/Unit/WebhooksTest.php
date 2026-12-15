@@ -64,7 +64,7 @@ final class WebhooksTest extends TestCase{
 		$this->assertSame('draft', $input['status'], 'new products start as drafts');
 
 		$existing = array('name' => 'Old', 'slug' => 'old', 'description' => 'D', 'price_cents' => 905, 'compare_at_cents' => 1000, 'sku' => 'S1',
-			'track_inventory' => 1, 'inventory' => 4, 'status' => 'active', 'category_id' => 7);
+			'track_inventory' => 1, 'inventory' => 4, 'status' => 'active', 'category_id' => 7, 'is_software' => 0, 'update_months' => null);
 		list($input) = PouchApi::productInput(array('status' => 'archived'), $existing);
 		$this->assertSame('9.05', $input['price']);
 		$this->assertSame('10.00', $input['compare_at']);

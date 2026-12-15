@@ -2,6 +2,7 @@
 <p style="margin:0 0 16px;">We've received order <strong><?php echo h($order['number']); ?></strong>.</p>
 <?php include __DIR__.'/_items.html.php'; ?>
 <?php include __DIR__.'/_downloads.html.php'; ?>
+<?php include __DIR__.'/_software.html.php'; ?>
 <?php if($order['status'] === 'paid'){ ?>
 	<p style="margin:16px 0 0;">We've received your payment, and we'll email you again when your order ships.</p>
 <?php }elseif($order['status'] === 'fulfilled' && !$order['requires_shipping']){ ?>

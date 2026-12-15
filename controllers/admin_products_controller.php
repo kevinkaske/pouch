@@ -31,7 +31,7 @@ class AdminProductsController extends AdminController{
 		$this->form(array(
 			'id' => null, 'name' => '', 'slug' => '', 'description' => '', 'price_cents' => '', 'compare_at_cents' => null,
 			'sku' => '', 'track_inventory' => 1, 'inventory' => 0, 'status' => 'draft', 'category_id' => null, 'image_path' => null,
-			'options_json' => null, 'weight_grams' => null, 'tax_class_id' => null, 'is_digital' => 0, 'is_gift_card' => 0,
+			'options_json' => null, 'weight_grams' => null, 'tax_class_id' => null, 'is_digital' => 0, 'is_software' => 0, 'update_months' => null, 'is_gift_card' => 0,
 		), array(), 'New product');
 	}
 
@@ -214,6 +214,7 @@ class AdminProductsController extends AdminController{
 		}else{
 			PouchImages::deleteFilesFor($this->db, array($product['id']), PouchImages::files($this->config));
 			PouchDownloads::deleteFilesFor($this->db, $this->config, array($product['id']));
+			PouchReleases::deleteFilesFor($this->db, $this->config, $product['id']);
 			$this->db->where('id', $product['id']);
 			$this->db->delete('products');
 			flash('notice', $product['name'].' was deleted.');

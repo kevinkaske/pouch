@@ -75,6 +75,13 @@ $settings = $application_data['settings'];
 				<p class="stock-note">The codes go only to the recipients.</p>
 			</section>
 		<?php } ?>
+		<?php global $software; foreach($view_data['software'] as $n => $software){ ?>
+			<section class="downloads" aria-labelledby="software-<?php echo (int)$n; ?>">
+				<h2 id="software-<?php echo (int)$n; ?>"><?php echo h($software['name']); ?></h2>
+				<?php storePartial('library/_software'); ?>
+			</section>
+		<?php } ?>
+		<?php if(in_array(null, array_column($view_data['software'], 'problem'), true)){ ?><p class="stock-note">Every version you've bought is also in <a href="<?php echo appUrl('/library'); ?>">your library</a>. Sign in with the email address on this order.</p><?php } ?>
 		<?php if($view_data['has_downloads']){ ?>
 			<section class="downloads" aria-labelledby="downloads-heading">
 				<h2 id="downloads-heading">Downloads</h2>

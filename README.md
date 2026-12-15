@@ -131,6 +131,14 @@ management — together in one small, approachable application you host yourself
 - Sell from any page on your site, PHP or not: one script adds a cart panel and buy buttons, and checkout happens in
   Pouch. Pages on other sites can link to `/buy/{product}`. See [docs/EMBED.md](docs/EMBED.md).
 
+**Software**
+- Digital products with versions: upload each release with its notes as a draft, publish it, or withdraw one with a fault.
+  ZIPs are checked, and a WordPress plugin or theme must have the version you entered.
+- Updates for a number of months after each purchase, or for good. Buyers keep every version from before their updates
+  ended.
+- **My library**, where customers signed in with an email link find everything they've bought. Guests use their order
+  page. Access ends when the order is refunded or cancelled, or when you turn it off.
+
 **Digital products**
 - Sell downloads such as ebooks and patterns: no shipping or street address, private download links once the order
   is paid, with a limit on downloads and days. Orders of only downloads are fulfilled automatically.
@@ -379,6 +387,9 @@ vendor/bin/pooch-build
 Set `MAIL_DSN` and `MAIL_FROM` too (see [Email](#email)), and schedule the `send_email` and `send_webhooks` jobs. For online payments, set
 the Stripe or PayPal keys (see [Payments](#payments)); both need your store on HTTPS.
 Make sure the web server can write to `public/uploads/products` and `public/uploads/store`, and back them up along with the database.
+
+Downloads and software releases are in `storage/downloads`, outside the web root. The web server needs to write there too, and
+it needs a backup: the files aren't kept anywhere else.
 The API reads keys from the `Authorization` header; Pouch's `.htaccess` passes it on for Apache, and Nginx passes it by default.
 Configure your web server never to run scripts from `public/uploads/` (an `.htaccess` file there does this for Apache; on Nginx, add a matching rule).
 

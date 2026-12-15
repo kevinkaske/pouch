@@ -16,10 +16,11 @@ class OrdersController extends ApplicationController{
 		$this->values['pay_with'] = PouchPayments::canPay($order, $this->config) ? $provider->name() : null;
 		//Back from the payment page before the payment service has told us
 		$this->values['confirming_payment'] = $this->values['pay_with'] !== null && ($_GET['payment'] ?? '') === 'done';
-		$this->values['has_downloads'] = PouchDownloads::hasDigitalItems($this->db, $order['id']);
+		$this->values['has_downloads'] = PouchDownloads::expectsFiles($this->db, $order['id']) || count(PouchDownloads::forOrder($this->db, $order, $this->settings)) > 0;
 		$this->values['gift_cards'] = PouchGiftCardSales::forOrder($this->db, $order['id']);
 		$this->values['downloads_problem'] = PouchDownloads::orderProblem($order, $this->settings);
 		$this->values['downloads'] = $this->values['has_downloads'] && $this->values['downloads_problem'] === null ? PouchDownloads::forOrder($this->db, $order, $this->settings) : array();
+		$this->values['software'] = PouchReleases::forOrder($this->db, $order);
 		$this->values['returns'] = PouchReturns::forOrder($this->db, $order['id']);
 		$this->values['can_return'] = PouchReturns::problem($this->db, $order, $this->settings) === null;
 		$this->values['return_ends'] = PouchReturns::windowEnds($order, $this->settings);

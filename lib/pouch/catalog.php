@@ -121,6 +121,21 @@ final class PouchCatalog{
 				$clean[$flag] = !empty($input[$flag]) && $input[$flag] !== 'false' ? 1 : 0;
 			}
 		}
+		if(array_key_exists('is_software', $input) || !empty($input['has_digital_field'])){
+			$clean['is_software'] = !empty($input['is_software']) && $input['is_software'] !== 'false' ? 1 : 0;
+			//Software is a digital product whose files are releases
+			if($clean['is_software']){
+				$clean['is_digital'] = 1;
+			}
+			$months = PouchText::input((string)(is_scalar($input['update_months'] ?? null) ? $input['update_months'] : ''));
+			$clean['update_months'] = null;
+			if($clean['is_software'] && $months !== ''){
+				if(preg_match('/^\d{1,3}$/', $months) !== 1 || (int)$months < 1 || (int)$months > PouchReleases::MAX_MONTHS){
+					$errors['update_months'] = 'Enter a number of months from 1 to '.PouchReleases::MAX_MONTHS.', or leave it blank for all future updates.';
+				}
+				$clean['update_months'] = (int)$months;
+			}
+		}
 		if(!empty($clean['is_digital']) && !empty($clean['is_gift_card'])){
 			$errors['is_gift_card'] = 'A product can be a gift card or a digital product, not both.';
 		}

@@ -114,10 +114,10 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 					</fieldset>
 				<?php } ?>
 				<div class="add-to-cart-row">
-					<div class="field">
+					<?php if(!$p['is_software']){ ?><div class="field">
 						<label for="quantity">Quantity</label>
 						<input id="quantity" type="number" name="quantity" value="1" min="1" max="<?php echo (int)$max; ?>" inputmode="numeric">
-					</div>
+					</div><?php } ?>
 					<button class="button" type="submit" data-variant-button<?php echo $sold_out ? ' disabled' : ''; ?>><?php echo $sold_out ? ($v === null ? 'Unavailable' : 'Sold out') : 'Add to cart'; ?></button>
 				</div>
 			</form>
@@ -125,7 +125,7 @@ $main_image = $v && $v['image_path'] ? array('path' => $v['image_path'], 'alt_te
 		<?php } ?>
 		<div class="description"><?php echo paragraphs($p['description']); ?></div>
 		<?php if($p['is_gift_card']){ ?><p class="stock-note">A gift card is emailed to its recipient with a code to spend here. It can't be bought with another gift card.</p><?php } ?>
-		<?php if($p['is_digital']){ ?><p class="stock-note">Digital download: no shipping. You'll get the files once your payment is confirmed.</p><?php } ?>
+		<?php if($p['is_software']){ ?><p class="stock-note">Download it as soon as your payment is confirmed. <?php echo h(PouchReleases::updatesLabel($p['update_months'])); ?>.</p><?php }elseif($p['is_digital']){ ?><p class="stock-note">Digital download: no shipping. You'll get the files once your payment is confirmed.</p><?php } ?>
 		<p class="stock-note" data-variant-sku<?php echo $current['sku'] ? '' : ' hidden'; ?>>SKU <span><?php echo h((string)$current['sku']); ?></span></p>
 	</div>
 </article>

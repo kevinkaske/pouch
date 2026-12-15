@@ -8,6 +8,10 @@ each release says how to upgrade.
 - Buy buttons and a cart on any page of your site: add `embed.js` and mark links with `data-pouch-buy`. The cart opens in
   a panel, shares the store's cart and colors, and works on pages with a strict security policy. `/buy/{product slug}` links
   put a product in the cart and go to checkout. See docs/EMBED.md.
+- Software products: versioned releases with notes (draft, published, withdrawn), updates for a number of months or for
+  good, and a library for signed-in customers at `/library`. In the API, products and order items have `software` and
+  `update_months`. Themes that override `orders/show`, `products/show`, `cart/index` or `account/_account` should compare
+  their copies. Run the migrations.
 - A store in a folder: `APP_ADDRESS` can include it (`https://www.example.com/shop`).
 - Plugins can add payment providers. A plugin returns provider objects from `paymentProviders()` (the same
   `PouchPaymentProvider` interface as Stripe and PayPal, plus refunds and capturing if it supports them); once the

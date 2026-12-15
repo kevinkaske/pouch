@@ -254,6 +254,8 @@ final class PouchOrders{
 					'name' => $product['name'],
 					'variant_name' => $line['variant_name'],
 					'is_digital' => !empty($line['digital']) ? 1 : 0,
+					'is_software' => !empty($product['is_software']) ? 1 : 0,
+					'update_months' => !empty($product['is_software']) ? $product['update_months'] : null,
 					'is_gift_card' => !empty($line['gift']) ? 1 : 0,
 					'sku' => $variant ? $variant['sku'] : $product['sku'],
 					'unit_price_cents' => $line['unit_price_cents'],

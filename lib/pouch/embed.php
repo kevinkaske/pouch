@@ -49,6 +49,8 @@ final class PouchEmbed{
 					'name' => $product['name'],
 					'detail' => trim(($line['variant_name'] ?? '').(!empty($line['gift']) ? ' '.PouchGiftCardSales::describe($line['gift']) : '')),
 					'quantity' => $line['quantity'],
+					//Sold one at a time: no quantity to change
+					'single' => !empty($product['is_software']),
 					'price' => PouchMoney::format($line['unit_price_cents'], $settings['currency']),
 					'total' => PouchMoney::format($line['line_total_cents'], $settings['currency']),
 					'image' => productImageUrl($product, $line['variant'], 'small'),

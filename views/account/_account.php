@@ -21,6 +21,13 @@ $regions = PouchRegions::LIST[$country] ?? null;
 	</form>
 </div>
 
+<?php if($view_data['has_software']){ ?>
+	<section class="account-section" aria-labelledby="library-heading">
+		<h2 id="library-heading">Your library</h2>
+		<p class="muted">The software you've bought, with every version you can download.</p>
+		<p><a class="button" href="<?php echo appUrl('/library'); ?>">Open your library</a></p>
+	</section>
+<?php } ?>
 <section class="account-section" aria-labelledby="orders-heading">
 	<h2 id="orders-heading">Orders</h2>
 	<?php if(count($view_data['orders']) === 0){ ?>

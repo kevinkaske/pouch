@@ -175,6 +175,26 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 				<p class="hint">Refunding a gift card on this order cancels it, or disables it if it was already sent.</p>
 			</section>
 		<?php } ?>
+		<?php if(count($view_data['software']) > 0){ ?>
+			<section class="card" aria-labelledby="software-heading">
+				<h2 id="software-heading">Software</h2>
+				<?php foreach($view_data['software'] as $s){ list($n, $last) = $view_data['software_downloads'][$s['item_id']] ?? array(0, null); ?>
+					<h3><?php echo h($s['name'].($s['variant_name'] ? ' ('.$s['variant_name'].')' : '')); ?></h3>
+					<dl class="details">
+						<dt>Access</dt><dd><?php echo $s['problem'] === null ? 'On: '.count($s['releases']).' '.(count($s['releases']) === 1 ? 'version' : 'versions') : 'Off. The buyer sees: &ldquo;'.h($s['problem']).'&rdquo;'; ?></dd>
+						<dt>Updates</dt><dd><?php echo $o['paid_at'] === null ? 'Start once paid' : ($s['updates_until'] === null ? 'All future updates' : 'Until '.h(formatDate($s['updates_until']))); ?></dd>
+						<dt>Downloads</dt><dd><?php echo $n; ?><?php echo $last !== null ? ', last '.h(formatDate($last)) : ''; ?></dd>
+					</dl>
+					<?php if(PouchRoles::can($application_data['admin']['role'], 'admin_orders', 'access')){ ?>
+						<form method="post" action="<?php echo appUrl('/admin/orders/access/'.$s['item_id']); ?>" style="margin-top: 12px"<?php echo $s['revoked'] ? '' : ' data-confirm="Turn off this buyer\'s downloads of '.h($s['name']).'?"'; ?>>
+							<?php echo csrfField(); ?>
+							<input type="hidden" name="allow" value="<?php echo $s['revoked'] ? 1 : 0; ?>">
+							<button class="button-link<?php echo $s['revoked'] ? '' : ' danger'; ?>" type="submit"><?php echo $s['revoked'] ? 'Turn downloads back on' : 'Turn downloads off'; ?><span class="visually-hidden"> for <?php echo h($s['name']); ?></span></button>
+						</form>
+					<?php } ?>
+				<?php } ?>
+			</section>
+		<?php } ?>
 		<?php if(count($view_data['downloads']) > 0){ ?>
 			<section class="card" aria-labelledby="order-downloads-heading">
 				<h2 id="order-downloads-heading">Downloads</h2>

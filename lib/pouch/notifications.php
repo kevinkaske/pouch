@@ -27,10 +27,11 @@ final class PouchNotifications{
 			}
 			list($order, $items) = self::load($db, $order_id);
 			$vars = array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token']),
-				'downloads' => PouchDownloads::orderProblem($order, $settings) === null ? PouchDownloads::forOrder($db, $order, $settings) : array());
+				'downloads' => PouchDownloads::orderProblem($order, $settings) === null ? PouchDownloads::forOrder($db, $order, $settings) : array(),
+				'software' => PouchReleases::forOrder($db, $order));
 			$messages[] = PouchMail::queue($db, $order['email'], 'Your '.$settings['store_name'].' order '.$order['number'], 'order_confirmation', $vars, $settings, $config);
 			if($alert_store){
-				unset($vars['downloads']);
+				unset($vars['downloads'], $vars['software']);
 				$vars['admin_url'] = appUrl('/admin/orders/'.$order['number']);
 				foreach(self::storeRecipients($db, $settings) as $to){
 					$messages[] = PouchMail::queue($db, $to, 'New order '.$order['number'].' ('.PouchMoney::format($order['total_cents'], $order['currency']).')', 'new_order', $vars, $settings, $config);
@@ -66,11 +67,12 @@ final class PouchNotifications{
 	public static function downloadsReady($db, $order_id, array $settings, array $config){
 		list($order, $items) = self::load($db, $order_id);
 		$downloads = PouchDownloads::orderProblem($order, $settings) === null ? PouchDownloads::forOrder($db, $order, $settings) : array();
-		if(count($downloads) === 0){
+		$software = PouchReleases::forOrder($db, $order);
+		if(count($downloads) === 0 && count($software) === 0){
 			return;
 		}
 		PouchMail::send($db, $order['email'], 'Your downloads from '.$settings['store_name'].' order '.$order['number'], 'downloads_ready',
-			array('order' => $order, 'downloads' => $downloads, 'order_url' => appUrl('/orders/'.$order['access_token'])), $settings, $config);
+			array('order' => $order, 'downloads' => $downloads, 'software' => $software, 'order_url' => appUrl('/orders/'.$order['access_token'])), $settings, $config);
 	}
 
 	//When an order is marked fulfilled

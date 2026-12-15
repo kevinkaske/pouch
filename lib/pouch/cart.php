@@ -189,6 +189,12 @@ final class PouchCart{
 					$notices[] = 'Only '.$stock.' of '.$name.' left, so your cart was updated.';
 				}
 			}
+			//One purchase gives its buyer every copy they need
+			if(!empty($product['is_software']) && $quantity > 1){
+				$quantity = 1;
+				$this->items[$key] = 1;
+				$notices[] = $name.' is sold one at a time, so your cart has one.';
+			}
 			$unit = (int)($variant ? $variant['price_cents'] : $product['price_cents']);
 			$line_total = $unit * $quantity;
 			$subtotal += $line_total;

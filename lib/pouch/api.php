@@ -153,6 +153,8 @@ final class PouchApi{
 			'track_inventory' => (bool)$product['track_inventory'],
 			'inventory' => (int)$product['inventory'],
 			'digital' => (bool)$product['is_digital'],
+			'software' => (bool)$product['is_software'],
+			'update_months' => $product['update_months'] === null ? null : (int)$product['update_months'],
 			'gift_card' => (bool)$product['is_gift_card'],
 			'weight_grams' => $product['weight_grams'] === null ? null : (int)$product['weight_grams'],
 			'tax_class' => self::taxClass($db, $product['tax_class_id']),
@@ -269,6 +271,8 @@ final class PouchApi{
 					'product_id' => $item['product_id'] === null ? null : (int)$item['product_id'],
 					'variant_id' => $item['variant_id'] === null ? null : (int)$item['variant_id'],
 					'digital' => (bool)$item['is_digital'],
+					'software' => (bool)$item['is_software'],
+					'update_months' => $item['update_months'] === null ? null : (int)$item['update_months'],
 					'gift_card' => (bool)$item['is_gift_card'],
 					'name' => $item['name'],
 					'variant_name' => $item['variant_name'],
@@ -348,6 +352,7 @@ final class PouchApi{
 		'compare_at' => 'compare_at_cents', 'sku' => 'sku', 'track_inventory' => 'track_inventory',
 		'inventory' => 'inventory', 'status' => 'status', 'category_id' => 'category_id',
 		'weight_grams' => 'weight_grams', 'tax_class_id' => 'tax_class_id', 'is_digital' => 'digital',
+		'is_software' => 'software', 'update_months' => 'update_months',
 	);
 
 	//Turns an API product body into the admin form's input for
@@ -366,6 +371,8 @@ final class PouchApi{
 			'inventory' => (string)(int)$existing['inventory'],
 			'status' => $existing['status'],
 			'category_id' => $existing['category_id'] === null ? '' : (string)$existing['category_id'],
+			'is_software' => $existing['is_software'] ? '1' : '',
+			'update_months' => $existing['update_months'],
 		);
 		$errors = array();
 		foreach(array_diff(array_keys($body), array_values(self::PRODUCT_FIELDS)) as $unknown){
@@ -396,7 +403,7 @@ final class PouchApi{
 			}
 		}
 		//Checked by validateProduct()
-		foreach(array('weight_grams', 'tax_class_id') as $field){
+		foreach(array('weight_grams', 'tax_class_id', 'update_months') as $field){
 			if(array_key_exists($field, $body)){
 				if($body[$field] !== null && !is_int($body[$field])){
 					$errors[$field] = 'Must be a whole number or null.';
@@ -405,7 +412,7 @@ final class PouchApi{
 				}
 			}
 		}
-		foreach(array('track_inventory' => 'track_inventory', 'digital' => 'is_digital') as $field => $form){
+		foreach(array('track_inventory' => 'track_inventory', 'digital' => 'is_digital', 'software' => 'is_software') as $field => $form){
 			if(array_key_exists($field, $body)){
 				if(!is_bool($body[$field])){
 					$errors[$field] = 'Must be true or false.';

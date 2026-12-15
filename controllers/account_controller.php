@@ -5,7 +5,7 @@ class AccountController extends ApplicationController{
 	public $post_only_actions = array('send_link', 'confirm', 'update', 'sign_out', 'delete');
 
 	//Where to go after signing in, from ?return=
-	const RETURNS = array('checkout' => '/checkout');
+	const RETURNS = array('checkout' => '/checkout', 'library' => '/library');
 
 	//GET /account
 	function index(){
@@ -19,7 +19,7 @@ class AccountController extends ApplicationController{
 			$this->redirect('/account');
 		}
 		$return = PouchText::input($this->query_string['return'] ?? '');
-		if(isset(self::RETURNS[$return])){
+		if(self::returnPath($return) !== null){
 			$_SESSION['pouch_after_sign_in'] = $return;
 		}
 		$this->showSignIn('', null);
@@ -58,7 +58,7 @@ class AccountController extends ApplicationController{
 			flash('error', 'That sign-in link has expired or was already used. Enter your email for a new one.');
 			$this->redirect('/account/sign-in');
 		}
-		$after = self::RETURNS[$_SESSION['pouch_after_sign_in'] ?? ''] ?? '/account';
+		$after = self::returnPath($_SESSION['pouch_after_sign_in'] ?? '') ?? '/account';
 		regenerateSession();
 		unset($_SESSION['pouch_after_sign_in']);
 		$_SESSION[PouchCustomers::SESSION_KEY] = (int)$customer['id'];
@@ -97,6 +97,15 @@ class AccountController extends ApplicationController{
 		$this->redirect('/');
 	}
 
+	//Only pages listed here, or a product's in the library, so a link can't send
+	//someone to another site after they sign in
+	private static function returnPath($return){
+		if(strpos((string)$return, 'library/') === 0 && PouchText::isSlug(substr($return, 8))){
+			return '/'.$return;
+		}
+		return self::RETURNS[$return] ?? null;
+	}
+
 	private function requireCustomer(){
 		if($this->customer === null){
 			$this->redirect('/account/sign-in');
@@ -122,6 +131,7 @@ class AccountController extends ApplicationController{
 		header('Cache-Control: no-store');
 		$this->values['orders'] = PouchCustomers::orders($this->db, $this->customer);
 		$this->values['address'] = $address;
+		$this->values['has_software'] = count(PouchReleases::library($this->db, $this->customer)) > 0;
 		$this->values['errors'] = $errors;
 		$this->title('Your account');
 		$this->seo(array('noindex' => true));

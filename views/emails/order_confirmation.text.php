@@ -5,6 +5,7 @@ We've received order <?php echo $order['number']; ?>.
 <?php include __DIR__.'/_items.text.php'; ?> 
 
 <?php include __DIR__.'/_downloads.text.php'; ?>
+<?php include __DIR__.'/_software.text.php'; ?>
 <?php if($order['status'] === 'paid'){ ?>
 We've received your payment, and we'll email you again when your order ships.
 

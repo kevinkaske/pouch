@@ -138,6 +138,16 @@ $track_inventory_field = function() use ($p){ ?>
 					<label for="field-is_digital">Digital product <span class="hint">A download, such as an ebook or a pattern: no shipping. Buyers get the files below once they've paid.</span></label>
 				</div>
 				<div class="field check">
+					<input id="field-is_software" type="checkbox" name="is_software" value="1"<?php echo !empty($p['is_software']) ? ' checked' : ''; ?>>
+					<label for="field-is_software">Software <span class="hint">A digital product with versions. Buyers can download each release you publish while their updates last, and keep the versions they have. Sold one at a time.</span></label>
+				</div>
+				<div class="field" style="max-width: 360px">
+					<label for="field-update_months">Months of updates <span class="muted">(software only)</span></label>
+					<span class="hint">From the day it's bought. Leave it blank for all future updates.<?php if($p['id']){ ?> Changes apply to new orders.<?php } ?></span>
+					<input id="field-update_months" type="number" name="update_months" min="1" max="<?php echo PouchReleases::MAX_MONTHS; ?>" inputmode="numeric" value="<?php echo h((string)($p['update_months'] ?? '')); ?>"<?php echo fieldErrorAttrs($e, 'update_months'); ?>>
+					<?php echo fieldError($e, 'update_months'); ?>
+				</div>
+				<div class="field check">
 					<input id="field-is_gift_card" type="checkbox" name="is_gift_card" value="1"<?php echo !empty($p['is_gift_card']) ? ' checked' : ''; ?><?php echo fieldErrorAttrs($e, 'is_gift_card'); ?>>
 					<label for="field-is_gift_card">Gift card <span class="hint">Shoppers choose who it's for, and the price is the card's value. For several values, add an option such as Amount ($25, $50, $100). The code is emailed to the recipient once the order is paid. No shipping, tax, discounts or stock.</span></label>
 					<?php echo fieldError($e, 'is_gift_card'); ?>
@@ -167,6 +177,7 @@ $track_inventory_field = function() use ($p){ ?>
 			<section class="card" id="downloads" aria-labelledby="downloads-heading">
 				<h2 id="downloads-heading">Downloads</h2>
 				<?php $files = $view_data['files']; ?>
+				<?php if($p['id'] && !empty($p['is_software'])){ ?><p>Versions are kept under <a href="<?php echo appUrl('/admin/releases/product/'.$p['id']); ?>">Releases</a>. Files here, such as a manual, go to every buyer too, within the store's download limits.</p><?php } ?>
 				<?php if(count($files) > 0){ ?>
 					<ul class="file-list">
 						<?php foreach($files as $file){ ?>

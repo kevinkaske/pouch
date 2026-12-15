@@ -148,8 +148,9 @@ final class PouchDownloads{
 		return $days > 0 && $order['paid_at'] !== null ? date('Y-m-d H:i:s', strtotime($order['paid_at'].' +'.$days.' days')) : null;
 	}
 
-	//Why the order's downloads don't work now, or null when they do
-	public static function orderProblem(array $order, array $settings, $now = null){
+	//Why an order doesn't give access to what was bought, or null when it does.
+	//The store's limit on days is separate, and not for software.
+	public static function accessProblem(array $order){
 		if($order['status'] === 'cancelled'){
 			return 'This order was cancelled, so its downloads aren\'t available.';
 		}
@@ -158,6 +159,15 @@ final class PouchDownloads{
 		}
 		if((int)$order['refunded_cents'] > 0 && (int)$order['refunded_cents'] >= (int)$order['total_cents']){
 			return 'This order was refunded, so its downloads aren\'t available.';
+		}
+		return null;
+	}
+
+	//Why the order's downloads don't work now, or null when they do
+	public static function orderProblem(array $order, array $settings, $now = null){
+		$problem = self::accessProblem($order);
+		if($problem !== null){
+			return $problem;
 		}
 		$expires = self::expiresAt($order, $settings);
 		if($expires !== null && ($now ?? date('Y-m-d H:i:s')) > $expires){
@@ -180,6 +190,12 @@ final class PouchDownloads{
 			$file['url'] = appUrl('/downloads/'.$order['access_token'].'-'.(int)$file['id']);
 		}
 		return $files;
+	}
+
+	//Software has its releases instead, which PouchReleases lists
+	public static function expectsFiles($db, $order_id){
+		$db->where('is_software', 0);
+		return self::hasDigitalItems($db, $order_id);
 	}
 
 	public static function hasDigitalItems($db, $order_id){
