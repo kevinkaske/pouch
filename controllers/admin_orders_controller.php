@@ -215,7 +215,7 @@ class AdminOrdersController extends AdminController{
 		$this->values['gift_card'] = $order['gift_card_id'] !== null ? PouchGiftCards::findById($this->db, $order['gift_card_id']) : null;
 		$this->values['events'] = PouchOrders::events($this->db, $order['id']);
 		$this->values['downloads'] = PouchDownloads::forOrder($this->db, $order, $this->settings);
-		$this->values['software'] = PouchReleases::forOrder($this->db, $order);
+		$this->values['software'] = PouchReleases::forOrder($this->db, $order, $this->settings, $this->config);
 		$this->values['software_downloads'] = PouchReleases::downloadsFor($this->db, $order['id']);
 		$this->values['gift_cards'] = PouchGiftCardSales::forOrder($this->db, $order['id']);
 		$this->values['exchange_of'] = PouchExchanges::originalNumber($this->db, $order);

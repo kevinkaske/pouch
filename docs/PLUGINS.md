@@ -257,8 +257,8 @@ For software products (products with **Software** ticked, which have releases), 
 key, and can let software that updates itself download new versions.
 
 **Details for buyers.** Override `purchaseDetails(array $purchase, PouchPluginContext $context)` and return rows of
-`array('label' => ..., 'value' => ..., 'hint' => ...)` in plain text. Pouch shows them with the purchase on the order
-page, in **My Library**, and in the emails with the downloads. `$purchase` has `order_id`, `order_number`, `item_id`,
+`array('label' => ..., 'value' => ..., 'hint' => ...)` in plain text. Pouch shows them with the purchase on the buyer's order page,
+in **My Library**, in the emails with the downloads, and to the store on the order's admin page. `$purchase` has `order_id`, `order_number`, `item_id`,
 `product_id`, `product_slug`, `name`, `variant_name`, `access`, `problem` and `updates_until`. The order email can be
 sent before your `order.paid` handler runs, so make what you show here when it's first needed, in a way that's safe to
 repeat: `records()->add()` keeps the first if two requests make one at once. Keep it quick, as it runs while the page

@@ -184,6 +184,9 @@ $can_refund = PouchRefunds::canRefund($o) && PouchRoles::can($application_data['
 						<dt>Access</dt><dd><?php echo $s['problem'] === null ? 'On: '.count($s['releases']).' '.(count($s['releases']) === 1 ? 'version' : 'versions') : 'Off. The buyer sees: &ldquo;'.h($s['problem']).'&rdquo;'; ?></dd>
 						<dt>Updates</dt><dd><?php echo $o['paid_at'] === null ? 'Start once paid' : ($s['updates_until'] === null ? 'All future updates' : 'Until '.h(formatDate($s['updates_until']))); ?></dd>
 						<dt>Downloads</dt><dd><?php echo $n; ?><?php echo $last !== null ? ', last '.h(formatDate($last)) : ''; ?></dd>
+						<?php foreach($s['details'] ?? array() as $d){ ?>
+							<dt><?php echo h($d['label']); ?></dt><dd><?php echo h($d['value']); ?></dd>
+						<?php } ?>
 					</dl>
 					<?php if(PouchRoles::can($application_data['admin']['role'], 'admin_orders', 'access')){ ?>
 						<form method="post" action="<?php echo appUrl('/admin/orders/access/'.$s['item_id']); ?>" style="margin-top: 12px"<?php echo $s['revoked'] ? '' : ' data-confirm="Turn off this buyer\'s downloads of '.h($s['name']).'?"'; ?>>

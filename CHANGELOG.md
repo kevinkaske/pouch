@@ -5,6 +5,7 @@ each release says how to upgrade.
 
 ## Unreleased
 
+- The order's admin page shows what plugins add to each software purchase, such as a license key and the sites using it.
 - Buy buttons and a cart on any page of your site: add `embed.js` and mark links with `data-pouch-buy`. The cart opens in
   a panel, shares the store's cart and colors, and works on pages with a strict security policy. `/buy/{product slug}` links
   put a product in the cart and go to checkout. See docs/EMBED.md.
