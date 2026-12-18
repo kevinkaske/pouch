@@ -27,7 +27,7 @@ class LibraryController extends ApplicationController{
 		header('Cache-Control: no-store');
 		header('Referrer-Policy: no-referrer');
 		$this->seo(array('noindex' => true));
-		return PouchReleases::library($this->db, $this->customer);
+		return PouchReleases::library($this->db, $this->customer, $this->settings, $this->config);
 	}
 }
 ?>

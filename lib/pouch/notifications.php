@@ -28,7 +28,7 @@ final class PouchNotifications{
 			list($order, $items) = self::load($db, $order_id);
 			$vars = array('order' => $order, 'items' => $items, 'order_url' => appUrl('/orders/'.$order['access_token']),
 				'downloads' => PouchDownloads::orderProblem($order, $settings) === null ? PouchDownloads::forOrder($db, $order, $settings) : array(),
-				'software' => PouchReleases::forOrder($db, $order));
+				'software' => PouchReleases::forOrder($db, $order, $settings, $config));
 			$messages[] = PouchMail::queue($db, $order['email'], 'Your '.$settings['store_name'].' order '.$order['number'], 'order_confirmation', $vars, $settings, $config);
 			if($alert_store){
 				unset($vars['downloads'], $vars['software']);
@@ -67,7 +67,7 @@ final class PouchNotifications{
 	public static function downloadsReady($db, $order_id, array $settings, array $config){
 		list($order, $items) = self::load($db, $order_id);
 		$downloads = PouchDownloads::orderProblem($order, $settings) === null ? PouchDownloads::forOrder($db, $order, $settings) : array();
-		$software = PouchReleases::forOrder($db, $order);
+		$software = PouchReleases::forOrder($db, $order, $settings, $config);
 		if(count($downloads) === 0 && count($software) === 0){
 			return;
 		}

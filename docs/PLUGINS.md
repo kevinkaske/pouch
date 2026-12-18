@@ -3,10 +3,12 @@
 Plugins add features to a Pouch store without changing Pouch's code. A plugin can:
 
 - **Hear store events**, such as an order being paid, and act on them (send it to another service, say).
-- **Answer requests** at its own address, `/plugins/{id}`, for services that call the store.
+- **Answer requests** at its own address, `/plugins/{id}` and addresses under it, for services that call the store.
 - **Add payment providers**, which shoppers choose at checkout alongside Stripe and PayPal.
 - **Have settings** that the store owner fills in under **Admin → Plugins**.
-- **Keep a little state**, such as when it last synced.
+- **Keep a little state**, such as when it last synced, and **rows of its own**, such as license keys.
+- **Show buyers details of a software purchase**, such as a license key, and give software that updates itself
+  short-lived download links.
 
 Plugins aren't part of Pouch: each comes from its own repository. For example,
 [ShipStation](https://github.com/kevinkaske/pouch_shipstation) connects a store to ShipStation as a Custom Store, and
@@ -127,8 +129,9 @@ runs, so you can keep the ids you've acted on in your plugin's state.
 
 ### Answering requests
 
-A plugin that's on answers requests to `/plugins/{id}`, with any method, query string and body. Override
-`handleRequest()` and return a `PouchPluginResponse`:
+A plugin that's on answers requests to `/plugins/{id}` and to addresses up to three parts under it, such as
+`/plugins/{id}/check`, with any method, query string and body. Override `handleRequest()` and return a
+`PouchPluginResponse`:
 
 ```php
 public function handleRequest(PouchPluginRequest $request, PouchPluginContext $context){
@@ -142,8 +145,19 @@ public function handleRequest(PouchPluginRequest $request, PouchPluginContext $c
 These requests have no session and no CSRF token, because other services make them. **Check who's calling** before
 doing anything, as above.
 
-`PouchPluginRequest` has `method`, `query` (and `query($name)`, which returns a string or null), `headers` (and
-`header($name)`), `body` (up to 1 MB), and `username` and `password` from HTTP Basic authentication.
+`PouchPluginRequest` has `method`, `path` (what follows `/plugins/{id}/`, such as `check`, or `''`), `query` (and
+`query($name)`, which returns a string or null), `headers` (and `header($name)`), `body` (up to 1 MB), `ip` (the
+caller's address, as the web server saw it), and `username` and `password` from HTTP Basic authentication.
+
+To limit how often something can be done, such as checking keys, call `$context->tooMany($name, $max, $seconds)`. It
+counts one use of `$name` and returns true once there have been more than `$max` in the current window of `$seconds`
+(up to a day):
+
+```php
+if($context->tooMany('ip:'.$request->ip, 60, 3600)){
+	return PouchPluginResponse::json(array('error' => 'Too many requests.'), 429);
+}
+```
 `PouchPluginResponse::text()`, `::json()` and `::xml()` make responses; add headers with `withHeader($name, $value)`.
 
 ### Payment providers
@@ -201,9 +215,11 @@ Event handlers and `handleRequest()` get a `PouchPluginContext`:
 | `$context->db` | The database ([MysqliDb](https://github.com/ThingEngineer/PHP-MySQLi-Database-Class)). |
 | `$context->settings` | The store's settings, such as `store_name` and `currency`. |
 | `$context->config` | Pouch's `$config`. |
-| `$context->url()` | The plugin's full address, such as `https://shop.example.com/plugins/order-alerts`. |
+| `$context->url($path = '')` | The plugin's full address, such as `https://shop.example.com/plugins/order-alerts`, or one under it: `url('check')`. |
 | `$context->state()`, `$context->saveState(array)` | The plugin's own saved values. `saveState` merges into what's there. |
 | `$context->stateOnce($name, $value)` | Saves `$value` under `$name` unless something is saved there already, in one step, and returns what's saved. For a value made once and kept, such as an id, so two requests at once agree on it. |
+| `$context->records($kind)` | The plugin's own rows of one kind: see [Keeping records](#keeping-records). |
+| `$context->tooMany($name, $max, $seconds)` | Counts a use and says whether there have been too many: see [Answering requests](#answering-requests). |
 | `$context->event_id` | While handling an event, the event's id. It's the same each time the event is tried, so a plugin whose work mustn't happen twice can note the ids it has acted on in its state. Otherwise `null`. |
 | `$context->notify($email, ...)` | Sends a customer email from `PouchNotifications`, such as `notify('orderShipped', $order_id)`. |
 
@@ -213,6 +229,59 @@ Plugins can use Pouch's classes in `lib/pouch/`. These are the most useful, and 
 - `PouchOrders::changeStatus()`, `updateTracking()` and `addNote()` change an order and record it on the order's
   timeline.
 - `PouchMoney::format()` and `PouchMoney::toDecimalString()` format amounts, which are always whole cents.
+- `PouchReleases::forItem()`, `latest()` and `signedUrl()` for software: see [Software purchases](#software-purchases).
+
+### Keeping records
+
+`$context->state()` is one small set of values. For rows, such as a license key for each purchase, use
+`$context->records($kind)`, where `$kind` is your own name for a set (a-z, 0-9 and `_`, up to 32 characters). Each
+record has a key (up to 191 characters), an array of data (up to 64 KB as JSON) and, if it belongs to a purchase, an
+order item id:
+
+| | |
+| --- | --- |
+| `get($key)` | The record, as `array('key', 'data', 'order_item_id', 'created_at', 'updated_at')`, or null. |
+| `add($key, $data, $order_item_id = null)` | Saves a new record. Returns false, changing nothing, if one has this key already, so two requests at once can't both make it. |
+| `put($key, $data, $order_item_id = null)` | Saves a record, replacing one with the same key. |
+| `delete($key)` | Deletes it. True if there was one. |
+| `forItem($order_item_id)` | A purchase's records, oldest first. |
+| `latest($limit = 50, $offset = 0)` and `count()` | For listing them, such as on your admin page. |
+
+Other plugins' records, and your other kinds, are separate. Pouch keeps records when a plugin is turned off. To find a
+record by something secret, such as a license key a customer sends, use a hash of it as the key
+(`hash('sha256', $license_key)`), so the database doesn't hold what someone could use.
+
+### Software purchases
+
+For software products (products with **Software** ticked, which have releases), a plugin can show buyers details of their purchase, such as a license
+key, and can let software that updates itself download new versions.
+
+**Details for buyers.** Override `purchaseDetails(array $purchase, PouchPluginContext $context)` and return rows of
+`array('label' => ..., 'value' => ..., 'hint' => ...)` in plain text. Pouch shows them with the purchase on the order
+page, in **My Library**, and in the emails with the downloads. `$purchase` has `order_id`, `order_number`, `item_id`,
+`product_id`, `product_slug`, `name`, `variant_name`, `access`, `problem` and `updates_until`. The order email can be
+sent before your `order.paid` handler runs, so make what you show here when it's first needed, in a way that's safe to
+repeat: `records()->add()` keeps the first if two requests make one at once. Keep it quick, as it runs while the page
+or email is made.
+
+**What a purchase may download.** `PouchReleases::forItem($db, $order_item_id)` returns `array($order, $entry)`, or
+null if there's no such software purchase. `$entry` has:
+
+- `access`: null when the buyer may download, or why not: `unpaid`, `cancelled`, `refunded`, `disputed` (the payment
+  is being disputed, or the dispute was lost) or `revoked` (the store turned the purchase's downloads off);
+- `problem`: the same, as a message for the buyer;
+- `updates_until`: when updates end, or null if they don't;
+- `releases`: the published releases the buyer may download, newest first (none while `access` isn't null). After
+  updates end, the newest of these is the last one from before then. Withdrawn releases are left out.
+
+It's worked out from the order each time, so refunds, disputes and downloads turned off apply at once. To say what's
+out whether or not someone may have it, use `PouchReleases::latest($db, $product_id)`.
+
+**Download links.** `PouchReleases::signedUrl($context->config, $item_id, $release_id, $seconds)` makes a link that
+downloads one release without signing in, for up to `$seconds` (a day at most), such as for an updater to fetch in the
+background. Each use checks the purchase again, as above, and counts as a download on the order. The links are signed
+with a key made from the server's `JOB_KEY`, so it returns null without a `JOB_KEY` of at least 16 characters, and
+changing `JOB_KEY` ends every link. A link that's no good answers 403 with a short reason in plain text.
 
 ### The admin page
 

@@ -20,6 +20,7 @@ $config['routes'] = array(
 	array('/library', 'library', 'index'),
 	array('/library/:id', 'library', 'show'),
 	array('/downloads/release/:id', 'downloads', 'release'),
+	array('/downloads/signed/:id', 'downloads', 'signed'),
 	array('/downloads/:id', 'downloads', 'file'),
 	array('/orders/review/create/:id', 'orders', 'create_review'),
 	array('/orders/reviews/:id', 'orders', 'reviews'),
@@ -33,6 +34,11 @@ $config['routes'] = array(
 	array('/theme.css', 'theme', 'css'),
 	//Plugins (docs/PLUGINS.md)
 	array('/plugins/:id', 'plugins', 'endpoint'),
+	//Addresses under a plugin's, such as /plugins/{id}/check: the controller reads
+	//the parts from the address (PouchPluginRequest's path)
+	array('/plugins/:id/:id', 'plugins', 'endpoint'),
+	array('/plugins/:id/:id/:id', 'plugins', 'endpoint'),
+	array('/plugins/:id/:id/:id/:id', 'plugins', 'endpoint'),
 	//The JSON API (docs/API.md)
 	array('/api/v1', 'api', 'index'),
 	array('/api/v1/products', 'api', 'products'),

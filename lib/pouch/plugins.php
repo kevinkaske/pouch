@@ -7,7 +7,9 @@
 //   with the change that caused them, run when the request finishes, and tried
 //   again by the run_plugin_events job when the plugin's handler fails.
 // - answer requests at /plugins/{id}, for services that call the store
-// - keep a little state of its own, such as when it last synced
+// - keep a little state of its own, such as when it last synced, and rows of
+//   its own (PouchPluginRecords), such as license keys
+// - show buyers details about a software purchase, such as its license key
 //Plugins are PHP code running inside Pouch with the same access as Pouch:
 //install only plugins you trust.
 
@@ -73,6 +75,19 @@ abstract class PouchPlugin{
 		return array();
 	}
 
+	//Details to show the buyer of a software purchase, on their order page, in My
+	//Library and in the emails with its downloads: a list of array('label' =>
+	//..., 'value' => ..., 'hint' => ...), as plain text, such as a license key.
+	//$purchase has order_id, order_number, item_id, product_id, product_slug,
+	//name, variant_name, problem (why its downloads are off, for the buyer, or
+	//null), access (the same as a code: see PouchReleases::accessCode()) and
+	//updates_until (or null). Called while the page or email is made, maybe
+	//before your order.paid handler has run, so make anything you need here, in
+	//a way that's safe to repeat (PouchPluginRecords::add()). Keep it quick.
+	public function purchaseDetails(array $purchase, PouchPluginContext $context){
+		return array();
+	}
+
 	//Numbered setup steps for the plugin's admin page, as plain text
 	public function setupSteps(PouchPluginContext $context){
 		return array();
@@ -116,9 +131,36 @@ final class PouchPluginContext{
 		$this->event_id = $event_id === null ? null : (int)$event_id;
 	}
 
-	//The plugin's address, such as https://shop.example.com/plugins/shipstation
-	public function url(){
-		return appUrl('/plugins/'.$this->plugin_id);
+	//The plugin's address, such as https://shop.example.com/plugins/shipstation,
+	//or an address under it, such as url('check') for .../plugins/{id}/check
+	public function url($path = ''){
+		$path = trim((string)$path, '/');
+		return appUrl('/plugins/'.$this->plugin_id.($path === '' ? '' : '/'.$path));
+	}
+
+	//The plugin's rows of one kind (a-z, 0-9 and _, up to 32 characters), such
+	//as records('keys')
+	public function records($kind){
+		return new PouchPluginRecords($this->db, $this->plugin_id, $kind);
+	}
+
+	//Counts one use of $name (such as 'ip:'.$request->ip) and says whether it
+	//has now been used more than $max times in the current $seconds (at most a
+	//day). The count starts again at each window, so a burst can reach twice
+	//$max across the change.
+	public function tooMany($name, $max, $seconds){
+		$seconds = (int)$seconds;
+		if($seconds < 1 || $seconds > 86400 || (int)$max < 0){
+			throw new InvalidArgumentException('Pouch: tooMany() takes a limit of 0 or more in 1 to 86400 seconds.');
+		}
+		$window = intdiv(time(), $seconds) * $seconds;
+		$bucket = hash('sha256', $seconds.':'.(string)$name);
+		$this->db->rawQuery('INSERT INTO plugin_rate_limits (plugin_id, bucket, window_start, hits) VALUES (?, ?, ?, 1)
+			ON DUPLICATE KEY UPDATE hits = hits + 1', array($this->plugin_id, $bucket, $window));
+		$this->db->where('plugin_id', $this->plugin_id);
+		$this->db->where('bucket', $bucket);
+		$this->db->where('window_start', $window);
+		return (int)$this->db->getValue('plugin_rate_limits', 'hits') > (int)$max;
 	}
 
 	//The plugin's own saved values
@@ -166,30 +208,49 @@ final class PouchPluginRequest{
 	//From HTTP Basic authentication, when the request used it
 	public $username;
 	public $password;
+	//What follows /plugins/{id}/ in the address, such as "check", or ''
+	public $path;
+	//The caller's IP address, as the web server saw it
+	public $ip;
 
-	public function __construct($method, array $query = array(), array $headers = array(), $body = '', $username = null, $password = null){
+	public function __construct($method, array $query = array(), array $headers = array(), $body = '', $username = null, $password = null, $path = '', $ip = ''){
 		$this->method = strtoupper((string)$method);
 		$this->query = $query;
 		$this->headers = array_change_key_case($headers, CASE_LOWER);
 		$this->body = (string)$body;
 		$this->username = $username;
 		$this->password = $password;
+		$this->path = trim((string)$path, '/');
+		$this->ip = (string)$ip;
 	}
 
 	//This request. Returns null when the body is over MAX_BODY.
-	public static function fromGlobals(){
-		return self::fromPooch(PoochRequest::current(), $_GET);
+	public static function fromGlobals($path = ''){
+		return self::fromPooch(PoochRequest::current(), $_GET, $path, $_SERVER['REMOTE_ADDR'] ?? '');
 	}
 
 	//A request read through Pooch's PoochRequest (PoochRequest::fromServer() in
 	//tests). Returns null when the body is over MAX_BODY.
-	public static function fromPooch(PoochRequest $request, array $query){
+	public static function fromPooch(PoochRequest $request, array $query, $path = '', $ip = ''){
 		$body = $request->body(self::MAX_BODY);
 		if($body === null){
 			return null;
 		}
 		list($username, $password) = $request->basicAuth() ?? array(null, null);
-		return new self($request->method(), $query, $request->headers(), $body, $username, $password);
+		return new self($request->method(), $query, $request->headers(), $body, $username, $password, $path, $ip);
+	}
+
+	//The plugin id and the rest of an address such as /plugins/{id}/check, with
+	//the folder Pouch is served from (if any) left off: array($id, $path), or
+	//array(null, '') when it isn't one. Pooch's routes give a controller only
+	//the last part of the address, so it's read here.
+	public static function split($request_path, $folder = ''){
+		$parts = array_values(array_filter(explode('/', (string)$request_path), 'strlen'));
+		$parts = array_slice($parts, count(array_filter(explode('/', (string)$folder), 'strlen')));
+		if(count($parts) < 2 || $parts[0] !== 'plugins'){
+			return array(null, '');
+		}
+		return array($parts[1], implode('/', array_slice($parts, 2)));
 	}
 
 	//A query string value, or null
@@ -230,6 +291,117 @@ final class PouchPluginResponse{
 	public function withHeader($name, $value){
 		$this->headers[$name] = $value;
 		return $this;
+	}
+}
+
+//A plugin's rows of one kind, each found by its key (up to 191 characters),
+//with an array of data (up to 64 KB as JSON) and, when it belongs to a
+//purchase, the order item's id. Use a hash as the key for anything secret,
+//such as a license key, so the database never holds the key itself.
+final class PouchPluginRecords{
+	const MAX_DATA = 65535;
+	private $db;
+	private $plugin_id;
+	private $kind;
+
+	public function __construct($db, $plugin_id, $kind){
+		if(!is_string($kind) || preg_match('/^[a-z0-9_]{1,32}$/', $kind) !== 1){
+			throw new InvalidArgumentException('Pouch: a record kind is a-z, 0-9 and _, up to 32 characters.');
+		}
+		$this->db = $db;
+		$this->plugin_id = $plugin_id;
+		$this->kind = $kind;
+	}
+
+	//The record: array('key', 'data', 'order_item_id', 'created_at',
+	//'updated_at'), or null
+	public function get($key){
+		$this->where($key);
+		$row = $this->db->getOne('plugin_records');
+		return $row ? self::read($row) : null;
+	}
+
+	//Saves a new record. Returns false, changing nothing, when one has this key
+	//already, so two requests at once can't both make it.
+	public function add($key, array $data, $order_item_id = null){
+		$now = date('Y-m-d H:i:s');
+		try{
+			$this->db->insert('plugin_records', $this->row($key, $data, $order_item_id) + array('created_at' => $now, 'updated_at' => $now));
+		}catch(mysqli_sql_exception $e){
+			if($e->getCode() === 1062){
+				return false;
+			}
+			throw $e;
+		}
+		return true;
+	}
+
+	//Saves the record, replacing its data (and order item) if there is one
+	public function put($key, array $data, $order_item_id = null){
+		$row = $this->row($key, $data, $order_item_id);
+		$now = date('Y-m-d H:i:s');
+		$this->db->rawQuery('INSERT INTO plugin_records (plugin_id, kind, record_key, order_item_id, data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+			ON DUPLICATE KEY UPDATE order_item_id = VALUES(order_item_id), data = VALUES(data), updated_at = VALUES(updated_at)',
+			array($row['plugin_id'], $row['kind'], $row['record_key'], $row['order_item_id'], $row['data'], $now, $now));
+	}
+
+	//True when there was a record to delete
+	public function delete($key){
+		$this->where($key);
+		$this->db->delete('plugin_records');
+		return $this->db->count > 0;
+	}
+
+	//A purchase's records, oldest first
+	public function forItem($order_item_id){
+		$this->db->where('plugin_id', $this->plugin_id);
+		$this->db->where('kind', $this->kind);
+		$this->db->where('order_item_id', (int)$order_item_id);
+		$this->db->orderBy('id', 'asc');
+		return array_map(array(self::class, 'read'), $this->db->get('plugin_records', 500));
+	}
+
+	//The latest records, newest first
+	public function latest($limit = 50, $offset = 0){
+		$this->db->where('plugin_id', $this->plugin_id);
+		$this->db->where('kind', $this->kind);
+		$this->db->orderBy('id', 'desc');
+		return array_map(array(self::class, 'read'), $this->db->get('plugin_records', array(max(0, (int)$offset), max(1, min(500, (int)$limit)))));
+	}
+
+	public function count(){
+		$this->db->where('plugin_id', $this->plugin_id);
+		$this->db->where('kind', $this->kind);
+		return (int)$this->db->getValue('plugin_records', 'COUNT(*)');
+	}
+
+	private function where($key){
+		$this->db->where('plugin_id', $this->plugin_id);
+		$this->db->where('kind', $this->kind);
+		$this->db->where('record_key', self::key($key));
+	}
+
+	private function row($key, array $data, $order_item_id){
+		$json = json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+		if(strlen($json) > self::MAX_DATA){
+			throw new InvalidArgumentException('Pouch: a plugin record\'s data is over 64 KB.');
+		}
+		return array('plugin_id' => $this->plugin_id, 'kind' => $this->kind, 'record_key' => self::key($key),
+			'order_item_id' => $order_item_id === null ? null : (int)$order_item_id, 'data' => $json);
+	}
+
+	private static function key($key){
+		if(!is_string($key) || $key === '' || mb_strlen($key) > 191){
+			throw new InvalidArgumentException('Pouch: a plugin record\'s key is a string of 1 to 191 characters.');
+		}
+		return $key;
+	}
+
+	private static function read(array $row){
+		$data = json_decode((string)$row['data'], true);
+		return array('key' => $row['record_key'], 'data' => is_array($data) ? $data : array(),
+			'order_item_id' => $row['order_item_id'] === null ? null : (int)$row['order_item_id'],
+			'created_at' => $row['created_at'], 'updated_at' => $row['updated_at']);
 	}
 }
 
@@ -400,6 +572,30 @@ final class PouchPlugins{
 			return null;
 		}
 		return self::enabled($db)[$id] ?? null;
+	}
+
+	//What plugins that are on show the buyer of a software purchase (see
+	//PouchPlugin::purchaseDetails), as a list of array('label', 'value', 'hint')
+	//of plain text. A plugin that fails is left out and logged.
+	public static function purchaseDetails($db, array $purchase, array $settings, array $config){
+		$details = array();
+		foreach(self::enabled($db) as $plugin){
+			try{
+				$rows = $plugin->purchaseDetails($purchase, new PouchPluginContext($db, $plugin->id, $settings, $config));
+			}catch(Throwable $e){
+				error_log('Pouch: plugin '.$plugin->id.' couldn\'t give details for order item '.$purchase['item_id'].': '.$e->getMessage());
+				continue;
+			}
+			foreach(is_array($rows) ? $rows : array() as $row){
+				$label = is_array($row) && is_scalar($row['label'] ?? null) ? trim((string)$row['label']) : '';
+				$value = is_array($row) && is_scalar($row['value'] ?? null) ? (string)$row['value'] : '';
+				if($label === '' || $value === ''){
+					continue;
+				}
+				$details[] = array('label' => $label, 'value' => $value, 'hint' => is_scalar($row['hint'] ?? null) ? (string)$row['hint'] : '');
+			}
+		}
+		return $details;
 	}
 
 	//The events a plugin listens for that Pouch sends, with their methods

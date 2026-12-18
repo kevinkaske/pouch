@@ -20,7 +20,7 @@ class OrdersController extends ApplicationController{
 		$this->values['gift_cards'] = PouchGiftCardSales::forOrder($this->db, $order['id']);
 		$this->values['downloads_problem'] = PouchDownloads::orderProblem($order, $this->settings);
 		$this->values['downloads'] = $this->values['has_downloads'] && $this->values['downloads_problem'] === null ? PouchDownloads::forOrder($this->db, $order, $this->settings) : array();
-		$this->values['software'] = PouchReleases::forOrder($this->db, $order);
+		$this->values['software'] = PouchReleases::forOrder($this->db, $order, $this->settings, $this->config);
 		$this->values['returns'] = PouchReturns::forOrder($this->db, $order['id']);
 		$this->values['can_return'] = PouchReturns::problem($this->db, $order, $this->settings) === null;
 		$this->values['return_ends'] = PouchReturns::windowEnds($order, $this->settings);

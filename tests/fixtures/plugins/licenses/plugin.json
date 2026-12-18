@@ -1,0 +1,1 @@
+{"name": "Licenses", "description": "A license key plugin for Pouch's tests.", "version": "0.1.0", "author": "Tests", "class": "PouchTestLicensesPlugin"}

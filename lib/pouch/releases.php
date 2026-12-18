@@ -6,6 +6,8 @@
 //Files are kept with the other downloads, outside public/ (PouchDownloads::dir()).
 final class PouchReleases{
 	const MAX_MONTHS = 120;
+	//The longest a signed download link lasts
+	const MAX_SIGNED_SECONDS = 86400;
 	const STATUSES = array('draft' => 'Draft', 'published' => 'Published', 'withdrawn' => 'Withdrawn');
 
 	//A product's releases, newest first, drafts on top
@@ -170,6 +172,25 @@ final class PouchReleases{
 		return $month->setDate((int)$month->format('Y'), (int)$month->format('n'), min((int)$paid->format('j'), (int)$month->format('t')))->format('Y-m-d H:i:s');
 	}
 
+	//Why an item's releases can't be downloaded, for programs: null when they can,
+	//or unpaid, cancelled, refunded, disputed (the payment is being disputed, or
+	//the dispute was lost) or revoked (the store turned its downloads off)
+	public static function accessCode(array $order, array $item, $left){
+		if($order['status'] === 'cancelled'){
+			return 'cancelled';
+		}
+		if($order['paid_at'] === null || $order['status'] === 'pending'){
+			return 'unpaid';
+		}
+		if(PouchDownloads::accessProblem($order) !== null){
+			return in_array($order['dispute_status'] ?? null, array('open', 'lost'), true) && !((int)$order['refunded_cents'] > 0 && (int)$order['refunded_cents'] >= (int)$order['total_cents']) ? 'disputed' : 'refunded';
+		}
+		if($item['access_revoked_at'] !== null){
+			return 'revoked';
+		}
+		return (int)$left <= 0 ? 'refunded' : null;
+	}
+
 	//Why an item's releases can't be downloaded, or null when they can. $left is
 	//how many of it haven't been returned (PouchRefunds::returnable()).
 	public static function itemProblem(array $order, array $item, $left){
@@ -184,8 +205,10 @@ final class PouchReleases{
 	}
 
 	//An order's software: for each item its name, variant_name, problem (or null),
-	//updates_until (or null) and releases it can have, newest first, each with a url
-	public static function forOrder($db, array $order){
+	//updates_until (or null) and releases it can have, newest first, each with a url.
+	//With the store's settings and config, each also has details: what plugins
+	//show its buyer (PouchPlugins::purchaseDetails).
+	public static function forOrder($db, array $order, ?array $settings = null, ?array $config = null){
 		$db->where('order_id', (int)$order['id']);
 		$db->where('is_software', 1);
 		$db->orderBy('id', 'asc');
@@ -203,6 +226,8 @@ final class PouchReleases{
 				'variant_name' => $item['variant_name'],
 				'revoked' => $item['access_revoked_at'] !== null,
 				'problem' => self::itemProblem($order, $item, $left[(int)$item['id']] ?? 0),
+				//The same, for programs (accessCode())
+				'access' => self::accessCode($order, $item, $left[(int)$item['id']] ?? 0),
 				'updates_until' => self::updatesUntil($order, $item),
 				'releases' => array(),
 			);
@@ -218,21 +243,103 @@ final class PouchReleases{
 					$entry['releases'][] = $release + array('url' => appUrl('/downloads/release/'.$order['access_token'].'-'.$entry['item_id'].'-'.(int)$release['id']));
 				}
 			}
+			if($settings !== null && $config !== null){
+				$entry['details'] = PouchPlugins::purchaseDetails($db, array('order_id' => (int)$order['id'], 'order_number' => $order['number'],
+					'item_id' => $entry['item_id'], 'product_id' => $entry['product_id'], 'product_slug' => self::slugOf($db, $entry['product_id']),
+					'name' => $entry['name'], 'variant_name' => $entry['variant_name'], 'problem' => $entry['problem'], 'access' => $entry['access'], 'updates_until' => $entry['updates_until']), $settings, $config);
+			}
 			$software[] = $entry;
 		}
 		return $software;
 	}
 
+	private static function slugOf($db, $product_id){
+		if($product_id === null){
+			return null;
+		}
+		$db->where('id', (int)$product_id);
+		$slug = $db->getValue('products', 'slug');
+		return $slug === null ? null : (string)$slug;
+	}
+
+	//One software purchase, with every check: array($order, $entry), where
+	//$entry is as in forOrder(), or null when there's no such software item. For
+	//plugins: what an order item may download right now, newest first, taking
+	//in its update window, withdrawn releases, refunds, disputes, cancelled
+	//orders and downloads turned off. An unpaid order's entry has a problem.
+	public static function forItem($db, $order_item_id){
+		$db->where('id', (int)$order_item_id);
+		$db->where('is_software', 1);
+		$order_id = $db->getValue('order_items', 'order_id');
+		if($order_id === null){
+			return null;
+		}
+		$db->where('id', (int)$order_id);
+		$order = $db->getOne('orders');
+		if(!$order){
+			return null;
+		}
+		foreach(self::forOrder($db, $order) as $entry){
+			if($entry['item_id'] === (int)$order_item_id){
+				return array($order, $entry);
+			}
+		}
+		return null;
+	}
+
+	//A product's newest published release, or null: what's out, whoever is asking
+	public static function latest($db, $product_id){
+		$db->where('product_id', (int)$product_id);
+		$db->where('status', 'published');
+		$db->orderBy('published_at', 'desc');
+		$db->orderBy('id', 'desc');
+		return $db->getOne('product_releases') ?: null;
+	}
+
+	//A download link for one release of one purchase that works without signing
+	//in, for $seconds (at most a day), such as for software that updates itself.
+	//Every check is made again when it's used. Signed with a key made from the
+	//server's JOB_KEY, so changing that key ends every link. Null when the
+	//server has no JOB_KEY of at least 16 characters.
+	public static function signedUrl(array $config, $order_item_id, $release_id, $seconds = 3600, $now = null){
+		$key = self::signingKey($config);
+		if($key === null){
+			return null;
+		}
+		$expires = ($now ?? time()) + max(1, min(self::MAX_SIGNED_SECONDS, (int)$seconds));
+		$base = (int)$order_item_id.'-'.(int)$release_id.'-'.$expires;
+		return appUrl('/downloads/signed/'.$base.'-'.hash_hmac('sha256', $base, $key));
+	}
+
+	//The order item and release ids in a signed link, or a reason it can't be
+	//used: array($item_id, $release_id, null) or array(null, null, $message)
+	public static function readSigned(array $config, $link, $now = null){
+		$key = self::signingKey($config);
+		if($key === null || !is_string($link) || preg_match('/^([1-9]\d{0,9})-([1-9]\d{0,9})-([1-9]\d{0,10})-([a-f0-9]{64})$/', $link, $m) !== 1
+			|| !hash_equals(hash_hmac('sha256', $m[1].'-'.$m[2].'-'.$m[3], $key), $m[4])){
+			return array(null, null, 'That download link isn\'t right.');
+		}
+		if((int)$m[3] < ($now ?? time())){
+			return array(null, null, 'That download link has expired.');
+		}
+		return array((int)$m[1], (int)$m[2], null);
+	}
+
+	private static function signingKey(array $config){
+		$job_key = (string)($config['job_key'] ?? '');
+		return strlen($job_key) < 16 ? null : hash_hmac('sha256', 'pouch signed downloads', $job_key);
+	}
+
 	//Everything a customer has bought, once per product and by name, in the same
 	//form as forOrder() with the product's slug. Several purchases of one product
 	//add up: a release is there if any of them includes it.
-	public static function library($db, array $customer){
+	public static function library($db, array $customer, ?array $settings = null, ?array $config = null){
 		$library = array();
 		foreach(PouchCustomers::orders($db, $customer) as $order){
 			if($order['paid_at'] === null){
 				continue;
 			}
-			foreach(self::forOrder($db, $order) as $entry){
+			foreach(self::forOrder($db, $order, $settings, $config) as $entry){
 				$id = $entry['product_id'];
 				if($id === null){
 					continue;
@@ -241,11 +348,18 @@ final class PouchReleases{
 					$library[$id] = $entry;
 					continue;
 				}
+				//Each purchase's details (such as its own license key) are kept
+				if(isset($entry['details'])){
+					$library[$id]['details'] = array_merge($library[$id]['details'] ?? array(), $entry['details']);
+				}
 				if($entry['problem'] !== null){
 					continue;
 				}
 				if($library[$id]['problem'] !== null){
-					$library[$id] = $entry;
+					$library[$id] = array('details' => $library[$id]['details'] ?? null) + $entry;
+					if($library[$id]['details'] === null){
+						unset($library[$id]['details']);
+					}
 					continue;
 				}
 				$until = $library[$id]['updates_until'];

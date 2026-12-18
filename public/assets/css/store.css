@@ -265,3 +265,7 @@ body.store { background: var(--store-background); color: var(--store-text); font
 .release-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .releases details { margin-top: var(--space-3); max-width: 640px; overflow-wrap: anywhere; }
 .releases summary { cursor: pointer; }
+.purchase-details { margin: 0 0 var(--space-4); display: grid; gap: var(--space-3); }
+.purchase-details dt { font-weight: 600; }
+.purchase-details dd { margin: var(--space-1) 0 0; display: grid; gap: var(--space-1); justify-items: start; }
+.purchase-details code { font-size: 15px; padding: 2px var(--space-2); border-radius: 4px; background: var(--store-surface); border: 1px solid var(--store-border); overflow-wrap: anywhere; user-select: all; }

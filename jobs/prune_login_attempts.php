@@ -13,6 +13,9 @@ class PruneLoginAttemptsJob extends ApplicationController{
 		$this->db->where('created_at', $day_ago, '<');
 		$this->db->delete('password_resets');
 		$links += $this->db->count;
+		//Plugins' rate limits last a day at most
+		$this->db->where('window_start', time() - 2 * 86400, '<');
+		$this->db->delete('plugin_rate_limits');
 		echo 'Removed '.$attempts.' old sign-in attempts and '.$links." old sign-in and reset links.\n";
 	}
 }

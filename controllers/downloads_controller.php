@@ -47,5 +47,42 @@ class DownloadsController extends ApplicationController{
 		}
 		$this->sendFile(PouchDownloads::path($this->config, $release), $release['name']);
 	}
+
+	//GET /downloads/signed/{order item id}-{release id}-{expires}-{signature}:
+	//a short-lived link from PouchReleases::signedUrl(), for programs such as an
+	//updater, so it answers in plain text instead of sending anyone to a page.
+	//Every check is made again here.
+	function signed(){
+		header('Content-Type: text/plain; charset=utf-8');
+		header('Cache-Control: no-store');
+		header('Referrer-Policy: no-referrer');
+		list($item_id, $release_id, $problem) = PouchReleases::readSigned($this->config, (string)$this->id);
+		if($problem !== null){
+			$this->halt(403, $problem);
+		}
+		$found = PouchReleases::forItem($this->db, $item_id);
+		if($found === null){
+			$this->halt(403, 'That download link isn\'t right.');
+		}
+		list($order, $entry) = $found;
+		if($entry['problem'] !== null){
+			$this->halt(403, $entry['problem']);
+		}
+		foreach($entry['releases'] as $release){
+			if((int)$release['id'] !== $release_id){
+				continue;
+			}
+			$path = PouchDownloads::path($this->config, $release);
+			if(!is_file($path)){
+				error_log('Pouch: release file missing: '.$path);
+				$this->halt(503, 'Sorry, '.$release['name'].' isn\'t available right now.');
+			}
+			if($_SERVER['REQUEST_METHOD'] !== 'HEAD'){
+				PouchReleases::record($this->db, $item_id, $release);
+			}
+			$this->sendFile($path, $release['name']);
+		}
+		$this->halt(403, 'That version isn\'t part of this purchase, or is no longer available.');
+	}
 }
 ?>

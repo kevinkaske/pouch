@@ -3,6 +3,16 @@
 global $software;
 $s = $software;
 ?>
+<?php if(!empty($s['details'])){ ?>
+	<dl class="purchase-details">
+		<?php foreach($s['details'] as $d){ ?>
+			<div>
+				<dt><?php echo h($d['label']); ?></dt>
+				<dd><code><?php echo h($d['value']); ?></code><?php if($d['hint'] !== ''){ ?><span class="stock-note"><?php echo h($d['hint']); ?></span><?php } ?></dd>
+			</div>
+		<?php } ?>
+	</dl>
+<?php } ?>
 <?php if($s['problem'] !== null){ ?>
 	<p class="muted"><?php echo h($s['problem']); ?></p>
 <?php }else{ ?>

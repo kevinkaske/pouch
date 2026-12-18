@@ -17,6 +17,12 @@ each release says how to upgrade.
   `refund.failed` too: a Stripe refund that fails later stops counting as refunded.
 - Sign-in codes: admins can ask for a code from an authenticator app after their password, under **Your account**, with
   single-use recovery codes. Run `composer install` (it adds chillerlan/php-qrcode) and the migrations.
+- For plugins that serve software, such as license keys and automatic updates: plugins can keep rows of their own
+  (`$context->records()`), limit how often something is done (`$context->tooMany()`), answer at addresses under
+  `/plugins/{id}/`, and show buyers details of a purchase on the order page, in My Library and in its emails
+  (`purchaseDetails()`). `PouchReleases::forItem()` says what a purchase may download now, and `signedUrl()` makes a
+  short-lived download link that works without signing in. Run the migrations. Themes that override
+  `library/_software` should compare their copy.
 - Setting up a store on a public server takes the `JOB_KEY` from `.env`, so nobody else can create the owner account first.
 - A `migrate` job runs migrations on hosts without a shell. The dashboard says when email is off or failing.
 - A store in a folder: `APP_ADDRESS` can include it (`https://www.example.com/shop`).

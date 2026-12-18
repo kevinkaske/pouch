@@ -5,14 +5,16 @@
 class PluginsController extends ApplicationController{
 	public $csrf_exempt_actions = array('endpoint');
 
-	//Any method /plugins/{id}
+	//Any method /plugins/{id}, and addresses under it up to three parts deep,
+	//such as /plugins/{id}/check
 	function endpoint(){
 		header('Cache-Control: no-store');
-		$plugin = PouchPlugins::enabledPlugin($this->db, (string)$this->id);
+		list($id, $path) = PouchPluginRequest::split(poochRequestPath(), getControllerIndentDirectoryPath());
+		$plugin = $id === null ? null : PouchPlugins::enabledPlugin($this->db, $id);
 		if($plugin === null){
 			$this->reply(PouchPluginResponse::text(404, 'Not found'));
 		}
-		$request = PouchPluginRequest::fromGlobals();
+		$request = PouchPluginRequest::fromGlobals($path);
 		if($request === null){
 			$this->reply(PouchPluginResponse::text(413, 'The request is too large.'));
 		}
