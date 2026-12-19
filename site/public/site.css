@@ -105,7 +105,7 @@ details p { margin-top: 12px; color: var(--muted) }
 }
 
 .cedar-footer nav a { font-size: inherit }
-.cedar-footer nav a[aria-current="true"] { font-weight: 650; text-decoration: underline }
+.cedar-footer nav a[aria-current="true"] { font-weight: 650 }
 
 /* The variant editor sits below the product details in the full screenshot. */
 figure img[src$="admin-product-variants.png"] { object-position: center 85% }
