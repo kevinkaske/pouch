@@ -18,7 +18,7 @@ a { color: inherit; text-underline-offset: 4px }
 .wrap { width: min(1160px, 92%); margin: auto }
 nav, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 2rem }
 nav a { text-decoration: none; font-size: .92rem; font-weight: 600 }
-.local a:hover, .cedar-footer nav a:hover { text-decoration: underline }
+.local a:hover { text-decoration: underline }
 .product-header { border-bottom: 1px solid var(--line) }
 .local { min-height: 76px }
 .local a:first-child { margin-right: auto }
@@ -105,6 +105,7 @@ details p { margin-top: 12px; color: var(--muted) }
 }
 
 .cedar-footer nav a { font-size: inherit }
+.cedar-footer nav a[aria-current="true"] { font-weight: 650; text-decoration: underline }
 
 /* The variant editor sits below the product details in the full screenshot. */
 figure img[src$="admin-product-variants.png"] { object-position: center 85% }
