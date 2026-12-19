@@ -5,7 +5,7 @@
 }
 .cedar-header {
     border-bottom: 1px solid #d6d2c6;
-    color: #F4F1E8;
+    color: #F7F6F2;
 }
 .cedar-wrap { width: min(1120px, calc(100% - 3rem)); margin-inline: auto; }
 .cedar-header-inner, .cedar-footer-inner {
@@ -21,7 +21,7 @@
 .cedar-header .cedar-brand img { width: 17.57rem; }
 .cedar-header nav, .cedar-footer nav { align-items: stretch; gap: .75rem 1.75rem; font-size: .9rem; }
 .cedar-header nav a, .cedar-footer nav a { text-underline-offset: .27em; }
-.cedar-header nav a { font-weight: 700; }
+.cedar-header nav a { font-size: inherit; font-weight: 700; }
 .cedar-footer nav a { font-weight: inherit; }
 .cedar-header :focus-visible, .cedar-footer :focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
 .cedar-menu-toggle[hidden] { display: none; }
