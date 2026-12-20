@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pouch plugins — Cedar + Code</title>
-  <meta name="description" content="Browse Pouch plugins for shipping and payments. Find setup guides for ShipStation and Square, or build your own plugin.">
+  <title>Pouch Plugins for Shipping and Payments — Cedar + Code</title>
+  <meta name="description" content="Connect Pouch to ShipStation for shipping labels and tracking. Explore the experimental Square payment plugin and find setup guides for both.">
   <link rel="icon" href="../assets/favicon.svg">
-  <link rel="stylesheet" href="../site.css?v=footer-no-underline">
+  <link rel="stylesheet" href="../site.css?v=store-guides">
   <link rel="stylesheet" href="../assets/cedar-chrome.css?v=recessed-menu">
   <script defer src="../assets/cedar-menu.js"></script>
-  <script defer src="directory.js"></script>
+  <script defer src="directory.js?v=store-guides"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -37,8 +37,8 @@
 </div>
 <main class="wrap plugins" id="main">
   <p class="label">Pouch plugins</p>
-  <h1>Connect your store.</h1>
-  <p class="intro">Follow each plugin’s setup guide to install it separately. Store owners can then configure and enable it under <strong>Admin → Plugins</strong>.</p>
+  <h1>Make Pouch even more powerful.</h1>
+  <p class="intro">Connect your store to the services you already use. After installation, store owners can enable each plugin under <strong>Admin → Plugins</strong>.</p>
   <search hidden>
     <label for="plugin-search">Find a plugin</label>
     <input id="plugin-search" type="search" placeholder="Search by name or feature" autocomplete="off">
@@ -52,8 +52,8 @@
         </svg>
         ShipStation
       </h2>
-      <p>Connect Pouch as a Custom Store in ShipStation to import paid orders that need shipping.</p>
-      <p>Create a label in ShipStation and Pouch marks the order fulfilled, saves the carrier and tracking number, and adds a tracking link for supported carriers. You can turn off the shipping email if ShipStation already sends one.</p>
+      <p>Create shipping labels in ShipStation and keep customers informed about their orders.</p>
+      <p>Connect Pouch as a Custom Store to import paid orders that need shipping. When you create a label, Pouch marks the order fulfilled and saves the tracking details. Turn off the shipping email if ShipStation already sends one.</p>
       <a href="https://github.com/kevinkaske/pouch_shipstation#install">ShipStation setup guide <span aria-hidden="true">↗</span></a>
     </article>
     <article id="square" data-category="Payments">
@@ -64,9 +64,9 @@
         </svg>
         Square
       </h2>
-      <p>Enable Square under <strong>Settings → Payment</strong> to let shoppers pay on Square’s hosted checkout page.</p>
-      <p>Issue full or partial refunds from Pouch. Refunds made in Square also appear on the order in Pouch.</p>
-      <p class="testing">Testing has used a simulated API. Payments in Square’s sandbox remain unverified.</p>
+      <p>Connect your store to Square for online payments and refunds.</p>
+      <p>Enable Square under <strong>Settings → Payment</strong> to send shoppers to Square’s checkout. You can issue full or partial refunds in Pouch. Refunds made in Square also appear on the order.</p>
+      <p class="testing"><strong>Experimental.</strong> Tests have used a simulated Square service. Sandbox and live payments remain unverified.</p>
       <a href="https://github.com/kevinkaske/pouch_square#install">Square setup guide <span aria-hidden="true">↗</span></a>
     </article>
   </div>

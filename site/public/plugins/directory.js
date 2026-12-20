@@ -11,7 +11,7 @@ function filterPlugins() {
         plugin.hidden = !text.includes(query);
         if (!plugin.hidden) count++;
     }
-    statusText.textContent = count ? count + (count === 1 ? ' plugin' : ' plugins') : 'No matches. Try another name or feature.';
+    statusText.textContent = count ? count + (count === 1 ? ' plugin' : ' plugins') : 'No plugins found. Try “shipping” or “payments”.';
 }
 
 input.addEventListener('input', filterPlugins);
