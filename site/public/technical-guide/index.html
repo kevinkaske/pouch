@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pouch Technical guide — Cedar + Code</title>
+  <meta name="description" content="Check Pouch hosting requirements and learn about installation, custom themes, buy buttons, plugins, and the API.">
+  <link rel="icon" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../site.css?v=guide-pages">
+  <link rel="stylesheet" href="../assets/cedar-chrome.css?v=recessed-menu">
+  <script defer src="../assets/cedar-menu.js?v=guide-pages"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="cedar-header">
+  <div class="wrap cedar-header-inner">
+    <a class="cedar-brand" href="https://www.cedarandcodehq.com/"><img src="../assets/cedar-and-code-logo-parchment.svg" width="410" height="90" alt="Cedar + Code"></a>
+    <button class="cedar-menu-toggle" type="button" aria-expanded="false" aria-controls="cedar-primary-nav" hidden>Menu</button>
+    <nav id="cedar-primary-nav" aria-label="Cedar + Code">
+      <a href="https://www.cedarandcodehq.com/">Home</a>
+      <a href="https://www.cedarandcodehq.com/products" aria-current="true">Products</a>
+      <a href="https://www.cedarandcodehq.com/about">About</a>
+      <a href="https://www.cedarandcodehq.com/contact">Contact</a>
+      <a href="https://www.cedarandcodehq.com/portal/library">My Library</a>
+    </nav>
+  </div>
+</header>
+<div class="product-header">
+  <nav class="wrap local" aria-label="Pouch">
+    <a href="../"><img width="138" src="../assets/pouch-logo.svg" alt="Pouch home"></a>
+    <a href="../#tour">Product tour</a>
+    <a href="../plugins/">Plugins</a>
+    <a href="../faq/">FAQ</a>
+    <details class="guide-menu">
+      <summary>Guides</summary>
+      <div>
+        <a href="../merchant-guide/">Merchant guide</a>
+        <a href="./" aria-current="page">Technical guide</a>
+      </div>
+    </details>
+    <a href="https://github.com/kevinkaske/pouch#readme">Docs ↗</a>
+  </nav>
+</div>
+<main class="wrap info" id="main">
+  <div>
+    <p class="label">Technical guide</p>
+    <h1>Hosting and development.</h1>
+    <nav class="guide-links" aria-label="On this page">
+      <a href="#installation-and-hosting">Installation and hosting</a>
+      <a href="#customizing-and-connecting-pouch">Customizing and connecting Pouch</a>
+    </nav>
+  </div>
+  <div class="guide">
+    <h2 id="installation-and-hosting">Installation and hosting</h2>
+    <details open><summary>What are the server requirements?</summary><p>You’ll need PHP 8.3 or newer with mysqli, fileinfo, and GD, plus Composer and MySQL 8 or a compatible database. GD must support JPEG, PNG, and WebP for image uploads and resizing.</p><p>Pouch is powered by <a href="https://github.com/kevinkaske/pooch">Pooch</a>. The setup screen lets you name your store and try sample products.</p>
+      <p>On a public server, you’ll need the <code>JOB_KEY</code> from your server’s <code>.env</code> file to create the first owner account.</p>
+      <p>If your host doesn’t offer shell access, you can build Pouch locally, upload it, and run database migrations through a protected web request. See the <a href="https://github.com/kevinkaske/pouch#deploying">deployment guide</a> for instructions.</p>
+    </details>
+    <details>
+      <summary>Where do I find configuration and migration instructions?</summary>
+      <p>See the <a href="https://github.com/kevinkaske/pouch#configuration">configuration guide</a> for environment variables and the <a href="https://github.com/kevinkaske/pouch#scheduled-jobs">scheduled jobs guide</a> for database migrations and recurring tasks.</p>
+    </details>
+    <h2 id="customizing-and-connecting-pouch">Customizing and connecting Pouch</h2>
+    <details>
+      <summary>How do I add buy buttons to existing pages?</summary>
+      <p>Install Pouch in a folder like <code>/shop</code>, then add one script and buy links to your pages. Shoppers can open a slide-in cart that uses your store’s colors and keeps their items as they move between your site and the store.</p>
+      <p>The slide-in cart works on pages that share the store’s origin. For example, a store at <code>www.example.com/shop</code> can share its cart with <code>www.example.com</code>. For emails, other websites, or a different subdomain, use a buy link that takes shoppers to your store.</p>
+      <p><a href="https://github.com/kevinkaske/pouch/blob/main/docs/EMBED.md">See the buy button and cart setup guide</a></p>
+    </details>
+    <details><summary>How does Pouch help search engines find my products?</summary>
+      <p>Pouch automatically creates a sitemap and adds structured data to product pages so search engines can read prices, stock availability, and average ratings from approved reviews. It also prepares link previews for social sharing. You can edit your home page description in the Store description setting.</p>
+    </details>
+    <details>
+      <summary>How do the API and webhooks work?</summary>
+      <p>Developers can use the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/API.md">JSON API and signed webhooks</a> to connect a point-of-sale system or marketplace. When your integration sends an order, Pouch updates stock. Including the original order ID prevents duplicate sales if the integration retries.</p>
+      <p>Store owners create read-only or read-and-write keys in Admin → API. Each key allows 120 requests per minute by default. Write access supports the following tasks.</p>
+      <ul>
+        <li>Manage products, categories, options, variants, images, and stock.</li>
+        <li>Create and fulfill orders, handle return requests, and issue refunds or store credit.</li>
+        <li>Issue gift cards, adjust balances, disable cards, and manage discount codes.</li>
+        <li>Moderate product reviews and publish replies.</li>
+      </ul>
+      <p>Signed webhooks notify your tools about orders, stock changes, new reviews, and new or updated return requests. Pouch logs each event. Schedule the webhook job for automatic retries, or resend failed events from the admin.</p>
+    </details>
+    <details>
+      <summary>How can I extend Pouch?</summary>
+      <p>Use the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/THEMES.md">theme guide</a> to customize storefront pages. Browse <a href="../plugins/">Pouch plugins</a> or follow the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/PLUGINS.md">plugin developer guide</a> to connect another service.</p>
+    </details>
+    <a class="button" href="https://github.com/kevinkaske/pouch#install">Installation guide ↗</a>
+  </div>
+</main>
+<footer class="cedar-footer">
+  <div class="cedar-wrap">
+    <div class="cedar-footer-inner">
+      <a class="cedar-brand" href="https://www.cedarandcodehq.com/" aria-label="Cedar + Code home"><img src="../assets/cedar-and-code-logo-dark.svg?v=parchment-footer" width="390" height="100" alt="Cedar + Code"></a>
+      <nav aria-label="Footer">
+      <a href="https://www.cedarandcodehq.com/">Home</a>
+      <a href="https://www.cedarandcodehq.com/products" aria-current="true">Products</a>
+      <a href="https://www.cedarandcodehq.com/about">About</a>
+      <a href="https://www.cedarandcodehq.com/contact">Contact</a>
+      <a href="https://www.cedarandcodehq.com/portal/library">My Library</a>
+      </nav>
+    </div>
+    <p class="cedar-copyright">© <span id="year">2026</span> Cedar + Code</p>
+  </div>
+</footer>
+</body>
+</html>

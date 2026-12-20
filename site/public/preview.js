@@ -1,6 +1,10 @@
 // Keep bookmarks to the former homepage sections working.
 function redirectSectionBookmark() {
-    if (location.hash === '#faq') {
+    if (location.hash === '#store-guide') {
+        location.replace('merchant-guide/');
+    } else if (location.hash === '#technical') {
+        location.replace('technical-guide/');
+    } else if (location.hash === '#faq') {
         location.replace('faq/');
     } else if (['#plugins', '#shipstation', '#square'].includes(location.hash)) {
         location.replace('plugins/' + (location.hash === '#plugins' ? '' : location.hash));

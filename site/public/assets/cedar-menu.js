@@ -21,3 +21,18 @@ document.querySelector('.cedar-header').addEventListener('keydown', (event) => {
 });
 
 document.getElementById('year').textContent = new Date().getFullYear();
+
+const guideMenu = document.querySelector('.guide-menu');
+if (guideMenu) {
+    guideMenu.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && guideMenu.open) {
+            guideMenu.open = false;
+            guideMenu.querySelector('summary').focus();
+        }
+    });
+    function closeOutsideGuides(event) {
+        if (!guideMenu.contains(event.target)) guideMenu.open = false;
+    }
+    document.addEventListener('click', closeOutsideGuides);
+    document.addEventListener('focusin', closeOutsideGuides);
+}

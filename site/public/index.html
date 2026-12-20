@@ -6,10 +6,10 @@
   <title>Pouch — Open-Source E-commerce by Cedar + Code</title>
   <meta name="description" content="Explore Pouch, an open-source store you host yourself. See how to sell physical goods, downloads, and software and what to expect during development.">
   <link rel="icon" href="assets/favicon.svg">
-  <link rel="stylesheet" href="site.css?v=faq">
+  <link rel="stylesheet" href="site.css?v=guide-pages">
   <link rel="stylesheet" href="assets/cedar-chrome.css?v=recessed-menu">
-  <script defer src="assets/cedar-menu.js?v=faq"></script>
-  <script defer src="preview.js?v=faq"></script>
+  <script defer src="assets/cedar-menu.js?v=guide-pages"></script>
+  <script defer src="preview.js?v=guide-pages"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -32,6 +32,13 @@
     <a href="#tour">Product tour</a>
     <a href="plugins/">Plugins</a>
     <a href="faq/">FAQ</a>
+    <details class="guide-menu">
+      <summary>Guides</summary>
+      <div>
+        <a href="merchant-guide/">Merchant guide</a>
+        <a href="technical-guide/">Technical guide</a>
+      </div>
+    </details>
     <a href="https://github.com/kevinkaske/pouch#readme">Docs ↗</a>
   </nav>
 </div>
@@ -97,189 +104,6 @@
           <figcaption>Sample data · <a href="assets/store-home.png">View full size ↗</a></figcaption>
         </figure>
       </div>
-    </div>
-  </section>
-  <section class="wrap info" id="store-guide">
-    <div>
-      <p class="label">Merchant guide</p>
-      <h2>Running your store.</h2>
-    </div>
-    <div class="guide">
-      <h3>Storefront and catalog</h3>
-      <details>
-        <summary>How do I change themes, colors, and logos?</summary>
-        <p>Owners and managers can choose one of three built-in themes on the Theme page.</p>
-        <ul>
-          <li><strong>Classic</strong> pairs sans-serif type with soft corners.</li>
-          <li><strong>Boutique</strong> pairs serif headings with a centered header and a cream background by default.</li>
-          <li><strong>Bold</strong> combines large type and rounded shapes with a banner in your accent color.</li>
-        </ul>
-        <p>Every theme has separate light and dark palettes. Edit the accent, background, and text colors for each mode with a live preview. Pouch fills in the remaining colors and checks contrast.</p>
-        <p>Set your storefront to light mode, dark mode, or follow each shopper’s device setting. You can also add a switch to the store header that remembers the shopper’s choice.</p>
-        <p>You can also add footer text and a homepage banner with a heading, text, a button, and an image.</p>
-        <p>Owners can upload a store logo, an optional dark-mode logo, and a custom icon under <strong>Settings → Logo and tab icon</strong>. Pouch fits the icon into a square for browser tabs, bookmarks, and phone home screens.</p>
-        <p>Developers can <a href="https://github.com/kevinkaske/pouch/blob/main/docs/THEMES.md">build a custom theme</a> with their own CSS and override individual storefront pages. They can set default colors, add extra color controls, or lock the palette.</p>
-      </details>
-      <details>
-        <summary>How do shoppers find products in my store?</summary>
-        <p>Search checks product names, descriptions, SKUs, and options like “navy” or “large.” Matches in product names come first.</p>
-        <p>Shoppers can narrow the results to in-stock items in their price range and choose a size or color. They can sort by price, newest arrivals, or best sellers, or keep search results in best-match order. Filters also work on shop and category pages, even without JavaScript.</p>
-      </details>
-      <details>
-        <summary>Can I manage my catalog in a spreadsheet?</summary>
-        <p>Yes. Export your products as a CSV, edit them in Excel or Google Sheets, then import the file. Pouch uses product handles to match updates and adds products with new handles. You can include variants and categories. Upload images separately.</p>
-        <p>Pouch checks every row before saving. If any row has a problem, you’ll see the row number and what to fix. Your catalog stays unchanged.</p>
-        <p>You can also export orders as a CSV, either all at once or filtered by status.</p>
-      </details>
-      <details>
-        <summary>Can I sell digital downloads alongside physical products?</summary>
-        <p>Yes. Select <strong>Digital product</strong> and upload the files. Orders containing only downloads skip shipping and street address fields. Pouch fulfills them automatically after payment. For mixed orders, you ship only the physical items.</p>
-        <p>Once the order is paid, buyers get private download links on their order page and by email. For standard downloads, the default limit is five downloads per file within 30 days of payment. Change either limit in Settings under Downloads.</p>
-      </details>
-      <details>
-        <summary>Can I sell software and offer updates?</summary>
-        <p>Yes. Upload a ZIP file with release notes, save it as a draft, and publish it when you’re ready. You can withdraw a faulty release. For WordPress plugins and themes, Pouch checks that the version in the ZIP matches the one you entered.</p>
-        <p>Offer updates indefinitely or for a set number of months after purchase. For example, with 12 months of updates, buyers keep access to versions published before their year ends, unless you withdraw those releases.</p>
-        <p>Buyers can sign in with an email link to find their purchases in <strong>My library</strong>. Guests can download from their order page. A full refund or cancellation ends access.</p>
-      </details>
-      <details>
-        <summary>Can I sell gift cards in my store?</summary>
-        <p>Yes. Mark a product as a gift card and set the amounts you want to offer. Shoppers choose an amount, enter the recipient’s details, and can add a message or schedule delivery up to 365 days ahead.</p>
-        <p>After payment, Pouch emails the code only to the recipient on the chosen date. The buyer gets a separate confirmation when it’s sent. For scheduled delivery, <a href="https://github.com/kevinkaske/pouch#scheduled-jobs">set up the hourly gift card job</a>.</p>
-        <p>Recipients enter the code in their cart and pay any remaining balance at checkout. They can’t use a gift card to buy another gift card.</p>
-        <p>Owners and managers can also issue cards directly, review each card’s history, adjust balances, and disable cards.</p>
-        <p>If a code is lost or exposed, issue a replacement from the card’s page. The old code stops working immediately. The balance and history stay intact, and Pouch emails the new code to the address on file.</p>
-        <p>If delivery fails after all retries, the dashboard alerts you. Open the card within two days to resend the email. After that, issue a replacement code.</p>
-      </details>
-      <h3>Checkout and shipping</h3>
-      <details>
-        <summary>How do I set up online payments?</summary>
-        <p>Pouch includes <a href="https://github.com/kevinkaske/pouch#payments">Stripe Checkout and PayPal Checkout</a>. Enable one or both under <strong>Settings → Payment</strong>. Shoppers choose from the options you enable.</p>
-        <p>Shoppers pay on Stripe’s or PayPal’s hosted page, so card details never reach your server. Pouch marks the order paid when the provider confirms payment.</p>
-        <p>For additional payment options, see <a href="plugins/">Plugins</a>.</p>
-        <p>With no online provider enabled, Pouch defaults to manual payment. You collect payment yourself and mark the order paid.</p>
-      </details>
-      <details>
-        <summary>Can I set shipping rates by destination and weight?</summary>
-        <p>Yes. Group countries, US states, Canadian provinces, or Australian states into shipping zones. Set rates such as Standard and Express for each zone, with an optional free-shipping threshold and order weight range for each rate.</p>
-        <p>Enter product and variant weights in your store’s unit (lb, oz, kg, or g). Checkout shows only the rates that match the shopper’s address and the combined weight of the physical items.</p>
-      </details>
-      <details>
-        <summary>Can I set different tax rates for different products?</summary>
-        <p>Yes. Create a tax class such as Reduced or Exempt, enter its rates by location, and assign it to products. Where a class has no rate, Pouch uses the standard rate for that location.</p>
-        <p>Pouch applies the most specific rate you enter by country, state, or province. You can tax shipping and include VAT or GST in your prices. Pouch doesn’t look up tax rates or manage tax compliance.</p>
-      </details>
-      <details>
-        <summary>Can I offer discount codes?</summary>
-        <p>Yes. Shoppers enter a code in their cart for a percentage off, a fixed amount off, or free shipping. You can set a minimum spend, choose start and end dates, cap total uses, or limit a code to one use per customer.</p>
-      </details>
-      <details><summary>How do shoppers track an order?</summary><p>Their private order page shows whether the order is awaiting payment, paid, shipped, or cancelled. When you ship, you can add the carrier, tracking number, and tracking link to that page. Only admins can see internal notes.</p></details>
-      <h3>Returns and refunds</h3>
-      <details>
-        <summary>Can shoppers request a return or exchange?</summary>
-        <p>Yes. On their private order page, shoppers select items, give a reason, and choose a refund, store credit, or an exchange. The default return window is 30 days from shipping, or from payment for unshipped orders. You can change the window or turn requests off.</p>
-        <p>Pouch emails your store and flags pending requests on the dashboard. Review each request on the Returns page. Shoppers receive your decision by email, along with return instructions if you approve.</p>
-        <p>For an exchange, shoppers can request the same item again or another size or color at the same price or less. When you approve, Pouch creates a free replacement order with free shipping and emails the shopper a link to it.</p>
-        <p>Approval alone doesn’t issue a refund. When you record the returned items, refund any price difference for a cheaper replacement.</p>
-      </details>
-      <details>
-        <summary>How do I issue a refund?</summary>
-        <p>Owners and managers can refund all or part of a paid order from its order page. You can issue store credit on a gift card or refund a payment through Stripe or PayPal. For other providers, refund support depends on the plugin. For manual payments, pay the customer back yourself and record the refund in Pouch. Cancelling an order alone doesn’t refund it.</p>
-        <p>You can mark items as returned and put them back in stock. Pouch also records refunds issued directly in Stripe or PayPal when the corresponding provider is active.</p>
-      </details>
-      <details>
-        <summary>What happens to downloads if a customer disputes a Stripe payment?</summary>
-        <p>Once you <a href="https://github.com/kevinkaske/pouch#payments">enable dispute events on your Stripe webhook</a>, Pouch shows disputes on the dashboard and the order timeline. It pauses access to that order’s downloads and software while the dispute is open. Access resumes if you win and ends if you lose.</p>
-      </details>
-      <h3>Customers and email</h3>
-      <details>
-        <summary>How do customer accounts work?</summary>
-        <p>Shoppers who want an account can sign in with a one-time email link, without a password. They can see past orders placed with the same email address and save an address to fill in at checkout.</p>
-        <p>Shoppers can delete their account. The store keeps its order records.</p>
-      </details>
-      <details><summary>What emails can Pouch send?</summary>
-        <p>Connect an SMTP email service to send shoppers order confirmations, shipping updates with tracking details, and refund notices. Your store gets a new-order alert, and admins can reset forgotten passwords by email.</p>
-        <p>Set a low-stock level in Settings under Inventory. Pouch emails you when an order brings a product or variant down to that level.</p>
-        <p>HTML emails use your accent color and the storefront logo from <strong>Settings → Logo and tab icon</strong>. If you haven’t uploaded a logo, the email header shows your store name.</p>
-        <p>The dashboard warns you if email isn’t set up or messages failed to send in the last 24 hours. Store owners can send a test email from Settings. Follow the <a href="https://github.com/kevinkaske/pouch#email">email setup guide</a> to schedule automatic retries if sending fails.</p>
-      </details>
-      <details>
-        <summary>Can I remind shoppers who leave checkout?</summary>
-        <p>Yes. Cart reminders are off by default. To use them, connect an SMTP email service, turn on Cart reminders in Settings, and <a href="https://github.com/kevinkaske/pouch#scheduled-jobs">schedule the reminder job</a>.</p>
-        <p>If a shopper enters an email address at checkout but leaves without ordering, Pouch sends one reminder after a delay you choose. The default is four hours. Checkout tells shoppers about the reminder, and the email includes a link to restore their cart and a one-click opt-out.</p>
-        <p>The Abandoned checkouts page shows how many reminders went out, how many carts shoppers recovered, and the value of paid orders from those carts.</p>
-      </details>
-      <details>
-        <summary>Can customers leave product reviews?</summary>
-        <p>Once you fulfill an order, buyers can rate each product from one to five stars and write a review on their order page. In Settings, you can turn reviews off or enable follow-up emails inviting buyers to review their purchases.</p>
-        <p>Only reviews you approve appear on product pages. You can reply publicly, reject a review, or delete it. Shoppers see the average rating, a breakdown by star count, and a “Verified buyer” label on reviews linked to an order.</p>
-      </details>
-      <h3>Inventory, reports, and staff</h3>
-      <details>
-        <summary>How do I track inventory?</summary>
-        <p>Track quantities for a whole product or for each size and color. The stock history shows how orders, cancellations, and edits changed those quantities. Set a low-stock level in Settings to get an email when an order brings stock down to that level.</p>
-      </details>
-      <details>
-        <summary>What sales reports are built in?</summary>
-        <p>Compare sales, order count, average order value, and items sold with the previous period. Choose the last 7, 30, or 90 days or the last 12 months.</p>
-        <p>Chart sales by day or month, see your best sellers, and review refunds, discounts, shipping, and tax. You can export the report as a CSV.</p>
-      </details>
-      <details>
-        <summary>Can my team help run the store?</summary>
-        <p>Yes. Each team member gets a separate account with one of three fixed roles.</p>
-        <ul>
-          <li><strong>Owner</strong> has full access to the store.</li>
-          <li><strong>Manager</strong> can manage everything except admin accounts, payments, and store settings.</li>
-          <li><strong>Staff</strong> can work with orders, products, and categories.</li>
-        </ul>
-        <p>Each person sees only the menu items their role allows and can update their own name, email, and password.</p>
-        <p>Admins can turn on two-factor authentication under <strong>Your account → Sign-in codes</strong>. They sign in with their password and a code from an authenticator app. If they lose access to the app, they can use a single-use recovery code instead.</p>
-        <p>Each admin can switch between light and dark in the sidebar. Pouch remembers their choice without changing the storefront. To follow the device setting, choose <strong>Match your device</strong> under <strong>Your account → Appearance</strong>.</p>
-      </details>
-    </div>
-  </section>
-  <section class="wrap info" id="technical">
-    <div>
-      <p class="label">Technical guide</p>
-      <h2>Hosting and development.</h2>
-    </div>
-    <div class="guide">
-      <h3>Installation and hosting</h3>
-      <details><summary>What are the server requirements?</summary><p>You’ll need PHP 8.3 or newer with mysqli, fileinfo, and GD, plus Composer and MySQL 8 or a compatible database. GD must support JPEG, PNG, and WebP for image uploads and resizing.</p><p>Pouch is powered by <a href="https://github.com/kevinkaske/pooch">Pooch</a>. The setup screen lets you name your store and try sample products.</p>
-        <p>On a public server, you’ll need the <code>JOB_KEY</code> from your server’s <code>.env</code> file to create the first owner account.</p>
-        <p>If your host doesn’t offer shell access, you can build Pouch locally, upload it, and run database migrations through a protected web request. See the <a href="https://github.com/kevinkaske/pouch#deploying">deployment guide</a> for instructions.</p>
-      </details>
-      <details>
-        <summary>Where do I find configuration and migration instructions?</summary>
-        <p>See the <a href="https://github.com/kevinkaske/pouch#configuration">configuration guide</a> for environment variables and the <a href="https://github.com/kevinkaske/pouch#scheduled-jobs">scheduled jobs guide</a> for database migrations and recurring tasks.</p>
-      </details>
-      <h3>Customizing and connecting Pouch</h3>
-      <details>
-        <summary>How do I add buy buttons to existing pages?</summary>
-        <p>Install Pouch in a folder like <code>/shop</code>, then add one script and buy links to your pages. Shoppers can open a slide-in cart that uses your store’s colors and keeps their items as they move between your site and the store.</p>
-        <p>The slide-in cart works on pages that share the store’s origin. For example, a store at <code>www.example.com/shop</code> can share its cart with <code>www.example.com</code>. For emails, other websites, or a different subdomain, use a buy link that takes shoppers to your store.</p>
-        <p><a href="https://github.com/kevinkaske/pouch/blob/main/docs/EMBED.md">See the buy button and cart setup guide</a></p>
-      </details>
-      <details><summary>How does Pouch help search engines find my products?</summary>
-        <p>Pouch automatically creates a sitemap and adds structured data to product pages so search engines can read prices, stock availability, and average ratings from approved reviews. It also prepares link previews for social sharing. You can edit your home page description in the Store description setting.</p>
-      </details>
-      <details>
-        <summary>How do the API and webhooks work?</summary>
-        <p>Developers can use the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/API.md">JSON API and signed webhooks</a> to connect a point-of-sale system or marketplace. When your integration sends an order, Pouch updates stock. Including the original order ID prevents duplicate sales if the integration retries.</p>
-        <p>Store owners create read-only or read-and-write keys in Admin → API. Each key allows 120 requests per minute by default. Write access supports the following tasks.</p>
-        <ul>
-          <li>Manage products, categories, options, variants, images, and stock.</li>
-          <li>Create and fulfill orders, handle return requests, and issue refunds or store credit.</li>
-          <li>Issue gift cards, adjust balances, disable cards, and manage discount codes.</li>
-          <li>Moderate product reviews and publish replies.</li>
-        </ul>
-        <p>Signed webhooks notify your tools about orders, stock changes, new reviews, and new or updated return requests. Pouch logs each event. Schedule the webhook job for automatic retries, or resend failed events from the admin.</p>
-      </details>
-      <details>
-        <summary>How can I extend Pouch?</summary>
-        <p>Use the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/THEMES.md">theme guide</a> to customize storefront pages. Browse <a href="plugins/">Pouch plugins</a> or follow the <a href="https://github.com/kevinkaske/pouch/blob/main/docs/PLUGINS.md">plugin developer guide</a> to connect another service.</p>
-      </details>
-      <a class="button" href="https://github.com/kevinkaske/pouch#install">Installation guide ↗</a>
     </div>
   </section>
 </main>
