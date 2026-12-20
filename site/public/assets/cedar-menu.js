@@ -19,3 +19,5 @@ document.querySelector('.cedar-header').addEventListener('keydown', (event) => {
         toggle.focus();
     }
 });
+
+document.getElementById('year').textContent = new Date().getFullYear();

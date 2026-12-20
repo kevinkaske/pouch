@@ -6,10 +6,10 @@
   <title>Pouch — Open-Source E-commerce by Cedar + Code</title>
   <meta name="description" content="Explore Pouch, an open-source store you host yourself. See how to sell physical goods, downloads, and software and what to expect during development.">
   <link rel="icon" href="assets/favicon.svg">
-  <link rel="stylesheet" href="site.css?v=store-guides">
+  <link rel="stylesheet" href="site.css?v=faq">
   <link rel="stylesheet" href="assets/cedar-chrome.css?v=recessed-menu">
-  <script defer src="assets/cedar-menu.js"></script>
-  <script defer src="preview.js?v=plugins"></script>
+  <script defer src="assets/cedar-menu.js?v=faq"></script>
+  <script defer src="preview.js?v=faq"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -31,7 +31,7 @@
     <a href="./"><img width="138" src="assets/pouch-logo.svg" alt="Pouch home"></a>
     <a href="#tour">Product tour</a>
     <a href="plugins/">Plugins</a>
-    <a href="#faq">FAQ</a>
+    <a href="faq/">FAQ</a>
     <a href="https://github.com/kevinkaske/pouch#readme">Docs ↗</a>
   </nav>
 </div>
@@ -97,50 +97,6 @@
           <figcaption>Sample data · <a href="assets/store-home.png">View full size ↗</a></figcaption>
         </figure>
       </div>
-    </div>
-  </section>
-  <section class="wrap info" id="faq">
-    <div>
-      <p class="label">FAQ</p>
-      <h2>Before you install.</h2>
-      <nav class="guide-links" aria-label="Pouch guides">
-        <a href="#store-guide">Running your store ↓</a>
-        <a href="#technical">Hosting and development ↓</a>
-      </nav>
-    </div>
-    <div>
-      <details open>
-        <summary>Is Pouch free?</summary>
-        <p>Yes. Pouch is free to use and modify under the <a href="https://github.com/kevinkaske/pouch/blob/main/LICENSE">MIT license</a>. You’re responsible for hosting, setup, maintenance, and any fees charged by payment providers or other services you choose.</p>
-      </details>
-      <details>
-        <summary>Is Pouch ready for a live store?</summary>
-        <p>Version 0.1.0 is still in development and hasn’t been released. Try it with sample products before you plan a launch. The database structure may change before 1.0. See the <a href="https://github.com/kevinkaske/pouch/blob/main/ROADMAP.md">project roadmap</a> for future plans.</p>
-      </details>
-      <details>
-        <summary>What can I sell?</summary>
-        <p>You can ship physical goods, deliver files after payment, publish software updates, and sell gift cards. Shoppers can buy downloads and physical products together.</p>
-      </details>
-      <details>
-        <summary>How do I accept payments?</summary>
-        <p>Choose Stripe Checkout, PayPal Checkout, or both. Shoppers pay on the provider’s page. You can also collect payments yourself and mark orders paid in Pouch.</p>
-      </details>
-      <details>
-        <summary>Can I use my existing website?</summary>
-        <p>Yes. Add buy buttons and a shared cart to pages on the same site as your store. Use buy links in emails or on other sites.</p>
-      </details>
-      <details>
-        <summary>Can I customize my store?</summary>
-        <p>Yes. Start with one of three themes and set your colors, logo, homepage banner, and footer. Developers can also build custom themes.</p>
-      </details>
-      <details>
-        <summary>What hosting do I need?</summary>
-        <p>You’ll need a web host that supports PHP and MySQL. You can run Pouch in a folder on an existing site, such as <code>/shop</code>. Check the <a href="#technical">hosting requirements</a> before choosing a host.</p>
-      </details>
-      <details>
-        <summary>Do my customers need an account?</summary>
-        <p>No. Shoppers can check out as guests or sign in with an email link to see past purchases and save a shipping address.</p>
-      </details>
     </div>
   </section>
   <section class="wrap info" id="store-guide">

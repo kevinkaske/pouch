@@ -1,11 +1,13 @@
-// Keep bookmarks to the former homepage section working.
-function redirectPluginBookmark() {
-    if (['#plugins', '#shipstation', '#square'].includes(location.hash)) {
+// Keep bookmarks to the former homepage sections working.
+function redirectSectionBookmark() {
+    if (location.hash === '#faq') {
+        location.replace('faq/');
+    } else if (['#plugins', '#shipstation', '#square'].includes(location.hash)) {
         location.replace('plugins/' + (location.hash === '#plugins' ? '' : location.hash));
     }
 }
-redirectPluginBookmark();
-window.addEventListener('hashchange', redirectPluginBookmark);
+redirectSectionBookmark();
+window.addEventListener('hashchange', redirectSectionBookmark);
 
 const choices = document.querySelectorAll('.choices a');
 const screenshot = document.querySelector('figure img');
@@ -21,5 +23,3 @@ for (const choice of choices) {
         for (const link of document.querySelectorAll('figure a')) link.href = choice.href;
     });
 }
-
-document.getElementById('year').textContent = new Date().getFullYear();

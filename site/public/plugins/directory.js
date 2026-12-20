@@ -17,4 +17,3 @@ function filterPlugins() {
 input.addEventListener('input', filterPlugins);
 search.hidden = false;
 filterPlugins();
-document.getElementById('year').textContent = new Date().getFullYear();
